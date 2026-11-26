@@ -220,7 +220,7 @@ cv.addEventListener('pointerup',endDrag);cv.addEventListener('pointercancel',end
 function renderPods(){$('podiums').innerHTML=P.map((p,i)=>`<div class="pod ${i===cur&&phase!=='off'?'turn':''}"><div class="av"><img src="sprites/${KEYOF(p)}_${p.mood||'idle'}.webp" alt="${p.av}"></div><div class="nm">${p.n}</div><div class="rb">RM${p.rb}</div><div class="tt">Jumlah RM${p.tot}</div></div>`).join('')}
 function buildKeys(){$('keys').innerHTML=ALL.split('').map(c=>`<button class="k ${VOW.includes(c)?'v':''}" data-c="${c}">${c}</button>`).join('');
  $('keys').onclick=e=>{const c=e.target.dataset&&e.target.dataset.c;if(c)onKey(c)}}
-function refresh(){const L=(P[0]&&P[0].life)||{},ok=cur===0&&phase==='turn';[['lCall','call'],['lAud','aud'],['lOpen','open']].forEach(([id,k])=>{$(id).disabled=!(ok&&L[k]);$(id).classList.toggle('gone',!L[k])});if(L.open&&hidden().length<2)$('lOpen').disabled=true;const me=cur===0,hc=hidden(),cons=hc.some(c=>!VOW.includes(c)),anyCons=[...ALL].some(c=>!VOW.includes(c)&&!used.has(c)),anyVow=[...VOW].some(c=>!used.has(c));
+function refresh(){if(phase==='bonusPick'||phase==='bonus')return;const L=(P[0]&&P[0].life)||{},ok=cur===0&&phase==='turn';[['lCall','call'],['lAud','aud'],['lOpen','open']].forEach(([id,k])=>{$(id).disabled=!(ok&&L[k]);$(id).classList.toggle('gone',!L[k])});if(L.open&&hidden().length<2)$('lOpen').disabled=true;const me=cur===0,hc=hidden(),cons=hc.some(c=>!VOW.includes(c)),anyCons=[...ALL].some(c=>!VOW.includes(c)&&!used.has(c)),anyVow=[...VOW].some(c=>!used.has(c));
  $('bSpin').disabled=!(me&&phase==='turn'&&anyCons);$('bVowel').disabled=!(me&&phase==='turn'&&anyVow&&P[0].rb>=250);$('bSolve').disabled=!(me&&phase==='turn');
  document.querySelectorAll('.k').forEach(k=>{const c=k.dataset.c,v=VOW.includes(c);k.classList.toggle('used',used.has(c));
   k.disabled=used.has(c)||!me||!((phase==='cons'&&!v)||(phase==='vow'&&v))});renderPods()}
@@ -328,11 +328,15 @@ let BPRIZE='',BCAR='car_kancil';async function finale(){clearSave();phase='off';
   msg('TAMAT',`Juara: <b>${best.av} ${best.n}</b> (RM${best.tot})<br>Kau: RM${P[0].tot}${etxt}<br><br>Penonton tetap sayang kau 💕`,[['🔁 MAIN LAGI',restart],['🏠 LOBI',lobby,1]])}}
 async function bonus(){pickPuzzle();used=new Set([...'RSTLNE']);buildBoard();$('rLbl').textContent='⭐ PUSINGAN BONUS';cur=0;renderPods();
  for(const c of 'RSTLNE')reveal(c);host('Kami beri R, S, T, L, N, E. Pilih 3 konsonan + 1 vokal!');chatter('spin',2);
- phase='bonusPick';let picks=[];const ks=$('keys');
- document.querySelectorAll('.k').forEach(k=>{const c=k.dataset.c;k.classList.toggle('used',used.has(c));k.disabled=used.has(c)});
- ['bSpin','bVowel','bSolve'].forEach(b=>$(b).disabled=true);
- await new Promise(res=>{ks.onclick=e=>{const c=e.target.dataset&&e.target.dataset.c;if(!c||used.has(c))return;const v=VOW.includes(c),nc=picks.filter(x=>!VOW.includes(x)).length,nv=picks.length-nc;
-  if((v&&nv>=1)||(!v&&nc>=3))return;picks.push(c);used.add(c);e.target.classList.add('used');e.target.disabled=true;host('Pilihan: '+picks.join(' '));if(picks.length===4)res()}});
+ phase='bonusPick';let picks=[];const ks=$('keys');['bSpin','bVowel','bSolve','lCall','lAud','lOpen'].forEach(b=>$(b).disabled=true);
+ const cnt=()=>{const nc=picks.filter(x=>!VOW.includes(x)).length;return [nc,picks.length-nc]};
+ const draw=()=>{const [nc,nv]=cnt();ks.innerHTML=[...ALL].map(c=>{const v=VOW.includes(c),given=used.has(c),pk=picks.includes(c),full=!pk&&((v&&nv>=1)||(!v&&nc>=3));
+   return `<button class="k ${v?'v':''}" data-c="${c}" style="${given?'background:#2a9d8f;color:#fff;opacity:.55':pk?'background:#ffd166;outline:3px solid #ff5fa2':full?'opacity:.35':''}" ${given?'disabled':''}>${c}</button>`}).join('');
+   host(`Pilih ${3-nc} konsonan lagi & ${1-nv} vokal lagi.${picks.length?' Pilihan: '+picks.join(' ')+' (tekan lagi untuk batal)':''}`)};
+ draw();
+ await new Promise(res=>{ks.onclick=e=>{const b=e.target.closest('.k');if(!b||b.disabled)return;const c=b.dataset.c;
+  if(picks.includes(c))picks=picks.filter(x=>x!==c);else{const [nc,nv]=cnt(),v=VOW.includes(c);if((v&&nv>=1)||(!v&&nc>=3)){toast(v?'Vokal cukup 1 je. Tekan vokal tadi untuk tukar':'Konsonan cukup 3. Tekan salah satu untuk tukar');return}picks.push(c);tone(900,.06,'square',.05)}
+  draw();if(picks.length===4){ks.onclick=null;picks.forEach(x=>used.add(x));setTimeout(res,500)}}});
  buildKeys();for(const c of picks)await reveal(c);host('60 saat! Jawab sekarang!');
  $('solveCat').innerHTML='🏷️ '+cat+'<br><span id="timer">60</span>';openFill();$('mSolve').classList.remove('hide');$('bSolveNo').style.display='none';
  let t=60,done=false;const finish=ok=>{if(done)return;done=true;clearInterval(iv);$('mSolve').classList.add('hide');$('bSolveNo').style.display='';$('bSolveOk').onclick=()=>{$('mSolve').classList.add('hide');attempt(solveVal())};revealAll();
