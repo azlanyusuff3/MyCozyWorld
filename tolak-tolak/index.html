@@ -31,7 +31,7 @@ header{display:flex;align-items:center;gap:8px}
 .t small{font-weight:800;font-size:clamp(9px,2.6vw,13px);opacity:.95}
 .t.ok{background:linear-gradient(#5fd38d,#2a9d8f)}
 .t.pic{background-color:#fff9ef;box-shadow:inset 0 0 0 2px #fff,0 3px 0 #0002}
-.t.pic b{position:absolute;top:4px;left:6px;font-size:14px;color:#fff;background:#0005;border-radius:6px;padding:1px 5px;opacity:.85}
+.t.pic b{display:none}.t.pic{background-color:#ddd}
 .t:active{transform:scale(.96)}
 #bar{display:flex;gap:8px}
 #bar button{flex:1}
@@ -84,6 +84,7 @@ header{display:flex;align-items:center;gap:8px}
 <div id="toast"></div>
 
 <div class="modal" id="mLv"><div class="mc">
+ <img src="pics/mascot.webp" alt="" style="width:110px;margin:-6px 0 -4px">
  <h2>TOLAK TOLAK</h2>
  <p style="font-size:13px">Tolak jubin ikut susunan dalam <b>kad sasaran</b>. Siap dengan langkah paling sikit untuk dapat 3 bintang!</p>
  <div class="tabs"><button data-m="num" class="on">🔢 Nombor</button><button data-m="pic">🖼️ Gambar</button></div>
@@ -92,7 +93,7 @@ header{display:flex;align-items:center;gap:8px}
 </div></div>
 
 <div class="modal hide" id="mWin"><div class="mc">
- <h2>SIAP! 🎉</h2>
+ <img src="pics/mascot.webp" alt="" style="width:90px"><h2>SIAP! 🎉</h2>
  <div class="stars" id="winStars"></div>
  <p id="winTxt"></p>
  <button class="big alt" id="bAgain">↺ Main Lagi</button>
@@ -119,8 +120,8 @@ const NAMES={biasa:'Biasa',ular:'Ular',lajur:'Lajur',terbalik:'Terbalik',kosongd
 const K3=['biasa','ular','lajur','lingkar','terbalik','lajurular','kosongdulu','tengah'];
 // 30 level nombor: 20 x 3x3, 10 x 4x4
 const LV_NUM=[];for(let i=0;i<20;i++)LV_NUM.push({n:3,k:K3[i%8],d:10+i*2});for(let i=0;i<10;i++)LV_NUM.push({n:4,k:['biasa','ular','lajur','lingkar','lajurular','terbalik','tengah','kosongdulu','ular','lingkar'][i],d:24+i*4});
-const PICS=['kiah','tokwan','mimi','ahchong','zara','mutu','bob','mei','kavi','danial','abu','player'];
-const LV_PIC=[];for(let i=0;i<12;i++)LV_PIC.push({n:i<8?3:4,k:'biasa',d:i<8?12+i*3:28+(i-8)*6,img:`../pusing-teka/sprites/${PICS[i]}_happy.webp`});
+const PICS=['kampung','pantai','mamak','sawah','pasarmalam','sekolah','kebun','raya','dapur','hutan','bawahlaut','bandar'];
+const LV_PIC=[];for(let i=0;i<12;i++)LV_PIC.push({n:i<8?3:4,k:'biasa',d:i<8?12+i*3:28+(i-8)*6,img:`pics/pic_${PICS[i]}.webp`});
 
 // ----- state -----
 let mode='num',li=0,L,goal,grid,moves=0,par=0,n=3,busy=false;
