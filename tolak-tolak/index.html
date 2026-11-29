@@ -1,0 +1,200 @@
+<!DOCTYPE html>
+<html lang="ms">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<title>Tolak Tolak — Cozy Sliding Puzzle</title>
+<link rel="icon" href="../assets/icons/icon-192.png">
+<link href="https://fonts.googleapis.com/css2?family=Lilita+One&family=Nunito:wght@700;800&display=swap" rel="stylesheet">
+<style>
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent;user-select:none}
+html,body{margin:0;height:100%;font-family:Nunito,sans-serif;color:#3d2c1e;overflow:hidden;background:radial-gradient(circle at 30% 10%,#bde0fe,#a2d2ff 40%,#8ecae6)}
+body:before{content:"";position:fixed;inset:0;pointer-events:none;opacity:.35;background:radial-gradient(circle,#fff 0 2px,transparent 3px) 0 0/34px 34px}
+#app{position:relative;height:100%;height:100dvh;max-width:520px;margin:0 auto;display:flex;flex-direction:column;padding:10px 12px calc(16px + env(safe-area-inset-bottom));gap:10px}
+header{display:flex;align-items:center;gap:8px}
+.hb{border:0;background:#fff;border-radius:14px;padding:7px 11px;font:15px "Lilita One";color:#3d2c1e;box-shadow:0 3px 0 #0002;text-decoration:none;cursor:pointer}
+.title{flex:1;text-align:center;font:26px "Lilita One";color:#fb5607;text-shadow:0 3px 0 #fff,0 5px 0 #0001;letter-spacing:.5px}
+#top{display:flex;gap:10px;align-items:stretch}
+#info{flex:1;background:#fffc;border-radius:16px;padding:8px 12px;display:flex;flex-direction:column;justify-content:center;gap:2px;box-shadow:0 4px 0 #0001}
+#info .lv{font:20px "Lilita One";color:#fb5607}
+#info .row{font-weight:800;font-size:13px}
+#card{width:110px;background:#ffe8cc;border:4px solid #fff;border-radius:16px;padding:6px;box-shadow:0 4px 0 #0002;position:relative}
+#card:before{content:"SASARAN";position:absolute;top:-10px;left:50%;transform:translateX(-50%);background:#3a86ff;color:#fff;font:10px "Lilita One";padding:2px 7px;border-radius:8px;letter-spacing:.5px}
+#mini{display:grid;gap:3px;aspect-ratio:1}
+#mini div{background:#e07b39;color:#fff;border-radius:4px;display:flex;align-items:center;justify-content:center;font:13px "Lilita One"}
+#mini div.e{background:transparent}
+#mini img{width:100%;height:100%;object-fit:cover;border-radius:6px;grid-column:1/-1;grid-row:1/-1;background:#fff}
+#boardWrap{flex:1;display:flex;align-items:center;justify-content:center;min-height:0}
+#board{position:relative;width:min(100%,62dvh);aspect-ratio:1;background:linear-gradient(#cfe8ff,#b7dcff);border:6px solid #fff;border-radius:24px;box-shadow:0 8px 0 #0002,inset 0 0 0 2px #0001;padding:6px}
+.t{position:absolute;border-radius:14px;display:flex;flex-direction:column;align-items:center;justify-content:center;background:linear-gradient(#ff8c42,#f3722c);color:#fff;box-shadow:inset 0 -6px 0 #0002,0 3px 0 #0002;transition:left .13s ease,top .13s ease,transform .1s;cursor:pointer;overflow:hidden}
+.t b{font:clamp(26px,10vw,52px)/1 "Lilita One";text-shadow:0 2px 0 #0002}
+.t small{font-weight:800;font-size:clamp(9px,2.6vw,13px);opacity:.95}
+.t.ok{background:linear-gradient(#5fd38d,#2a9d8f)}
+.t.pic{background-color:#fff9ef;box-shadow:inset 0 0 0 2px #fff,0 3px 0 #0002}
+.t.pic b{position:absolute;top:4px;left:6px;font-size:14px;color:#fff;background:#0005;border-radius:6px;padding:1px 5px;opacity:.85}
+.t:active{transform:scale(.96)}
+#bar{display:flex;gap:8px}
+#bar button{flex:1}
+.big{border:0;border-radius:16px;padding:12px 10px;font:18px "Lilita One";color:#fff;background:#fb5607;box-shadow:0 5px 0 #b33d00;cursor:pointer}
+.big.alt{background:#3a86ff;box-shadow:0 5px 0 #1f4fa8}
+.big.g{background:#2a9d8f;box-shadow:0 5px 0 #14524a}
+.modal{position:fixed;inset:0;background:#023047aa;display:flex;align-items:center;justify-content:center;padding:16px;z-index:10}
+.modal.hide{display:none}
+.mc{background:#fff9ef;border:5px solid #fff;border-radius:24px;padding:16px;max-width:420px;width:100%;text-align:center;max-height:92vh;overflow:auto;box-shadow:0 10px 0 #0002}
+.mc h2{font:30px "Lilita One";color:#fb5607;margin:0 0 6px}
+.mc p{font-weight:800;margin:6px 0}
+.tabs{display:flex;gap:6px;margin:8px 0}
+.tabs button{flex:1;border:0;border-radius:12px;padding:8px;font:15px "Lilita One";background:#e9ecef;color:#555;cursor:pointer}
+.tabs button.on{background:#fb5607;color:#fff}
+#lvGrid{display:grid;grid-template-columns:repeat(5,1fr);gap:7px;margin:8px 0}
+.lb{border:0;border-radius:12px;aspect-ratio:1;background:#ffe8cc;font:18px "Lilita One";color:#e85d04;box-shadow:0 3px 0 #0002;cursor:pointer;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px}
+.lb small{font-size:9px;letter-spacing:-1px;color:#f4a261}
+.lb.lock{background:#e9ecef;color:#aaa;cursor:default}
+.stars{font-size:34px;letter-spacing:4px;margin:6px 0}
+.stars span{opacity:.2}.stars span.on{opacity:1;animation:pop .4s backwards}
+@keyframes pop{from{transform:scale(0)}}
+#conf{position:fixed;inset:0;pointer-events:none;z-index:20;overflow:hidden}
+.cf{position:absolute;top:-20px;width:10px;height:14px;border-radius:3px;animation:fall 2.2s linear forwards}
+@keyframes fall{to{transform:translateY(110vh) rotate(720deg)}}
+#toast{position:fixed;top:14px;left:50%;transform:translateX(-50%);background:#fff;padding:8px 14px;border-radius:12px;font-weight:800;box-shadow:0 4px 0 #0002;z-index:30;display:none}
+</style>
+</head>
+<body>
+<div id="app">
+ <header>
+  <a class="hb" href="../">⌂</a>
+  <div class="title">TOLAK TOLAK</div>
+  <button class="hb" id="bLv">☰</button>
+ </header>
+ <div id="top">
+  <div id="info">
+   <div class="lv" id="lvLbl">Level 1</div>
+   <div class="row" id="movesLbl">Langkah: 0</div>
+   <div class="row" id="parLbl">⭐⭐⭐ dalam 0 langkah</div>
+  </div>
+  <div id="card"><div id="mini"></div></div>
+ </div>
+ <div id="boardWrap"><div id="board"></div></div>
+ <div id="bar">
+  <button class="big alt" id="bReset">↺ Ulang</button>
+  <button class="big g" id="bHint">💡 Bantu</button>
+ </div>
+</div>
+<div id="conf"></div>
+<div id="toast"></div>
+
+<div class="modal" id="mLv"><div class="mc">
+ <h2>TOLAK TOLAK</h2>
+ <p style="font-size:13px">Tolak jubin ikut susunan dalam <b>kad sasaran</b>. Siap dengan langkah paling sikit untuk dapat 3 bintang!</p>
+ <div class="tabs"><button data-m="num" class="on">🔢 Nombor</button><button data-m="pic">🖼️ Gambar</button></div>
+ <div id="lvGrid"></div>
+ <p id="totStars" style="font-size:13px"></p>
+</div></div>
+
+<div class="modal hide" id="mWin"><div class="mc">
+ <h2>SIAP! 🎉</h2>
+ <div class="stars" id="winStars"></div>
+ <p id="winTxt"></p>
+ <button class="big alt" id="bAgain">↺ Main Lagi</button>
+ <button class="big" id="bNext">Seterusnya ▶</button>
+</div></div>
+
+<script>
+'use strict';
+const $=id=>document.getElementById(id);
+const WORDS=['','one','two','three','four','five','six','seven','eight','nine','ten','eleven','twelve','thirteen','fourteen','fifteen'];
+const MS=['','satu','dua','tiga','empat','lima','enam','tujuh','lapan','sembilan','sepuluh','sebelas','dua belas','tiga belas','empat belas','lima belas'];
+// ----- corak sasaran -----
+function pat(n,kind){const N=n*n,g=[];
+ if(kind==='biasa'){for(let i=1;i<N;i++)g.push(i);g.push(0);return g}
+ if(kind==='ular'){for(let r=0;r<n;r++){const row=[];for(let c=0;c<n;c++)row.push(r*n+c+1);if(r%2)row.reverse();g.push(...row)}const i=g.indexOf(N);g[i]=0;return g}
+ if(kind==='lajur'){for(let r=0;r<n;r++)for(let c=0;c<n;c++)g.push(c*n+r+1);g[g.indexOf(N)]=0;return g}
+ if(kind==='terbalik'){for(let i=N-1;i>=1;i--)g.push(i);g.push(0);return g}
+ if(kind==='kosongdulu'){g.push(0);for(let i=1;i<N;i++)g.push(i);return g}
+ if(kind==='lingkar'){const a=Array(N).fill(0);let r=0,c=0,dr=0,dc=1,v=1;for(let k=0;k<N;k++){a[r*n+c]=v++;const nr=r+dr,nc=c+dc;if(nr<0||nr>=n||nc<0||nc>=n||a[nr*n+nc]){[dr,dc]=[dc,-dr]}r+=dr;c+=dc}a[a.indexOf(N)]=0;return a}
+ if(kind==='lajurular'){const a=Array(N);let v=1;for(let c=0;c<n;c++){for(let k=0;k<n;k++){const r=c%2?n-1-k:k;a[r*n+c]=v++}}a[a.indexOf(N)]=0;return a}
+ if(kind==='tengah'){const b=pat(n,'biasa');const mid=Math.floor(N/2);b[N-1]=b[mid];b[mid]=0;return b}
+}
+const NAMES={biasa:'Biasa',ular:'Ular',lajur:'Lajur',terbalik:'Terbalik',kosongdulu:'Kosong Dulu',lingkar:'Lingkaran',lajurular:'Ular Tegak',tengah:'Lubang Tengah'};
+const K3=['biasa','ular','lajur','lingkar','terbalik','lajurular','kosongdulu','tengah'];
+// 30 level nombor: 20 x 3x3, 10 x 4x4
+const LV_NUM=[];for(let i=0;i<20;i++)LV_NUM.push({n:3,k:K3[i%8],d:10+i*2});for(let i=0;i<10;i++)LV_NUM.push({n:4,k:['biasa','ular','lajur','lingkar','lajurular','terbalik','tengah','kosongdulu','ular','lingkar'][i],d:24+i*4});
+const PICS=['kiah','tokwan','mimi','ahchong','zara','mutu','bob','mei','kavi','danial','abu','player'];
+const LV_PIC=[];for(let i=0;i<12;i++)LV_PIC.push({n:i<8?3:4,k:'biasa',d:i<8?12+i*3:28+(i-8)*6,img:`../pusing-teka/sprites/${PICS[i]}_happy.webp`});
+
+// ----- state -----
+let mode='num',li=0,L,goal,grid,moves=0,par=0,n=3,busy=false;
+let PR={num:{},pic:{}};try{PR=Object.assign(PR,JSON.parse(localStorage.getItem('tt_prog'))||{})}catch(e){}
+const saveProg=()=>{try{localStorage.setItem('tt_prog',JSON.stringify(PR))}catch(e){}};
+const LVS=()=>mode==='num'?LV_NUM:LV_PIC;
+const unlocked=i=>i===0||PR[mode][i-1]>0;
+
+// ----- audio -----
+let AC;function tone(f,d,t='sine',v=.12,w=0){try{AC=AC||new(window.AudioContext||window.webkitAudioContext)();const o=AC.createOscillator(),g=AC.createGain();o.type=t;o.frequency.value=f;g.gain.setValueAtTime(v,AC.currentTime+w);g.gain.exponentialRampToValueAtTime(.001,AC.currentTime+w+d);o.connect(g).connect(AC.destination);o.start(AC.currentTime+w);o.stop(AC.currentTime+w+d)}catch(e){}}
+const sSlide=()=>tone(320+Math.random()*60,.07,'triangle',.1);
+const sWin=()=>[523,659,784,1047,1319].forEach((f,i)=>tone(f,.25,'triangle',.13,i*.1));
+
+// ----- solver (3x3 tepat, 4x4 anggaran) -----
+const nb=(i,n)=>{const r=Math.floor(i/n),c=i%n,o=[];if(r>0)o.push(i-n);if(r<n-1)o.push(i+n);if(c>0)o.push(i-1);if(c<n-1)o.push(i+1);return o};
+let DM=null,DMk='';function distMap(target){const k=target.join();if(DMk===k)return DM;const m=new Map([[k,0]]);let fr=[target],d=0;while(fr.length){d++;const nx=[];for(const s of fr){const z=s.indexOf(0);for(const j of nb(z,3)){const t=s.slice();t[z]=t[j];t[j]=0;const kk=t.join();if(!m.has(kk)){m.set(kk,d);nx.push(t)}}}fr=nx}DM=m;DMk=k;return m}
+function bfsDist(start,target,n){if(n===3)return distMap(target).get(start.join())??99;const key=a=>a.join(','),T=key(target);if(key(start)===T)return 0;
+ const seen=new Set([key(start)]);let fr=[start],d=0;
+ while(fr.length&&d<40){d++;const nx=[];for(const s of fr){const z=s.indexOf(0);for(const j of nb(z,n)){const t=s.slice();t[z]=t[j];t[j]=0;const k=key(t);if(k===T)return d;if(!seen.has(k)){seen.add(k);nx.push(t)}}}fr=nx}return d}
+function scramble(target,n,depth){let g=target.slice(),z=g.indexOf(0),prev=-1;for(let k=0;k<depth;k++){const o=nb(z,n).filter(j=>j!==prev);const j=o[Math.floor(Math.random()*o.length)];g[z]=g[j];g[j]=0;prev=z;z=j}
+ if(g.join()===target.join())return scramble(target,n,depth);return g}
+// hint: langkah terbaik seterusnya (3x3 BFS dari sasaran; 4x4 heuristik manhattan)
+function hintMove(){const z=grid.indexOf(0);let best=null,bv=1e9;
+ for(const j of nb(z,n)){const t=grid.slice();t[z]=t[j];t[j]=0;const v=n===3?bfsDist(t,goal,3):manh(t);if(v<bv){bv=v;best=j}}return best}
+function manh(g){let s=0;g.forEach((v,i)=>{if(!v)return;const k=goal.indexOf(v);s+=Math.abs(Math.floor(i/n)-Math.floor(k/n))+Math.abs(i%n-k%n)});return s}
+
+// ----- render -----
+function tilePos(i){const gap=6,sz=($('board').clientWidth-12-gap*(n-1))/n;return{l:6+(i%n)*(sz+gap),t:6+Math.floor(i/n)*(sz+gap),s:sz}}
+function build(){const b=$('board');b.innerHTML='';for(let v=1;v<n*n;v++){const d=document.createElement('div');d.className='t';d.dataset.v=v;
+  if(L.img){d.classList.add('pic');const k=goal.indexOf(v);d.style.backgroundImage=`url(${L.img})`;d.style.backgroundSize=`${n*100}% ${n*100}%`;d.style.backgroundPosition=`${(k%n)/(n-1)*100}% ${Math.floor(k/n)/(n-1)*100}%`;d.innerHTML=`<b>${v}</b>`}
+  else d.innerHTML=`<b>${v}</b><small>${n===3?WORDS[v]:MS[v]}</small>`;
+  d.onclick=()=>tap(v);b.appendChild(d)}place();drawMini()}
+function place(){document.querySelectorAll('.t').forEach(d=>{const v=+d.dataset.v,i=grid.indexOf(v),p=tilePos(i);d.style.left=p.l+'px';d.style.top=p.t+'px';d.style.width=d.style.height=p.s+'px';d.classList.toggle('ok',!L.img&&goal[i]===v)});
+ $('movesLbl').textContent='Langkah: '+moves;}
+function drawMini(){const m=$('mini');m.style.gridTemplateColumns=`repeat(${n},1fr)`;
+ m.innerHTML=L.img?`<img src="${L.img}" alt="">`:goal.map(v=>v?`<div>${v}</div>`:'<div class="e"></div>').join('')}
+window.addEventListener('resize',()=>grid&&place());
+
+// ----- main -----
+function start(i,fresh=true){li=i;L=LVS()[i];n=L.n;goal=pat(n,L.k);
+ let sv=null;if(!fresh){try{sv=JSON.parse(localStorage.getItem('tt_cur'))}catch(e){}}
+ if(sv&&sv.mode===mode&&sv.li===i){grid=sv.grid;moves=sv.moves;par=sv.par}
+ else{grid=scramble(goal,n,L.d);moves=0;par=n===3?bfsDist(grid,goal,3):L.d}
+ $('lvLbl').textContent=`Level ${i+1} · ${L.img?'Gambar':NAMES[L.k]}`;$('parLbl').textContent=`⭐⭐⭐ dalam ${par} langkah`;
+ $('mLv').classList.add('hide');$('mWin').classList.add('hide');requestAnimationFrame(build);saveCur()}
+function saveCur(){try{localStorage.setItem('tt_cur',JSON.stringify({mode,li,grid,moves,par}))}catch(e){}}
+function tap(v){if(busy)return;const i=grid.indexOf(v),z=grid.indexOf(0);
+ const r1=Math.floor(i/n),c1=i%n,r0=Math.floor(z/n),c0=z%n;if(r1!==r0&&c1!==c0)return wobble(v);
+ // tolak sebaris/selajur sekali gus
+ const step=r1===r0?(c1>c0?1:-1):(r1>r0?n:-n);let k=z;while(k!==i){grid[k]=grid[k+step];k+=step;moves++}grid[i]=0;
+ sSlide();place();saveCur();if(grid.join()===goal.join())win()}
+function wobble(v){const d=document.querySelector(`.t[data-v="${v}"]`);d.animate([{transform:'translateX(0)'},{transform:'translateX(-4px)'},{transform:'translateX(4px)'},{transform:'translateX(0)'}],{duration:200})}
+function starsFor(m){return m<=par?3:m<=Math.ceil(par*1.5)+4?2:1}
+function win(){busy=true;const s=starsFor(moves);PR[mode][li]=Math.max(PR[mode][li]||0,s);saveProg();try{localStorage.removeItem('tt_cur')}catch(e){}
+ sWin();confetti();if(L.img){const b=$('board');const im=document.createElement('div');im.className='t pic';const p=tilePos(0);im.style.cssText=`left:6px;top:6px;width:${b.clientWidth-12}px;height:${b.clientWidth-12}px;background:url(${L.img}) center/cover #fff9ef;opacity:0;transition:opacity .6s`;b.appendChild(im);requestAnimationFrame(()=>im.style.opacity=1)}
+ setTimeout(()=>{busy=false;$('winStars').innerHTML=[1,2,3].map(k=>`<span class="${k<=s?'on':''}" style="animation-delay:${k*.15}s">⭐</span>`).join('');
+  $('winTxt').innerHTML=`${moves} langkah (sasaran ${par})${s<3?'<br><small>Cuba lagi untuk 3 bintang!</small>':'<br>Sempurna! 🧠'}`;$('bNext').style.display=li<LVS().length-1?'':'none';$('mWin').classList.remove('hide')},L.img?1300:700)}
+function confetti(){const c=$('conf'),cols=['#fb5607','#ffbe0b','#3a86ff','#8338ec','#2a9d8f','#ff006e'];for(let i=0;i<60;i++){const d=document.createElement('div');d.className='cf';d.style.left=Math.random()*100+'%';d.style.background=cols[i%6];d.style.animationDelay=Math.random()*.6+'s';c.appendChild(d);setTimeout(()=>d.remove(),3000)}}
+function toast(t){const e=$('toast');e.textContent=t;e.style.display='block';clearTimeout(e._t);e._t=setTimeout(()=>e.style.display='none',1800)}
+
+// ----- level menu -----
+function drawLv(){const ls=LVS();$('lvGrid').innerHTML=ls.map((l,i)=>{const s=PR[mode][i]||0,u=unlocked(i);return `<button class="lb ${u?'':'lock'}" data-i="${i}">${u?i+1:'🔒'}<small>${u?'⭐'.repeat(s)+'☆'.repeat(3-s):l.n+'x'+l.n}</small></button>`}).join('');
+ const tot=Object.values(PR[mode]).reduce((a,b)=>a+b,0);$('totStars').textContent=`⭐ ${tot} / ${ls.length*3} bintang`;
+ document.querySelectorAll('.tabs button').forEach(b=>b.classList.toggle('on',b.dataset.m===mode))}
+$('lvGrid').onclick=e=>{const b=e.target.closest('.lb');if(!b||b.classList.contains('lock'))return;start(+b.dataset.i)};
+document.querySelector('.tabs').onclick=e=>{const b=e.target.closest('button');if(!b)return;mode=b.dataset.m;drawLv()};
+$('bLv').onclick=()=>{drawLv();$('mLv').classList.remove('hide')};
+$('bReset').onclick=()=>{if(confirm('Mula semula level ni?'))start(li)};
+$('bHint').onclick=()=>{if(busy)return;const j=hintMove();if(j==null)return;const v=grid[j],d=document.querySelector(`.t[data-v="${v}"]`);d.animate([{transform:'scale(1)',filter:'brightness(1)'},{transform:'scale(1.08)',filter:'brightness(1.4)'},{transform:'scale(1)',filter:'brightness(1)'}],{duration:500,iterations:2});toast('Cuba tolak jubin '+v)};
+$('bAgain').onclick=()=>start(li);
+$('bNext').onclick=()=>start(li+1);
+// mula: sambung game terakhir kalau ada
+(function(){let sv=null;try{sv=JSON.parse(localStorage.getItem('tt_cur'))}catch(e){}
+ if(sv&&LV_NUM&&(sv.mode==='num'||sv.mode==='pic')){mode=sv.mode;start(sv.li,false)}else{drawLv()}})();
+</script>
+</body>
+</html>
