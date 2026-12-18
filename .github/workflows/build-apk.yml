@@ -37,16 +37,19 @@ jobs:
           npx cap add android
           npx cap sync android
 
-      - name: App icon + fullscreen
+      - name: App icon
         working-directory: ../app/android/app/src/main
         run: |
           rm -rf res/mipmap-anydpi-v26
-          for d in mdpi:48 hdpi:72 xhdpi:96 xxhdpi:144 xxxhdpi:192; do
-            n=${d%%:*}; s=${d##*:}
-            convert ../../../../www/assets/icons/icon-512.png -resize ${s}x${s} res/mipmap-$n/ic_launcher.png
-            cp res/mipmap-$n/ic_launcher.png res/mipmap-$n/ic_launcher_round.png
-          done
-          sed -i 's/android:theme="@style\/AppTheme.NoActionBarLaunch"/android:theme="@style\/AppTheme.NoActionBarLaunch"\n            android:screenOrientation="unspecified"/' AndroidManifest.xml
+          pip install pillow
+          python3 - <<'PY'
+          from PIL import Image
+          src = Image.open('../../../../www/assets/icons/icon-512.png').convert('RGBA')
+          for n, s in [('mdpi',48),('hdpi',72),('xhdpi',96),('xxhdpi',144),('xxxhdpi',192)]:
+              im = src.resize((s, s), Image.LANCZOS)
+              for f in ('ic_launcher', 'ic_launcher_round'):
+                  im.save(f'res/mipmap-{n}/{f}.png')
+          PY
 
       - name: Build debug APK
         working-directory: ../app/android
