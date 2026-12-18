@@ -27,6 +27,7 @@ jobs:
         run: |
           mkdir -p ../app/www
           rsync -a --exclude='.git' --exclude='.github' ./ ../app/www/
+          python3 .github/scripts/patch_for_apk.py ../app/www
 
       - name: Create Capacitor Android project
         working-directory: ../app
