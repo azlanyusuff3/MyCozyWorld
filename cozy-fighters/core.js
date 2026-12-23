@@ -58,22 +58,35 @@
       U: { s: 22, a: 40, r: 20, dmg: 40, hs: 27, bs: 16, kb: 0, stop: 4, gd: 9, box: [0, 320, 0, 200], step: 0, proj: 1, special: 1, ulti: 1 },
     },
   };
+  // OBSIDOR (boss Arcade). Perisai batu (poise): selagi belum pecah, pukulan masuk tapi dia tak goyah. ULTI terus pecahkan.
+  HEROES.boss = {
+    name: 'Obsidor', boss: 1, hp: 1220, walk: 2.1, back: 1.6, jump: 13, jx: 3, dash: 7, w: 76, h: 215, reach: 175, poise: 75,
+    moves: {
+      L1: { s: 15, a: 4, r: 21, dmg: 38, hs: 24, bs: 17, kb: 7, stop: 10, gd: 16, box: [20, 192, 30, 190], step: 3 },
+      L2: { s: 12, a: 4, r: 22, dmg: 42, hs: 26, bs: 18, kb: 8, stop: 11, gd: 18, box: [20, 196, 30, 190], step: 5 },
+      L3: { s: 14, a: 5, r: 28, dmg: 52, hs: 30, bs: 20, kb: 15, stop: 13, gd: 24, box: [20, 200, 20, 190], step: 6, heavy: 1 },
+      H: { s: 34, a: 5, r: 34, dmg: 74, hs: 32, bs: 22, kb: 9, stop: 16, gd: 38, box: [0, 185, -10, 170], step: 1, heavy: 1, launch: 10, wave: 1 },
+      A: { s: 10, a: 10, r: 10, dmg: 90, hs: 24, bs: 16, kb: 8, stop: 10, gd: 20, box: [0, 150, -20, 120], air: 1 },
+      S: { s: 32, a: 3, r: 30, dmg: 58, hs: 30, bs: 20, kb: 10, stop: 13, gd: 30, box: [0, 60, 60, 200], step: 0, proj: 1, launch: 8 },
+      U: { s: 40, a: 60, r: 26, dmg: 26, hs: 26, bs: 16, kb: 0, stop: 5, gd: 10, box: [0, 400, 0, 200], step: 0, proj: 1, special: 1, ulti: 1 },
+    },
+  };
   const COST = 50;
   for (const h in HEROES) for (const k in HEROES[h].moves) HEROES[h].moves[k].id = k;
 
   function fighter(id, x, face) {
     const d = HEROES[id];
     return { id, d, x, y: 0, vx: 0, vy: 0, face, hp: d.hp, meter: 0, guard: 100, guardT: 0, st: 'idle', t: 0, mv: null, mvId: '', serial: 0,
-      hit: false, conn: false, stun: 0, combo: 0, comboDmg: 0, juggle: 0, inv: 0, buf: { l: 0, h: 0, s: 0, u: 0 }, backT: 0, backGap: 99, lastDir: 0, tapT: 99, tapDir: 0, px: 0, armorHits: 0, wins: 0, lock: 0 };
+      hit: false, conn: false, stun: 0, combo: 0, comboDmg: 0, juggle: 0, inv: 0, buf: { l: 0, h: 0, s: 0, u: 0 }, backT: 0, backGap: 99, lastDir: 0, tapT: 99, tapDir: 0, px: 0, armorHits: 0, poise: d.poise || 0, rage: 0, wins: 0, lock: 0 };
   }
 
   class Game {
-    constructor(a, b) { this.ids = [a, b]; this.wins = [0, 0]; this.training = false; this.reset(); }
+    constructor(a, b) { this.ids = [a, b]; this.wins = [0, 0]; this.training = false; this.need = HEROES[b].boss ? 1 : 2; this.reset(); }
     reset() {
       const m = this.f ? this.f.map(f => f.meter) : [0, 0];
       this.f = [fighter(this.ids[0], W / 2 - 150, 1), fighter(this.ids[1], W / 2 + 150, -1)];
       this.f.forEach((f, i) => f.meter = Math.min(50, m[i]));
-      this.stop = 0; this.time = 60 * 60; this.tick = 0; this.ev = []; this.phase = 'intro'; this.pt = 0; this.winner = -1; this.trainT = 0; this.pr = [];
+      this.stop = 0; this.time = this.limit = this.need === 1 ? 99 * 60 : 60 * 60; this.tick = 0; this.ev = []; this.phase = 'intro'; this.pt = 0; this.winner = -1; this.trainT = 0; this.pr = [];
     }
     emit(t, o) { this.ev.push(Object.assign({ t }, o)); }
     set(f, st) { f.st = st; f.t = 0; if (st !== 'atk') { f.mv = null; f.mvId = ''; } }
@@ -84,6 +97,7 @@
       const m = f.d.moves[id];
       f.st = 'atk'; f.t = 0; f.mv = m; f.mvId = id; f.hit = false; f.conn = false; f.serial++; f.armorHits = 0;
       if (!m.air) f.vx = 0;
+      if (f.rage) f.t = Math.floor(m.s * 0.28); // mengamuk: semua gerakan lebih laju
       if (m.ulti) { f.meter = 0; this.stop = 40; this.emit('ulti', { i: this.f.indexOf(f) }); }
       else if (m.special) { f.meter -= COST; this.stop = 8; this.emit('special', { i: this.f.indexOf(f), x: f.x, y: f.y }); }
       this.emit('swing', { i: this.f.indexOf(f), id });
@@ -137,6 +151,11 @@
     }
     shootMove(f, o) {
       const m = f.mv, k = f.t - m.s;
+      if (f.id === 'boss') {
+        if (f.mvId === 'S' && k === 0) { const T = 40, y0 = 175; this.fire(f, m, { x: f.x + f.face * 95, y: y0, vx: Math.max(-13, Math.min(13, (o.x - f.x - f.face * 95) / T)), vy: (40 - y0) / T + 0.32 * T / 2, g: 0.32, rock: 1 }); }
+        if (f.mvId === 'U' && k === 0) for (let n = 0; n < 9; n++) this.fire(f, m, { x: o.x, y: 80, vx: 0, delay: 1 + n * 15, zap: 1, mg: 1, lava: 1, rain: 1, warn: 27, big: n === 8 ? 1 : 0, over: n === 8 ? { launch: 14, kb: 9, dmg: 70, stop: 20, heavy: 1, gd: 25 } : null });
+        return;
+      }
       if (f.id === 'mage') {
         if (f.mvId === 'H' && k === 0) { this.pr = this.pr.filter(p => !(p.home && p.i === this.f.indexOf(f))); this.fire(f, m, { x: f.x + f.face * 72, vx: f.face * 12, home: 1, mg: 1, hp: 1 }); }
         if (f.mvId === 'A' && k === 0) this.fire(f, m, { vx: f.face * 7.5, vy: -9, x: f.x + f.face * 88, y: f.y + 28, mg: 1 });
@@ -161,16 +180,22 @@
         const ghost = o.inv > 0 || o.st === 'down' || o.st === 'getup' || this.f.some(q => q.seqT > 0);
         if (p.zap) { // bulatan amaran dulu, lepas tu kilat jatuh tepat kat situ
           p.age++; if (--p.warn > 0) { keep.push(p); continue; }
-          this.emit('zap', { x: p.x, big: p.big });
+          this.emit('zap', { x: p.x, big: p.big, lava: p.lava });
           if (live && !ghost && !(o.st === 'air' && o.juggle >= 9) && Math.abs(p.x - o.x) < o.d.w + (p.big ? 42 : 22)) { p.y = o.y + 80; this.apply(f, o, p.i, m, p); }
           continue;
         }
+        if (p.wave) { // gelombang api: jalar atas tanah, kena lompat
+          p.age++; p.x += p.vx; if (p.x < 60 || p.x > W - 60 || p.age > 90) continue;
+          if (live && !ghost && !p.done && o.st !== 'air' && Math.abs(p.x - o.x) < o.d.w + 16 && o.y < 42) { p.done = 1; p.y = o.y + 40; this.apply(f, o, p.i, m, p); }
+          keep.push(p); continue;
+        }
+        if (p.g) p.vy -= p.g;
         if (p.home) { // kejar perlahan: boleh dielak, tapi dia pusing balik
           const dx = o.x - p.x, dy = o.y + 72 - p.y, n = Math.hypot(dx, dy) || 1, k = 0.045; p.vx += (dx / n * 5 - p.vx) * (Math.abs(p.vx) > 6 ? 0.075 : k); p.vy += (dy / n * 3.2 - p.vy) * k;
           if (p.y < 32) { p.y = 32; p.vy = Math.max(0, p.vy); } if (p.age > 190) { this.emit('fizz', { x: p.x, y: p.y }); continue; }
         }
         p.age++; if (p.drop && p.age > p.drop) { p.vy -= 1.1; p.vx *= 0.97; } p.x += p.vx; p.y += p.vy;
-        if (p.y <= 4) { if (p.mg) this.emit('fizz', { x: p.x, y: 6 }); else this.emit('stick', { x: p.x, y: 4, vx: p.vx, vy: p.vy, big: p.big }); continue; }
+        if (p.y <= (p.rock ? 24 : 4)) { if (p.rock) this.emit('smash', { x: p.x, y: 20 }); else if (p.mg) this.emit('fizz', { x: p.x, y: 6 }); else this.emit('stick', { x: p.x, y: 4, vx: p.vx, vy: p.vy, big: p.big }); continue; }
         if (p.x < 0 || p.x > W) continue;
         if (!live) { keep.push(p); continue; }
         // Bola sihir jadi perisai: satu bola telan satu panah.
@@ -180,7 +205,11 @@
         const om = o.st === 'atk' && !o.mv.proj && o.mv;
         if (om && !p.rain && !o.seqT && o.t >= om.s - 1 && o.t < om.s + om.a) {
           const a = o.x + o.face * om.box[0], b = o.x + o.face * om.box[1];
-          if (p.x > Math.min(a, b) - 14 && p.x < Math.max(a, b) + 14 && p.y > o.y + om.box[2] - 10 && p.y < o.y + om.box[3] + 10) { this.emit('deflect', { x: p.x, y: p.y, i: 1 - p.i }); continue; }
+          if (p.x > Math.min(a, b) - 14 && p.x < Math.max(a, b) + 14 && p.y > o.y + om.box[2] - 10 && p.y < o.y + om.box[3] + 10) {
+            this.emit('deflect', { x: p.x, y: p.y, i: 1 - p.i });
+            if (!p.rock) continue;
+            p.i = 1 - p.i; p.age = 0; p.g = 0; p.vy = 0.8; p.vx = o.face * 15; p.back = 1; p.m = Object.assign({}, m, { dmg: 110, gd: 48, launch: 0, stop: 14 }); keep.push(p); continue; // batu dipukul balik!
+          }
         }
         const lie = o.st === 'air' ? 20 : 0, dead = o.inv > 0 || o.st === 'down' || o.st === 'getup' || (o.st === 'air' && o.juggle >= 3 && !m.ulti) || (om && om.pass && o.t >= om.s && o.t < om.s + om.a) || this.f.some(q => q.seqT > 0);
         if (!dead && Math.abs(p.x - o.x) < o.d.w + 10 + lie && p.y > o.y - 5 && p.y < o.y + o.d.h) { this.apply(f, o, p.i, m, p); continue; }
@@ -216,7 +245,9 @@
         if (f.t >= f.stun) { this.set(f, 'idle'); this.endCombo(f); }
         else return;
       }
-      if (f.st === 'dizzy') { f.vx *= 0.8; if (f.t > 75) { this.set(f, 'idle'); f.guard = 100; this.endCombo(f); } return; }
+      if (f.st === 'roar') { f.vx = 0; f.inv = 3; if (f.t > 66) this.set(f, 'idle'); else return; }
+      if (f.d.boss && live && !f.rage && f.hp < f.d.hp * 0.5 && gnd && (this.free(f) || (f.st === 'dizzy' && f.t > 75))) { f.rage = 1; f.poise = f.d.poise; this.endCombo(f); this.set(f, 'roar'); f.inv = 3; if (Math.abs(o.x - f.x) < 260 && this.grounded(o) && !['down', 'getup'].includes(o.st)) o.vx = Math.sign(o.x - f.x) * 14; this.emit('rage', { x: f.x, y: 120 }); return; }
+      if (f.st === 'dizzy') { f.vx *= 0.8; if (f.t > (f.d.boss ? 110 : 75)) { this.set(f, 'idle'); f.guard = 100; this.endCombo(f); } return; }
       if (f.st === 'air') return;
       if (f.st === 'down') { f.vx *= 0.8; if (f.t > 30 && f.hp > 0) { this.set(f, 'getup'); f.inv = 24; this.endCombo(f); } return; }
       if (f.st === 'getup') { f.vx = 0; if (f.t > 14) this.set(f, 'idle'); else return; }
@@ -230,6 +261,7 @@
       }
       // Bebas di atas tanah
       if (f.st !== 'dash') f.face = o.x >= f.x ? 1 : -1;
+      if (f.d.boss && f.buf.s) { f.buf.s = 0; this.start(f, f.rage && f.meter >= 100 ? 'U' : 'S'); return; }
       if (f.buf.s && this.trySpecial(f)) return;
       if (f.buf.h) { f.buf.h = 0; this.start(f, 'H'); return; }
       if (f.buf.l) { f.buf.l = 0; this.start(f, 'L1'); return; }
@@ -255,10 +287,14 @@
       if (m.proj) this.shootMove(f, o);
       if (m.air) { if (t >= end && f.y > 0) { this.set(f, 'jump'); f.t = 99; } return; }
       if (f.seqT > 0) { this.sequence(f, o); return; }
+      if (m.wave && t === m.s) {
+        this.emit('slam', { x: f.x + f.face * 110 }); const over = { dmg: 40, gd: 16, launch: 8, kb: 6, stop: 9, heavy: 0, hs: 26 };
+        this.fire(f, m, { x: f.x + f.face * 150, y: 20, vx: f.face * (f.rage ? 9.5 : 8), wave: 1, over }); if (f.rage) this.fire(f, m, { x: f.x - f.face * 90, y: 20, vx: -f.face * 8, wave: 1, over });
+      }
       if (m.tele) {
         if (t < m.s) f.inv = Math.max(f.inv, t > 4 ? 2 : 0);
         if (t === 5) this.emit('tele', { x: f.x, y: f.y });
-        if (t === 12) { const s = Math.sign(o.x - f.x) || f.face, ok = x => x > WALL && x < W - WALL; let nx = o.x + s * 88; if (!ok(nx)) nx = o.x - s * 88; f.x = Math.max(WALL, Math.min(W - WALL, nx)); f.face = o.x >= f.x ? 1 : -1; this.emit('tele', { x: f.x, y: 0 }); }
+        if (t === 12) { const s = Math.sign(o.x - f.x) || f.face, ok = x => x > WALL && x < W - WALL; const gap = Math.max(88, o.d.w + 40); let nx = o.x + s * gap; if (!ok(nx)) nx = o.x - s * gap; f.x = Math.max(WALL, Math.min(W - WALL, nx)); f.face = o.x >= f.x ? 1 : -1; this.emit('tele', { x: f.x, y: 0 }); }
       }
       if (m.leap) {
         if (t === 16) { f.vy = 13; f.y = 0.1; f.vx = Math.max(-13, Math.min(13, (o.x - f.x) / 30)); this.emit('jump', { x: f.x }); }
@@ -289,7 +325,7 @@
       const k = (f.seqT / step) | 0;
       if (f.seqT % step === 0 && k < f.mv.seq) {
         const side = k % 2 ? 1 : -1;
-        f.x = Math.max(WALL, Math.min(W - WALL, o.x + side * 75)); f.y = 20 + (k * 37) % 70; f.face = -side;
+        f.x = Math.max(WALL, Math.min(W - WALL, o.x + side * Math.max(75, o.d.w + 24))); f.y = 20 + (k * 37) % 70; f.face = -side;
         this.damage(f, o, 24, false); this.stop = 2;
         this.emit('hit', { x: o.x, y: o.y + 80, heavy: 0, i: this.f.indexOf(f), id: 'U', blocked: 0 });
       }
@@ -355,14 +391,14 @@
       f.meter = Math.min(100, f.meter + ((m || f.mv) && (m || f.mv).special ? 0 : dmg * 0.13)); o.meter = Math.min(100, o.meter + dmg * 0.075);
       return dmg;
     }
-    endCombo(o) { if (o.combo > 1) this.emit('comboEnd', { i: this.f.indexOf(o), n: o.combo, dmg: o.comboDmg }); o.combo = 0; o.comboDmg = 0; o.juggle = 0; }
+    endCombo(o) { if (o.d.boss && o.poise <= 0) o.poise = o.d.poise; if (o.combo > 1) this.emit('comboEnd', { i: this.f.indexOf(o), n: o.combo, dmg: o.comboDmg }); o.combo = 0; o.comboDmg = 0; o.juggle = 0; }
 
     apply(f, o, i, m, p) {
       if (!p) f.hit = true;
       if (!p || (f.st === 'atk' && (f.serial === p.ser || f.mvId[0] === 'L'))) { f.conn = true; f.hitClean = false; }
       const x = p ? p.x + Math.sign(p.vx) * 8 : Math.max(o.x - 30, Math.min(o.x + 30, f.x + f.face * m.box[1] * 0.75)), y = p ? p.y : Math.max(o.y + 30, Math.min(o.y + o.d.h, f.y + (m.box[2] + m.box[3]) / 2 + 15));
       const dir = p ? (p.big ? f.face : Math.sign(p.vx) || f.face) : m.leap ? (Math.sign(o.x - f.x) || f.face) : f.face;
-      const canBlock = this.grounded(o) && ((['idle', 'walk'].includes(o.st) && (o.dirX === -o.face || o.autoBlock)) || o.st === 'block');
+      const canBlock = !o.d.boss && this.grounded(o) && ((['idle', 'walk'].includes(o.st) && (o.dirX === -o.face || o.autoBlock)) || o.st === 'block');
       if (canBlock) {
         o.face = f.x >= o.x ? 1 : -1;
         const parry = o.st !== 'block' && o.backT > 0 && o.backT <= 8 && o.fresh;
@@ -370,6 +406,7 @@
         if (parry) {
           o.meter = Math.min(100, o.meter + 15); this.set(o, 'idle'); o.inv = 8;
           if (!m.pass && !p) { this.set(f, 'hurt'); f.stun = 30; f.vx = -dir * 7; if (f.y > 0) { f.y = 0; f.vy = 0; } }
+          if (f.d.boss && !p) { f.poise -= 40; if (f.poise <= 0) { f.poise = 0; this.set(f, 'dizzy'); this.emit('break', { x: f.x, y: 130, i }); } }
           this.emit('parry', { x, y, i: 1 - i }); return;
         }
         o.hp = Math.max(1, o.hp - (m.special ? Math.round(m.dmg * 0.1) : 0));
@@ -382,6 +419,16 @@
       // Kulit tebal: masa Bruno pecut ke depan, panah laju tak menghentikan dia.
       if (p && !p.home && !m.heavy && !m.special && o.d.thick && o.st === 'dash' && o.dashDir === o.face) {
         o.hp = Math.max(1, o.hp - Math.round(m.dmg * 0.4)); this.stop = 3; this.emit('armor', { x, y, i: 1 - i }); return;
+      }
+      if (o.d.boss && o.poise > 0) { // perisai batu
+        if (m.ulti) o.poise = 0;
+        else {
+          o.poise -= m.gd; const dmg = this.damage(f, o, m.dmg * 0.7, false, m); o.combo = 0; o.comboDmg = 0; this.stop = Math.min(9, m.stop);
+          this.emit('stone', { x, y, i: 1 - i, heavy: m.heavy, dmg });
+          if (o.poise <= 0 && o.hp > 0) { o.poise = 0; this.set(o, 'dizzy'); o.vx = dir * 4; this.stop = 20; this.emit('break', { x: o.x, y: 130, i: 1 - i }); }
+          return;
+        }
+        this.emit('break', { x: o.x, y: 130, i: 1 - i });
       }
       const om = o.st === 'atk' && o.mv;
       if (om && om.armor && o.t >= om.armor[0] && o.t < om.armor[1] && !m.heavy && (o.armorHits < 1 || om.special)) {
@@ -475,6 +522,23 @@
       return out;
     }
   }
-  root.CF = { HEROES, Game, AI, W, WALL, COST };
+  /* Otak Obsidor: perlahan & boleh dibaca, tapi hukum kalau kau leka. */
+  class BossAI {
+    constructor(lv, rnd) { this.lv = lv; this.rnd = rnd || Math.random; this.pt = 40; this.plan = 'walk'; this.cs = -1; this.last = ''; }
+    think(g, i) {
+      const f = g.f[i], o = g.f[1 - i], out = { x: 0 }, R = this.rnd, face = o.x >= f.x ? 1 : -1, dist = Math.abs(o.x - f.x);
+      if (g.phase !== 'fight') { this.pt = 45; return out; } if (g.stop > 0) return out;
+      if (f.st === 'atk') { if (f.conn && this.cs !== f.serial) { this.cs = f.serial; if ((f.mvId === 'L1' || f.mvId === 'L2') && R() < 0.35 + this.lv * 0.25) out.l = 1; } this.pt = (f.rage ? 16 : 32) + (2 - this.lv) * 16 + R() * 14; this.plan = R() < 0.6 ? 'walk' : 'wait'; return out; }
+      if (!['idle', 'walk'].includes(f.st)) return out;
+      if (this.plan === 'walk' && dist > 150) out.x = face;
+      if (--this.pt > 0 || ['down', 'getup', 'air'].includes(o.st)) return out;
+      if (f.rage && f.meter >= 100) { out.s = 1; return out; }
+      const far = dist > 215, w = far ? { S: 3, H: 2.6, walk: 2.4 } : { L: 4.6, H: 2.4, walk: 0.4 }; if (this.last && w[this.last]) w[this.last] *= 0.45;
+      let s = 0, k; for (k in w) s += w[k]; let r = R() * s; for (k in w) { r -= w[k]; if (r <= 0) break; }
+      this.last = k; if (k === 'walk') { this.plan = 'walk'; this.pt = 24; } else out[k.toLowerCase()] = 1;
+      return out;
+    }
+  }
+  root.CF = { HEROES, Game, AI, BossAI, W, WALL, COST };
   if (typeof module !== 'undefined') module.exports = root.CF;
 })(typeof window !== 'undefined' ? window : globalThis);
