@@ -190,12 +190,12 @@
       case 'dash': p.n = 'side_walk1'; p.r = f.dashDir === f.face ? 0.24 : -0.2; p.sx = 1.08; p.sy = 0.94; break;
       case 'jump': p.n = f.vy > 0 ? 'side_walk1' : 'side_walk2'; p.sy = 1 + Math.min(0.1, Math.abs(f.vy) * 0.008); p.sx = 2 - p.sy; p.r = f.vx * f.face * 0.018; break;
       case 'land': p.sy = 0.86; p.sx = 1.12; break;
-      case 'getup': p.n = 'side_hurt'; p.sy = 0.7 + f.t / 14 * 0.3; p.r = -0.5 * (1 - f.t / 14); break;
+      case 'getup': p.n = 'side_hurt'; p.r = -1.5 * (1 - f.t / 14); p.sy = 0.86 + f.t / 14 * 0.14; p.lay = 1; break;
       case 'block': p.n = 'side_windup'; p.r = -0.13; p.ox = Math.max(0, 6 - f.t) * -1.5; break;
       case 'dizzy': p.n = 'side_hurt'; p.r = Math.sin(t * 0.13) * 0.13; break;
       case 'hurt': p.n = f.big ? 'hurt' : 'side_hurt'; p.r = -0.2 * Math.max(0, 1 - f.t / f.stun); break;
-      case 'air': p.n = 'hurt'; p.r = -Math.min(1.5, 0.35 + f.t * 0.05); p.oy = 18; break;
-      case 'down': p.n = 'hurt'; p.r = -1.5; p.oy = 32; break;
+      case 'air': p.n = 'hurt'; p.r = -Math.min(1.5, 0.35 + f.t * 0.05); if (f.bounced) p.n = 'side_hurt'; p.lay = 1; break;
+      case 'down': p.n = 'side_hurt'; p.r = -1.5; p.sy = 0.86 - 0.16 * Math.max(0, 1 - f.t / 6); p.sx = 1.05; p.lay = 1; break;
       case 'win': p.n = 'victory'; p.oy = Math.abs(Math.sin(f.t * 0.11)) * 14; break;
       case 'atk': {
         const m = f.mv, id = f.mvId, w = f.t < m.s, on = f.t < m.s + m.a, k = f.t / m.s, rc = Math.max(0, (f.t - m.s - m.a) / m.r);
@@ -211,10 +211,20 @@
     }
     return p;
   }
+  // Cari titik paling bawah badan selepas diputar, supaya hero yang jatuh betul-betul cecah tanah.
+  // Beberapa % piksel terbawah diabaikan (daun Bruno, selendang & ekor Kage).
+  const lowC = {};
+  function lowest(h, n, r) {
+    const k = h + n + Math.round(r * 20); if (k in lowC) return lowC[k];
+    const sp = spr[h][n]; if (!sp) return 0;
+    if (!sp.pts) { sp.pts = []; const w = sp.w.width, d = sp.w.getContext('2d').getImageData(0, 0, w, sp.w.height).data; for (let y = 0; y < sp.w.height; y += 6) for (let x = 0; x < w; x += 6) if (d[(y * w + x) * 4 + 3] > 128) sp.pts.push([x - 288, y - 312]); }
+    const s = Math.sin(r), q = Math.cos(r), ys = sp.pts.map(p => p[0] * s + p[1] * q).sort((a, b) => a - b);
+    return lowC[k] = ys.length ? ys[Math.floor(ys.length * (h === 'assassin' ? 0.91 : 0.98))] - 150 : 0;
+  }
   function drawSprite(h, im, x, y, fc, p, s, al) {
     if (!im) return; c.save(); c.globalAlpha = al; c.translate(x, y); c.scale(fc * s, s);
     // putar di pinggang, regang di kaki
-    c.scale(p.sx, p.sy); c.translate(p.ox || 0, -(p.oy || 0) / s); c.translate(0, -150); c.rotate(p.r); c.translate(0, 150); c.drawImage(im, -288, -462); c.restore();
+    c.scale(p.sx, p.sy); if (p.lay) c.translate(0, -lowest(h, p.n, p.r)); c.translate(p.ox || 0, -(p.oy || 0) / s); c.translate(0, -150); c.rotate(p.r); c.translate(0, 150); c.drawImage(im, -288, -462); c.restore();
   }
   function drawF(i) {
     const f = g.f[i], v = vis[i], sp = spr[f.id], p = pose(f, T), s = SC[f.id], im = sp[p.n] || sp.side_idle; if (!im) return;
@@ -261,7 +271,7 @@
     const top = FY - FL * bs * s; if (top > -70) { const gr = c.createLinearGradient(0, Math.max(0, top), 0, top + 90); gr.addColorStop(0, '#0d1a2b'); gr.addColorStop(1, '#0d1a2b00'); c.fillStyle = gr; c.fillRect(0, 0, VW, top + 90); }
     const dk = dark * 0.72; if (dk > 0.01) { c.fillStyle = `rgba(8,6,20,${dk})`; c.fillRect(0, 0, VW, VH); }
     c.save(); c.translate(VW / 2 + qx, FY + qy); c.scale(s, s); c.translate(-cx, 0);
-    for (const f of g.f) { const k = Math.max(0.35, 1 - f.y / 330); c.fillStyle = `rgba(5,14,12,${0.42 * k})`; c.beginPath(); c.ellipse(f.x, 5, (f.d.w + 24) * k, 13 * k, 0, 0, 7); c.fill(); }
+    for (const f of g.f) { const k = Math.max(0.35, 1 - f.y / 330); c.fillStyle = `rgba(5,14,12,${0.42 * k})`; c.beginPath(); c.ellipse(f.x, 5, (f.d.w + (f.st === 'down' ? 44 : 24)) * k, 13 * k, 0, 0, 7); c.fill(); }
     for (const r of rings) if (r.f) ring(r);
     for (const h of ghosts) drawSprite(h.h, (spr[h.h][h.n] || {}).g, h.x, -h.y, h.f, h.p, SC[h.h], Math.max(0, h.l));
     // yang tengah menyerang dilukis di depan

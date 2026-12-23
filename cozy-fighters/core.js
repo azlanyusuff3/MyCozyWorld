@@ -209,11 +209,11 @@
       f.x += f.vx;
       const leaping = f.st === 'atk' && f.mv.leap;
       if (f.y > 0 || f.vy > 0) {
-        f.y += f.vy; f.vy -= leaping ? 0.93 : GRAV;
+        f.y += f.vy; f.vy -= leaping ? 0.93 : f.st === 'air' && f.vy < 0 ? 1.2 : GRAV; // jatuh lebih laju dari naik = rasa berat
         if (f.y <= 0 && !(leaping && f.t < f.mv.s)) {
           f.y = 0; const vy = f.vy; f.vy = 0;
           if (f.st === 'air') {
-            if (vy < -9 && !f.bounced) { f.bounced = 1; f.y = 0.1; f.vy = 4.5; f.vx *= 0.6; this.emit('thud', { x: f.x, big: 1 }); }
+            if (vy < -9 && !f.bounced) { f.bounced = 1; f.y = 0.1; f.vy = 3.4; f.vx *= 0.6; this.emit('thud', { x: f.x, big: 1 }); }
             else { f.bounced = 0; this.set(f, 'down'); this.emit('thud', { x: f.x }); }
           } else if (f.st === 'jump' || (f.st === 'atk' && f.mv.air)) { this.set(f, 'land'); this.emit('land', { x: f.x }); }
         } else if (f.y < 0) f.y = 0;
