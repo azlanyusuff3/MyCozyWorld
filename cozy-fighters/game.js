@@ -10,7 +10,7 @@
     archer: { ic: ['arrow', 'bow'], st: [3, 3, 5], fight: 1, sc: 0.49, col: '#9be35a', low: 0.95, cutY: 225, cutBg: '#1f5a2c', ult: 'HUJAN PANAH!', desc: 'Jaga jarak. Panah laju untuk kacau, Panah Padu untuk lambungkan lawan.', l: 'Panah', h: 'Panah<br>padu' },
     mage: { ic: ['spark', 'orb'], st: [2, 4, 4], fight: 1, sc: 0.52, col: '#5fd4ff', low: 0.97, cutY: 185, cutBg: '#1d3f8a', ult: 'RIBUT KILAT!', desc: 'Kawal gelanggang. Bola sihir kejar lawan, Special muncul di belakang dia.', l: 'Sihir', h: 'Bola<br>sihir' },
   };
-  META.knight = { ic: ['../../assets/ui/items/item_sword', '../../assets/ui/items/item_shield'], st: [2, 3, 2], sc: 0.5, col: '#ffe07a', low: 0.97, cutY: 200, cutBg: '#7a1c16', ult: 'PEDANG CAHAYA!', desc: 'Pakar bertahan. Perisai lantunkan panah, Special tunggu diserang lalu balas.', l: 'Pedang', h: 'Perisai' };
+  META.knight = { fight: 1, side: 'shield', ic: ['../../assets/ui/items/item_sword', '../../assets/ui/items/item_shield'], st: [2, 3, 2], sc: 0.5, col: '#ffe07a', low: 0.97, cutY: 200, cutBg: '#7a1c16', ult: 'PEDANG CAHAYA!', desc: 'Pakar bertahan. Perisai lantunkan panah, Special tunggu diserang lalu balas.', l: 'Pedang', h: 'Perisai' };
   META.boss = { fight: 1, sc: 0.6, col: '#ff7a2e', low: 0.98, cutY: 330, cutBg: '#5a1410', ult: 'KAWAH MELETUP!', poses: ['side_idle', 'side_walk1', 'side_walk2', 'side_windup', 'side_attack', 'side_hurt', 'windup', 'attack', 'cast', 'victory', 'throw1', 'throw2'] };
   const IDS = Object.keys(META).filter(h => h !== 'boss'), SC = {}, COL = {}; Object.keys(META).forEach(h => { SC[h] = META[h].sc; COL[h] = META[h].col; });
   let arrowIm = null;
@@ -45,8 +45,8 @@
   }
   function loadHero(h) {
     const jobs = []; spr[h] = {}; jobs.push(load(`../assets/ui/portrait_${h}.webp`).then(i => face[h] = i));
-      for (const p of (META[h].poses || POSES).concat(META[h].fight ? FIGHT : [])) jobs.push(load(OPT + h + '_' + p + '.webp').then(i => {
-        if (!i) return; i = norm(h, p, i);
+      for (const p of (META[h].poses || POSES).concat(META[h].fight ? FIGHT : [])) jobs.push(load(OPT + h + '_' + (META[h].side ? p.replace(/^side/, META[h].side) : p) + '.webp').then(i => {
+        if (!i) return; if (!(META[h].side && p.startsWith('side'))) i = norm(h, p, i);
         const mk = col => { const k = document.createElement('canvas'); k.width = i.width; k.height = i.height; const x = k.getContext('2d'); x.drawImage(i, 0, 0); x.globalCompositeOperation = 'source-in'; x.fillStyle = col; x.fillRect(0, 0, k.width, k.height); return k; };
         spr[h][p] = { n: i, w: mk('#fff'), g: mk(COL[h]) };
         if (h === 'archer' && p === 'side_attack') { // panah dalam gambar dipotong jadi projectile; pose tanpa panah = side_rel
@@ -307,8 +307,8 @@
           break;
         }
         if (f.id === 'knight') {
-          if (id === 'H') { p.n = rc > 0.75 ? 'side_idle' : 'cast'; p.r = w ? -0.1 * k : 0.1 * (1 - rc); if (w) p.ox = -14 * k; else if (on) { p.sx = 1.1; p.ox = 14; } }
-          else if (id === 'S') { p.n = rc > 0.7 ? 'side_idle' : 'cast'; p.sy = w ? 0.95 + Math.sin(f.t * 0.4) * 0.012 : 1; if (!w && on) { p.sx = 1.1; p.r = 0.08; } }
+          if (id === 'H') { p.n = rc > 0.75 ? 'side_idle' : w && k < 0.5 ? 'fight_guard' : 'cast'; p.r = w ? -0.1 * k : 0.1 * (1 - rc); if (w) p.ox = -14 * k; else if (on) { p.sx = 1.1; p.ox = 14; } }
+          else if (id === 'S') { p.n = rc > 0.7 ? 'side_idle' : w ? 'fight_guard' : 'cast'; p.sy = w ? 0.95 + Math.sin(f.t * 0.4) * 0.012 : 1; if (!w && on) { p.sx = 1.1; p.r = 0.08; } }
           else if (id === 'R') { p.n = w ? 'side_windup' : rc > 0.75 ? 'side_idle' : 'attack'; p.r = w ? -0.18 * k : 0.12 * (1 - rc); if (!w && on) p.sx = 1.14; }
           else if (id === 'U') { p.n = w ? 'victory' : rc > 0.8 ? 'side_idle' : 'attack'; p.r = w ? -0.08 * k : 0.14 * (1 - rc); if (w) p.ox = Math.sin(f.t * 2.2) * 2 * k; }
           else if (id === 'A') { p.n = META.knight.fight ? (w ? 'fight_hop' : 'fight_air') : w ? 'side_windup' : 'side_attack'; p.r = w ? -0.15 * k : META.knight.fight ? 0.12 : 0.55; }
