@@ -7,7 +7,7 @@
   const META = {
     bear: { sc: 0.56, col: '#ffa63d', low: 0.98, cutY: 262, cutBg: '#7a3410', ult: 'GEGAR HUTAN!', desc: 'Lambat, tapi padu. Tahan satu pukulan ringan masa Hentam, dan panah laju masa pecut.' },
     assassin: { sc: 0.5, col: '#b98bff', low: 0.91, cutY: 205, cutBg: '#3a1d73', ult: 'SERIBU BAYANG!', desc: 'Laju, combo panjang. Special dia tembus badan lawan.' },
-    archer: { sc: 0.49, col: '#9be35a', low: 0.95, cutY: 225, cutBg: '#1f5a2c', ult: 'HUJAN PANAH!', desc: 'Jaga jarak. Panah laju untuk kacau, Panah Padu untuk lambungkan lawan.', l: 'PANAH', h: 'PANAH<br>PADU' },
+    archer: { fight: 1, sc: 0.49, col: '#9be35a', low: 0.95, cutY: 225, cutBg: '#1f5a2c', ult: 'HUJAN PANAH!', desc: 'Jaga jarak. Panah laju untuk kacau, Panah Padu untuk lambungkan lawan.', l: 'PANAH', h: 'PANAH<br>PADU' },
   };
   const IDS = Object.keys(META), SC = {}, COL = {}; IDS.forEach(h => { SC[h] = META[h].sc; COL[h] = META[h].col; });
   let arrowIm = null;
@@ -17,8 +17,10 @@
 
   /* ---------- Gambar ---------- */
   // Samakan saiz & tapak kaki: ada sprite Bramble yang bingkainya lain.
+  // Pose khas fighting (sheet <hero>_fight_sheet.png). Hero yang ada set ni letak fight: 1 dalam META; yang lain guna pose lama.
+  const FIGHT = ['fight_air', 'fight_hop', 'fight_guard', 'fight_fly', 'fight_down', 'fight_getup'];
   function norm(h, p, im) {
-    if (h !== 'archer') return im;
+    if (h !== 'archer' || p.startsWith('fight')) return im;
     const k = document.createElement('canvas'); k.width = k.height = 576; const x = k.getContext('2d');
     if (im.width < 500) { const s = 0.955; x.drawImage(im, 288 - 192 * s, 462 - 373 * s, im.width * s, im.height * s); } else x.drawImage(im, 0, 7);
     return k;
@@ -29,7 +31,7 @@
     const jobs = [load('../assets/ui/bg_forest_night.webp').then(i => bg = i)];
     for (const h in HEROES) {
       spr[h] = {}; jobs.push(load(`../assets/ui/portrait_${h}.webp`).then(i => face[h] = i));
-      for (const p of POSES) jobs.push(load(OPT + h + '_' + p + '.webp').then(i => {
+      for (const p of META[h].fight ? POSES.concat(FIGHT) : POSES) jobs.push(load(OPT + h + '_' + p + '.webp').then(i => {
         if (!i) return; i = norm(h, p, i);
         const mk = col => { const k = document.createElement('canvas'); k.width = i.width; k.height = i.height; const x = k.getContext('2d'); x.drawImage(i, 0, 0); x.globalCompositeOperation = 'source-in'; x.fillStyle = col; x.fillRect(0, 0, k.width, k.height); return k; };
         spr[h][p] = { n: i, w: mk('#fff'), g: mk(COL[h]) };
@@ -231,8 +233,8 @@
           } else if (id === 'H') { // tarik penuh: menggigil makin kuat, lepas tu tersentak
             p.n = w ? (k < 0.25 ? 'windup' : 'attack') : rel; p.r = w ? -0.05 * k : -0.13 * (1 - rc); if (w) { p.sy = 1 - 0.07 * k; p.sx = 1 + 0.05 * k; p.ox = Math.sin(f.t * 2.6) * 2.5 * k; } else p.ox = -20 * (1 - rc);
           }
-          else if (id === 'A') { p.n = w ? 'side_windup' : 'side_rel'; p.r = 0.55; }
-          else if (id === 'S') { p.n = w ? 'side_windup' : on ? ((f.t - m.s) % 6 < 3 ? 'side_rel' : 'side_windup') : rel; p.r = w ? 0.1 : -0.05; if (w) p.oy = Math.sin(k * 3.1) * 26; }
+          else if (id === 'A') { p.n = f.t < m.s + 1 ? 'fight_air' : 'fight_hop'; p.r = w ? 0 : 0.1 * (1 - rc); if (!w) p.ox = -10 * (1 - rc); }
+          else if (id === 'S') { p.n = w ? 'fight_hop' : on ? ((f.t - m.s) % 6 < 3 ? 'side_rel' : 'side_windup') : rel; p.r = w ? -0.08 : -0.05; if (w) p.oy = Math.sin(k * 3.1) * 26; }
           else { p.n = rc > 0.6 ? 'side_idle' : 'cast'; if (w) p.sy = 1 - 0.07 * k; else if (on) p.oy = Math.abs(Math.sin(f.t * 0.7)) * 5; }
           break;
         }
@@ -244,6 +246,13 @@
         else if (id === 'S') { p.n = w ? 'windup' : on ? (b ? 'side_attack' : 'cast') : rc > 0.7 ? 'side_idle' : 'attack'; p.r = w ? -0.18 * k : on ? 0.2 : 0; if (on && !w) p.sx = 1.12; else if (w) p.sy = 1 - 0.12 * k; }
         else if (id === 'U') { if (m.leap) { p.n = f.t < 14 ? 'cast' : w ? 'windup' : 'attack'; p.r = f.t < 14 ? 0 : w ? -0.1 : 0.32 * (1 - rc); if (!w && on) { p.sy = 0.82; p.sx = 1.16; } } else { p.n = w ? 'windup' : on ? 'cast' : 'attack'; p.r = on && !w ? 0.2 : 0; } }
       }
+    }
+    if (META[f.id].fight) switch (f.st) { // pose sebenar, tak payah tipu dengan putaran
+      case 'jump': p.n = 'fight_hop'; p.r *= 0.6; break;
+      case 'block': p.n = 'fight_guard'; p.r = 0; break;
+      case 'air': p.n = 'fight_fly'; p.r = f.bounced ? -0.3 : 0.12 - Math.min(0.45, f.t * 0.014); break;
+      case 'down': p.n = 'fight_down'; p.r = 0; p.sx = 1; p.sy = 1 - 0.14 * Math.max(0, 1 - f.t / 6); p.lay = 0; break;
+      case 'getup': p.n = 'fight_getup'; p.r = 0; p.sx = 1; p.sy = 0.9 + 0.1 * Math.min(1, f.t / 8); p.lay = 0; break;
     }
     return p;
   }

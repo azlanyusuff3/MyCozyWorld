@@ -32,7 +32,7 @@
   };
   // Bramble: pemanah. proj = gerakan yang lepaskan panah (kena ikut panah, bukan ikut badan).
   HEROES.archer = {
-    name: 'Bramble', hp: 910, walk: 3.3, back: 3.3, jump: 14.8, jx: 5, dash: 11.5, w: 44, h: 148, reach: 118, zoner: 1,
+    name: 'Bramble', hp: 940, walk: 3.3, back: 3.3, jump: 14.8, jx: 5, dash: 11.5, w: 44, h: 148, reach: 118, zoner: 1,
     moves: {
       // PANAH: tembakan laju, tapi panah jatuh lepas jarak sederhana. free = boleh sambung walaupun tak kena.
       L1: { s: 5, a: 3, r: 14, dmg: 21, hs: 21, bs: 12, kb: 4, stop: 4, gd: 6, box: [0, 240, 40, 110], step: 0, proj: 1, free: 1, v: 17 },
@@ -126,7 +126,7 @@
       const m = f.mv, k = f.t - m.s;
       if (f.mvId[0] === 'L' && k === 0) this.fire(f, m, { vx: f.face * m.v, vy: f.mvId === 'L2' ? 0.35 : 0, drop: 9 });
       if (f.mvId === 'H' && k === 0) this.fire(f, m, { vx: f.face * m.v, pow: 1 });
-      if (f.mvId === 'A' && k === 0) this.fire(f, m, { vx: f.face * 11, vy: -8.5, y: f.y + 55 });
+      if (f.mvId === 'A' && k === 0) this.fire(f, m, { vx: f.face * 11, vy: -8.5, y: f.y + 36 });
       if (f.mvId === 'S' && k >= 0 && k <= 12 && k % 6 === 0) this.fire(f, m, { vx: f.face * 16, vy: [0, 0.5, 0][k / 6], over: k === 12 ? { launch: 9.5, kb: 11, dmg: 72, stop: 12, hs: 30 } : null });
       if (f.mvId === 'U' && k === 0) {
         for (let n = 0; n < 14; n++) this.fire(f, m, { x: o.x + (n * 67) % 170 - 85 - f.face * 45, y: 440, vx: f.face * 2.2, vy: -20, delay: 1 + n * 5, rain: 1 });

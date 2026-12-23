@@ -1,0 +1,21 @@
+"""Cozy Fighters: potong assets/heroes/sheets/<hero>_fight_sheet.png (1536x1024, magenta, 3x2)
+-> assets/heroes/opt/<hero>_fight_{air,hop,guard,fly,down,getup}.webp (576x576, tapak kaki y=462).
+Guna: python3 assets/heroes/process_fight.py archer"""
+import os, sys
+import numpy as np
+from PIL import Image
+H = os.path.dirname(os.path.abspath(__file__))
+sys.path.insert(0, os.path.join(H, '..', '..', 'salon', 'sprites'))
+from process import key  # magenta keying
+NAMES = ['air', 'hop', 'guard', 'fly', 'down', 'getup']
+# scale = saiz webp hero / saiz sheet; anchor = (x tengah badan, y tapak) dalam sel 512
+CFG = {'archer': (0.872, [(245, 427), (248, 428), (240, 461), (230, 396), (232, 462), (240, 461)])}
+hero = sys.argv[1]; sc, anc = CFG[hero]
+sheet = Image.open(os.path.join(H, 'sheets', hero + '_fight_sheet.png'))
+for i, n in enumerate(NAMES):
+    x, y = i % 3 * 512, i // 3 * 512
+    im = key(sheet.crop((x, y, x + 512, y + 512))).convert('RGBA')
+    s = round(512 * sc); im = im.resize((s, s), Image.LANCZOS)
+    out = Image.new('RGBA', (576, 576)); ax, ay = anc[i]
+    out.paste(im, (round(288 - ax * sc), round(462 - ay * sc)))
+    f = os.path.join(H, 'opt', f'{hero}_fight_{n}.webp'); out.save(f, 'WEBP', quality=88); print(n, out.getbbox(), os.path.getsize(f))
