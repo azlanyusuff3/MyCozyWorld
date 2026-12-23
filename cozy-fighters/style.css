@@ -51,10 +51,17 @@ h2{font-size:42px;color:#ffc53d;text-shadow:0 4px 0 #8c3a12}
 .two{display:flex;gap:10px;width:100%;max-width:440px}
 #how{background:#0a1524f2}#how dl{margin:0;max-width:440px;font-size:14px;line-height:1.4}#how dt{color:#ffc53d;margin-top:9px}#how dd{margin:0}
 #ovP{margin:0;text-align:center}
+#rec{margin:-4px 0 0;text-align:center;font-size:12px;color:#ffc53d}
+#mainBtns .big{flex:1;font-size:22px;padding:15px 6px}.gold{background:#e8a21c;color:#2c1700;box-shadow:0 5px 0 #8a5a08}
+.versus{display:flex;align-items:center;gap:14px}.versus figure{margin:0;text-align:center}.versus img{width:124px;height:124px;border-radius:22px;border:4px solid #fff8e6;display:block;object-fit:cover}.versus figure:last-child img{border-color:#d63c2f}.versus figcaption{font:400 22px "Lilita One",sans-serif;margin-top:7px}.versus>b{font:400 36px "Lilita One",sans-serif;color:#ffc53d}
+#vsS{margin:0;font-size:14px;color:#dbe5ee}
+#ladder{list-style:none;display:flex;gap:9px;margin:0;padding:0}#ladder li{width:48px;height:48px;border-radius:13px;overflow:hidden;border:3px solid #2b4c6c;background:#17304a;display:grid;place-items:center;font:400 24px "Lilita One",sans-serif}
+#ladder img{width:100%;height:100%;object-fit:cover;opacity:.55}#ladder .now{border-color:#ffc53d}#ladder .now img{opacity:1}#ladder .done{border-color:#57c26a}#ladder .done img{filter:grayscale(1);opacity:.4}#ladder .lock{border-color:#d63c2f;color:#ff8a5c;border-style:dashed}
+#ovP b{color:#ffc53d}#ovP{line-height:1.6}
 @media(orientation:landscape) and (max-height:520px){
  #menu{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.25fr);grid-template-rows:auto auto auto auto;column-gap:22px;row-gap:9px;align-content:center;justify-items:center}
  #menu h1{grid-column:1;grid-row:1/3;align-self:center}#menu .who{grid-column:2;grid-row:1/5}
- #menu .seg{grid-column:1;grid-row:3}#menu .big{grid-column:1;grid-row:4;padding:10px}#menu .two{grid-column:1/3;grid-row:5;max-width:none}
+ #menu .seg{grid-column:1;grid-row:3}#menu .two{grid-column:1/3;grid-row:5;max-width:none}#menu #mainBtns{grid-column:1;grid-row:4}#mainBtns .big{padding:10px 4px;font-size:19px}.versus img{width:84px;height:84px;border-radius:16px}#vs{gap:7px}#vs .big,#vs .alt{padding:9px}
  .alt{padding:10px}h1{font-size:30px}h1 span{font-size:44px}.pick img{max-width:140px}.who{gap:6px}#desc{font-size:12px}
  #bPause{top:calc(54px + env(safe-area-inset-top))}#train{left:calc(50% + 100px);top:calc(50px + env(safe-area-inset-top))}#train p{display:none}
  #how dl{max-width:680px;columns:2}#how dt{break-after:avoid}

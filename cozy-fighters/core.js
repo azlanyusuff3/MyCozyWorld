@@ -412,6 +412,8 @@
 
   /* AI main guna "butang" yang sama macam player, dan nampak lawan LEWAT (delay) — tak menipu baca input. */
   const LV = [{ d: 27, block: 0.2, combo: 0.3, wait: 2.3, sp: 0.25 }, { d: 18, block: 0.5, combo: 0.65, wait: 1.25, sp: 0.6 }, { d: 11, block: 0.78, combo: 0.95, wait: 0.7, sp: 0.95 }];
+  // Tahap boleh pecahan (cth 1.4) supaya Arcade makin susah sikit-sikit.
+  function level(x) { x = Math.max(0, Math.min(2, x)); const i = Math.min(1, Math.floor(x)), t = x - i, o = {}; for (const k in LV[0]) o[k] = LV[i][k] + (LV[i + 1][k] - LV[i][k]) * t; o.d = Math.round(o.d); return o; }
   const STYLE = {
     bear: { far: { walk: 6, dash: 1.5, jump: 0.8, wait: 1.5, back: 0.3 }, near: { L: 4, H: 3.4, back: 0.8, block: 1.4, jump: 0.3 } },
     assassin: { far: { walk: 3, dash: 3.4, jump: 2.2, wait: 1.3, back: 1 }, near: { L: 5.5, H: 1.6, back: 2.6, block: 0.8, jump: 0.9 } },
@@ -419,7 +421,7 @@
   STYLE.archer = { far: { walk: 1.1, H: 2.6, L: 2.8, dash: 0.3, jump: 1, wait: 1.6, back: 2.2 }, near: { L: 5, H: 0.4, back: 3, block: 1.2, jump: 0.9 } };
   STYLE.mage = { far: { walk: 2.2, H: 4, dash: 0.4, jump: 1, wait: 1.4, back: 1.5 }, near: { L: 5.5, H: 1, back: 2, block: 1.2, jump: 0.5 } };
   class AI {
-    constructor(lv, rnd) { this.p = LV[lv]; this.rnd = rnd || Math.random; this.h = []; this.plan = 'wait'; this.pt = 20; this.judged = -1; this.blockT = 0; this.cs = -1; this.seq = []; }
+    constructor(lv, rnd) { this.p = level(lv); this.rnd = rnd || Math.random; this.h = []; this.plan = 'wait'; this.pt = 20; this.judged = -1; this.blockT = 0; this.cs = -1; this.seq = []; }
     pick(o) { let s = 0; for (const k in o) s += o[k]; let r = this.rnd() * s; for (const k in o) { r -= o[k]; if (r <= 0) return k; } }
     think(g, i) {
       const f = g.f[i], o = g.f[1 - i], out = { x: 0 }, R = this.rnd, p = this.p;

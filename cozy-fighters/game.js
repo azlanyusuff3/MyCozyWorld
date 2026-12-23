@@ -28,9 +28,15 @@
     return k;
   }
   const load = src => new Promise(r => { const i = new Image(); i.onload = () => r(i); i.onerror = () => r(null); i.src = src; });
-  let bg = null, ready = false;
+  // Gelanggang. fl = baris lantai dalam gambar asal, sky = warna sambungan langit.
+  const STAGES = {
+    forest: { n: 'Hutan Malam', src: 'ui/bg_forest_night', fl: 440, sky: [13, 26, 43] }, desert: { n: 'Kota Gurun', src: 'arena/desert', fl: 440, sky: [150, 88, 52] },
+    snow: { n: 'Puncak Salji', src: 'arena/snow', fl: 440, sky: [66, 116, 186] }, volcano: { n: 'Kawah Berapi', src: 'arena/volcano', fl: 440, sky: [84, 18, 20] },
+  };
+  let stage = STAGES.forest, ready = false;
+  function setStage(k) { stage = STAGES[k]; if (!stage.im && !stage.job) stage.job = load(`../assets/${stage.src}.webp`).then(i => stage && (STAGES[k].im = i)); }
   async function loadAll() {
-    const jobs = [load('../assets/ui/bg_forest_night.webp').then(i => bg = i)];
+    const jobs = [load('../assets/ui/bg_forest_night.webp').then(i => STAGES.forest.im = i)];
     for (const h in HEROES) {
       spr[h] = {}; jobs.push(load(`../assets/ui/portrait_${h}.webp`).then(i => face[h] = i));
       for (const p of META[h].fight ? POSES.concat(FIGHT) : POSES) jobs.push(load(OPT + h + '_' + p + '.webp').then(i => {
@@ -147,9 +153,12 @@
 
   const other = h => { if (foe !== '?' && foe !== h) return foe; const l = IDS.filter(k => k !== h); return l[Math.floor(Math.random() * l.length)]; };
   const show = (id, on) => $(id).classList.toggle('hidden', !on);
+  let aiLv = 1;
   function begin(m) {
-    if (!ready) return; audio(); mode = m; paused = false; round = 1; tMode = 0; g = new Game(hero, other(hero)); g.training = m === 'train'; ai = new AI(lv); fresh();
-    ['menu', 'over', 'pause', 'how'].forEach(i => show(i, false)); document.querySelectorAll('.play').forEach(e => e.classList.remove('hidden')); show('train', m === 'train');
+    if (!ready) return; audio(); mode = m; paused = false; round = 1; tMode = 0; const A = m === 'arcade';
+    setStage(A ? arc.stages[arc.i] : m === 'train' ? 'forest' : ['forest', 'desert', 'snow'][Math.floor(Math.random() * 3)]);
+    aiLv = A ? arcLevel() : lv; g = new Game(hero, A ? arc.foes[arc.i] : other(hero)); g.training = m === 'train'; ai = new AI(aiLv); fresh();
+    ['menu', 'over', 'pause', 'how', 'vs'].forEach(i => show(i, false)); document.querySelectorAll('.play').forEach(e => e.classList.remove('hidden')); show('train', m === 'train');
     $('tMode').textContent = 'Lawan: Diam'; const M = META[hero], h = M.h || 'HENTAM';
     $('bL').textContent = M.l || 'PUKUL'; $('bH').innerHTML = `<span>${h}</span>`; document.querySelector('#train p').textContent = `${M.l || 'PUKUL'} ×3 → ${h.replace('<br>', ' ')} → SPECIAL`;
   }
@@ -157,16 +166,45 @@
     parts = []; rings = []; texts = []; ghosts = []; stuck = []; bolts = []; combo = null; lag = [1, 1]; dark = flash = shake = zoom = 0; cut = null; acc = 0; clearIn(); cam.x = W / 2; vis[0] = {}; vis[1] = {};
     say(g.training ? 'LATIHAN' : g.wins[0] === 1 && g.wins[1] === 1 ? 'PUSINGAN AKHIR' : 'PUSINGAN ' + round, 75);
   }
-  function toMenu() { mode = 'menu'; paused = false; g = new Game(hero, other(hero)); ['over', 'pause', 'how', 'train'].forEach(i => show(i, false)); show('menu', true); document.querySelectorAll('.play').forEach(e => e.classList.add('hidden')); banner = null; cut = null; parts = []; rings = []; texts = []; ghosts = []; stuck = []; bolts = []; combo = null; dark = flash = shake = zoom = 0; }
+  function toMenu() { mode = 'menu'; arc = null; setStage('forest'); sync(); paused = false; g = new Game(hero, other(hero)); ['over', 'pause', 'how', 'train', 'vs'].forEach(i => show(i, false)); show('menu', true); document.querySelectorAll('.play').forEach(e => e.classList.add('hidden')); banner = null; cut = null; parts = []; rings = []; texts = []; ghosts = []; stuck = []; bolts = []; combo = null; dark = flash = shake = zoom = 0; }
   function pause(on) { if (mode === 'menu' || !$('over').classList.contains('hidden')) return; paused = on; show('pause', on); clearIn(); }
   function say(t, n, col) { banner = { t, n, m: n, col: col || '#ffc53d' }; }
+  /* ---------- Arcade ---------- */
+  // Boss akan masuk sendiri bila HEROES.boss & META.boss wujud (watak khas, bukan hero sedia ada).
+  let arc = null; const BOSS = 'boss', hasBoss = () => !!(HEROES[BOSS] && META[BOSS]);
+  const arcLevel = () => arc.foes[arc.i] === BOSS ? Math.min(2, lv + 0.5) : Math.max(0, lv - 0.6 + arc.i * 0.45);
+  const clock = t => { const s = Math.floor(t / 60); return Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0'); };
+  let recs = {}; try { recs = JSON.parse(store('cf_rec') || '{}') || {}; } catch (e) {}
+  const rec = h => recs[h] || (recs[h] = {}), saveRec = () => store('cf_rec', JSON.stringify(recs)), rk = () => (hasBoss() ? 'b' : 't') + lv; // rekod dengan boss diasingkan
+  function startArcade() {
+    if (!ready) return; const l = IDS.filter(h => h !== hero && h !== BOSS); for (let i = l.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [l[i], l[j]] = [l[j], l[i]]; }
+    const st = ['forest', 'desert', 'snow']; arc = { foes: l, stages: l.map((_, i) => st[i % 3]), i: 0, t: 0, retry: 0, best: 0 }; if (hasBoss()) { arc.foes.push(BOSS); arc.stages.push('volcano'); }
+    audio(); showVs();
+  }
+  function showVs() {
+    ['menu', 'over', 'pause', 'train'].forEach(i => show(i, false)); mode = 'menu'; setStage(arc.stages[arc.i]); const f = arc.foes[arc.i], P = h => `../assets/ui/portrait_${h}.webp`;
+    g = new Game(hero, f); banner = null;
+    $('vsN').textContent = f === BOSS ? 'BOSS' : `LAWAN ${arc.i + 1} / ${arc.foes.length}`; $('vsS').textContent = stage.n;
+    $('vsA').src = P(hero); $('vsB').src = P(f); $('vsAn').textContent = HEROES[hero].name; $('vsBn').textContent = HEROES[f].name;
+    $('ladder').innerHTML = arc.foes.map((h, i) => `<li class="${i < arc.i ? 'done' : i === arc.i ? 'now' : ''}"><img src="${P(h)}" alt="${HEROES[h].name}"></li>`).join('') + (hasBoss() ? '' : '<li class="lock" aria-label="Boss akan datang">?</li>');
+    show('vs', true);
+  }
+  function arcadeOver(w) {
+    if (!w) { arc.retry++; $('again').textContent = 'Cuba lagi'; $('ovP').textContent += ` · Lawan ${arc.i + 1} / ${arc.foes.length}`; return; }
+    if (arc.i + 1 < arc.foes.length) { $('again').textContent = 'Lawan seterusnya'; return; }
+    const r = rec(hero), k = rk(), nw = !r[k] || arc.t < r[k]; if (nw) { r[k] = arc.t; saveRec(); }
+    $('ovT').textContent = 'JUARA!'; $('ovP').innerHTML = `${HEROES[hero].name} tamat Arcade (${['Mudah', 'Sedang', 'Susah'][lv]})<br>Masa ${clock(arc.t)}${nw ? ' — <b>rekod baru!</b>' : ' · rekod ' + clock(r[k])}<br>Combo terpanjang ${arc.best} hit · Cuba semula ${arc.retry} kali${hasBoss() ? '' : '<br><br>Ada sesuatu bergerak dalam kawah… boss akan datang.'}`;
+    arc.done = true; $('again').textContent = 'Main Arcade lagi';
+  }
+  function nextMatch() { if (mode !== 'arcade') return begin('fight'); if (arc.done) return startArcade(); if (g.wins[0] > g.wins[1]) { arc.i++; showVs(); } else begin('arcade'); }
   function roundOver() {
     const a = g.wins[0], b = g.wins[1];
     if (Math.max(a, b) >= 2 && a !== b) {
       const w = a > b; $('ovT').textContent = w ? 'KAU MENANG!' : 'KALAH TIPIS'; $('ovP').textContent = `${HEROES[g.ids[0]].name} ${a} – ${b} ${HEROES[g.ids[1]].name}`;
       if (!w && a === 0) $('ovT').textContent = 'KENA BELASAH';
+      $('again').textContent = 'Lawan lagi'; if (mode === 'arcade') arcadeOver(w);
       w ? S.win() : S.lose(); show('over', true); document.querySelectorAll('.play').forEach(e => e.classList.add('hidden')); clearIn();
-    } else { if (a >= 2 && b >= 2) g.wins = [1, 1]; round++; g.reset(); ai = new AI(lv); fresh(); }
+    } else { if (a >= 2 && b >= 2) g.wins = [1, 1]; round++; g.reset(); ai = new AI(aiLv); fresh(); }
   }
 
   /* ---------- Kesan ---------- */
@@ -203,7 +241,7 @@
           if (e.heavy) rings.push({ x: e.x, y: e.y, r: 18, v: 11, l: 1, col: '#fff' });
           shake = Math.max(shake, [5, 14, 26][e.heavy]); zoom = Math.max(zoom, [0.015, 0.06, 0.12][e.heavy]); if (e.heavy > 1) flash = 0.7;
           if (e.counter) txt('BALAS!', e.x, e.y + 60, '#ff6b4a', 26);
-          const o = g.f[1 - e.i]; if (o.combo > 1) combo = { i: e.i, n: o.combo, dmg: o.comboDmg, l: 70, p: 1 };
+          const o = g.f[1 - e.i]; if (o.combo > 1) { combo = { i: e.i, n: o.combo, dmg: o.comboDmg, l: 70, p: 1 }; if (e.i === 0 && !g.training) { if (arc) arc.best = Math.max(arc.best, o.combo); const r = rec(hero); if (o.combo > (r.combo || 0)) { r.combo = o.combo; saveRec(); } } }
           buzz([12, 30, 60][e.heavy]); break;
         }
         case 'parry': S.parry(); flash = 0.25; rings.push({ x: e.x, y: e.y, r: 10, v: 13, l: 1, col: '#7fe3ff' }); spark(e.x, e.y, 22, '#bff1ff', 10); txt('TEPAT!', e.x, e.y + 70, '#7fe3ff', 32); buzz(25); break;
@@ -328,16 +366,16 @@
     const hi = Math.max(0, Math.max(a.y, b.y) - (port ? 200 : 40)) * 0.75; cam.y += (hi - cam.y) * 0.15;
   }
   function draw() {
-    c.setTransform(dpr, 0, 0, dpr, 0, 0); c.fillStyle = '#0d1a2b'; c.fillRect(0, 0, VW, VH); if (!g || !bg) return;
+    c.setTransform(dpr, 0, 0, dpr, 0, 0); const bg = stage.im || STAGES.forest.im, sky = stage.sky.join(); c.fillStyle = `rgb(${sky})`; c.fillRect(0, 0, VW, VH); if (!g || !bg) return;
     const [a, b] = g.f, s = Math.max(cam.s, VW / W) * (1 + (calm ? 0 : zoom)), half = VW / 2 / s;
     const cx = Math.max(half, Math.min(W - half, cam.x));
     const FY = floorY + cam.y * s;
     const sk = calm ? 0 : shake, qx = (Math.random() - 0.5) * sk, qy = (Math.random() - 0.5) * sk;
     c.save(); c.translate(VW / 2 + qx, FY + qy); c.scale(s, s); c.translate(-cx, 0);
-    const bs = W / bg.width, FL = 440; c.drawImage(bg, -14, -FL * bs - 4, W + 28, bg.height * bs * (1 + 28 / W));
+    const bs = W / bg.width, FL = stage.fl; c.drawImage(bg, -14, -FL * bs - 4, W + 28, bg.height * bs * (1 + 28 / W));
     c.restore();
     // sambung langit bila skrin portrait lebih tinggi dari gambar
-    const top = FY - FL * bs * s; if (top > -70) { const gr = c.createLinearGradient(0, Math.max(0, top), 0, top + 90); gr.addColorStop(0, '#0d1a2b'); gr.addColorStop(1, '#0d1a2b00'); c.fillStyle = gr; c.fillRect(0, 0, VW, top + 90); }
+    const top = FY - FL * bs * s; if (top > -70) { const gr = c.createLinearGradient(0, Math.max(0, top), 0, top + 90); gr.addColorStop(0, `rgb(${sky})`); gr.addColorStop(1, `rgba(${sky},0)`); c.fillStyle = gr; c.fillRect(0, 0, VW, top + 90); }
     const dk = dark * 0.72; if (dk > 0.01) { c.fillStyle = `rgba(8,6,20,${dk})`; c.fillRect(0, 0, VW, VH); }
     c.save(); c.translate(VW / 2 + qx, FY + qy); c.scale(s, s); c.translate(-cx, 0);
     for (const f of g.f) { const k = Math.max(0.35, 1 - f.y / 330); c.fillStyle = `rgba(5,14,12,${0.42 * k})`; c.beginPath(); c.ellipse(f.x, 5, (f.d.w + (f.st === 'down' ? 44 : 24)) * k, 13 * k, 0, 0, 7); c.fill(); }
@@ -413,6 +451,7 @@
     fx(); if (mode === 'menu') { g.f.forEach(f => { f.t++; }); return; } if (!$('over').classList.contains('hidden')) { g.f.forEach(f => f.t++); return; }
     // K.O. jadi slow motion
     if (g.phase === 'ko' && g.pt < 32) { slowAcc += 0.3; if (slowAcc < 1) return; slowAcc -= 1; }
+    if (arc && mode === 'arcade' && g.phase === 'fight') arc.t++;
     const me = readIn(); g.step([me, mode === 'train' ? bot(1) : ai.think(g, 1)]); events();
     const m = g.f[0].meter, bs = $('bS'); bs.style.setProperty('--m', m + '%'); bs.classList.toggle('rdy', m >= 50); const mx = m >= 100; if (bs.classList.contains('max') !== mx) { bs.classList.toggle('max', mx); bs.firstElementChild.textContent = mx ? 'ULTI!' : 'SPECIAL'; }
   }
@@ -426,18 +465,18 @@
   $('foes').innerHTML = ['?', ...IDS].map(h => `<button data-f="${h}" type="button" aria-label="${h === '?' ? 'Rawak' : HEROES[h].name}">${h === '?' ? '?' : `<img src="../assets/ui/portrait_${h}.webp" alt="">`}</button>`).join('');
   function sync() {
     if (foe === hero) { foe = '?'; store('cf_foe', foe); }
-    $('desc').textContent = META[hero].desc; $('foeN').textContent = foe === '?' ? 'Rawak' : HEROES[foe].name;
+    $('desc').textContent = META[hero].desc; const r = rec(hero), bt = r[rk()]; $('rec').textContent = [bt && 'Arcade ' + clock(bt), r.combo && 'Combo ' + r.combo + ' hit'].filter(Boolean).join(' · ') || 'Belum ada rekod'; $('foeN').textContent = foe === '?' ? 'Rawak' : HEROES[foe].name;
     document.querySelectorAll('#foes button').forEach(b => { const on = b.dataset.f === foe; b.classList.toggle('on', on); b.setAttribute('aria-pressed', on); b.disabled = b.dataset.f === hero; });
     document.querySelectorAll('.pick button').forEach(b => { const on = b.dataset.h === hero; b.classList.toggle('on', on); b.setAttribute('aria-pressed', on); }); document.querySelectorAll('#lv button').forEach(b => { const on = +b.dataset.v === lv; b.classList.toggle('on', on); b.setAttribute('aria-pressed', on); }); $('snd').textContent = 'Bunyi: ' + (mute ? 'OFF' : 'ON'); }
   document.querySelectorAll('.pick button').forEach(b => b.onclick = () => { hero = b.dataset.h; store('cf_hero', hero); sync(); g = new Game(hero, other(hero)); });
   document.querySelectorAll('#foes button').forEach(b => b.onclick = () => { foe = b.dataset.f; store('cf_foe', foe); sync(); g = new Game(hero, other(hero)); });
   document.querySelectorAll('#lv button').forEach(b => b.onclick = () => { lv = +b.dataset.v; store('cf_lv', lv); sync(); });
-  $('go').onclick = () => begin('fight'); $('goTrain').onclick = () => begin('train'); $('goHow').onclick = () => { show('menu', false); show('how', true); };
-  document.querySelector('.back').onclick = () => { show('how', false); show('menu', true); }; $('again').onclick = () => begin('fight'); document.querySelectorAll('.menuBtn').forEach(b => b.onclick = toMenu);
+  $('go').onclick = () => begin('fight'); $('goArc').onclick = startArcade; $('vsGo').onclick = () => begin('arcade'); $('goTrain').onclick = () => begin('train'); $('goHow').onclick = () => { show('menu', false); show('how', true); };
+  document.querySelector('.back').onclick = () => { show('how', false); show('menu', true); }; $('again').onclick = nextMatch; document.querySelectorAll('.menuBtn').forEach(b => b.onclick = toMenu);
   $('bPause').onclick = () => pause(true); $('resume').onclick = () => pause(false);
   $('snd').onclick = () => { mute = !mute; store('cf_mute', mute ? '1' : '0'); if (out) out.gain.value = mute ? 0 : 0.8; sync(); };
   $('tMode').onclick = () => { tMode = (tMode + 1) % 3; $('tMode').textContent = 'Lawan: ' + ['Diam', 'Block', 'Melawan'][tMode]; ai = new AI(lv); };
   document.addEventListener('visibilitychange', () => { if (document.hidden) pause(true); }); addEventListener('blur', clearIn);
   sync(); loadAll().then(() => { toMenu(); }); requestAnimationFrame(frame);
-  window.__cf = { get g() { return g; }, press, key, tick, draw, get mode() { return mode; } };
+  window.__cf = { get arc() { return arc; }, get g() { return g; }, press, key, tick, draw, get mode() { return mode; } };
 })();
