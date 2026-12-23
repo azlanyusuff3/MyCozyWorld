@@ -104,3 +104,6 @@ h1{line-height:0}h1 img{width:196px;filter:drop-shadow(0 6px 6px #0008)}
 @media(orientation:portrait){#menu{gap:8px;padding-top:calc(10px + env(safe-area-inset-top));padding-bottom:calc(10px + env(safe-area-inset-bottom))}#stage{height:226px}#menu .seg button{padding:9px 4px}#rec{white-space:nowrap}}
 @media(orientation:portrait) and (max-height:805px){#stage{height:150px}#big{width:190px;height:190px;margin-left:-95px}#menu .seg button{padding:7px 4px}#menu{gap:5px}}
 @media(orientation:landscape) and (max-height:385px){#menu{padding-top:6px;padding-bottom:6px;row-gap:2px}h1 img{width:112px}#heroes button{width:50px;height:50px}#stage{min-height:186px}#big{width:212px;height:212px;margin-left:-106px}.acts{gap:5px}#menu .seg button{padding:5px 4px}}
+#heroes{gap:9px}#heroes button{width:60px;height:60px}
+@media(orientation:landscape) and (max-height:385px){#heroes button{width:50px;height:50px}}
+@media(max-width:350px){#heroes button{width:50px;height:50px}}

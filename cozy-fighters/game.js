@@ -10,6 +10,7 @@
     archer: { ic: ['arrow', 'bow'], st: [3, 3, 5], fight: 1, sc: 0.49, col: '#9be35a', low: 0.95, cutY: 225, cutBg: '#1f5a2c', ult: 'HUJAN PANAH!', desc: 'Jaga jarak. Panah laju untuk kacau, Panah Padu untuk lambungkan lawan.', l: 'Panah', h: 'Panah<br>padu' },
     mage: { ic: ['spark', 'orb'], st: [2, 4, 4], fight: 1, sc: 0.52, col: '#5fd4ff', low: 0.97, cutY: 185, cutBg: '#1d3f8a', ult: 'RIBUT KILAT!', desc: 'Kawal gelanggang. Bola sihir kejar lawan, Special muncul di belakang dia.', l: 'Sihir', h: 'Bola<br>sihir' },
   };
+  META.knight = { ic: ['../../assets/ui/items/item_sword', '../../assets/ui/items/item_shield'], st: [2, 3, 2], sc: 0.5, col: '#ffe07a', low: 0.97, cutY: 200, cutBg: '#7a1c16', ult: 'PEDANG CAHAYA!', desc: 'Pakar bertahan. Perisai lantunkan panah, Special tunggu diserang lalu balas.', l: 'Pedang', h: 'Perisai' };
   META.boss = { fight: 1, sc: 0.6, col: '#ff7a2e', low: 0.98, cutY: 330, cutBg: '#5a1410', ult: 'KAWAH MELETUP!', poses: ['side_idle', 'side_walk1', 'side_walk2', 'side_windup', 'side_attack', 'side_hurt', 'windup', 'attack', 'cast', 'victory', 'throw1', 'throw2'] };
   const IDS = Object.keys(META).filter(h => h !== 'boss'), SC = {}, COL = {}; Object.keys(META).forEach(h => { SC[h] = META[h].sc; COL[h] = META[h].col; });
   let arrowIm = null;
@@ -22,8 +23,9 @@
   // Pose khas fighting (sheet <hero>_fight_sheet.png). Hero yang ada set ni letak fight: 1 dalam META; yang lain guna pose lama.
   const FIGHT = ['fight_air', 'fight_hop', 'fight_guard', 'fight_fly', 'fight_down', 'fight_getup'];
   function norm(h, p, im) {
-    if ((h !== 'archer' && h !== 'mage') || p.startsWith('fight')) return im;
+    if (!['archer', 'mage', 'knight'].includes(h) || p.startsWith('fight')) return im;
     const k = document.createElement('canvas'); k.width = k.height = 576; const x = k.getContext('2d');
+    if (h === 'knight') { if (im.width < 500) { const s = 0.97; x.drawImage(im, 288 - 160 * s, 462 - 384 * s, im.width * s, im.height * s); } else x.drawImage(im, 0, -7); return k; }
     if (h === 'mage') { if (im.width < 500) x.drawImage(im, 288 - 162, 462 - 377); else x.drawImage(im, p === 'windup' ? -80 : 0, -6); return k; }
     if (im.width < 500) { const s = 0.955; x.drawImage(im, 288 - 192 * s, 462 - 373 * s, im.width * s, im.height * s); } else x.drawImage(im, 0, 7);
     return k;
@@ -156,6 +158,7 @@
 
   const other = h => { if (foe !== '?' && foe !== h) return foe; const l = IDS.filter(k => k !== h); return l[Math.floor(Math.random() * l.length)]; };
   const show = (id, on) => $(id).classList.toggle('hidden', !on);
+  const icon = n => n.startsWith('../') ? n.slice(3) + '.webp' : `ui/i_${n}.webp`;
   let aiLv = 1; const mkAI = () => g.ids[1] === 'boss' ? new BossAI(aiLv) : new AI(aiLv);
   function begin(m) {
     if (!ready) return; audio(); mode = m; paused = false; round = 1; tMode = 0; const A = m === 'arcade';
@@ -163,7 +166,7 @@
     aiLv = A ? arcLevel() : lv; g = new Game(hero, A ? arc.foes[arc.i] : other(hero)); g.training = m === 'train'; ai = mkAI(); fresh();
     ['menu', 'over', 'pause', 'how', 'vs', 'foeS'].forEach(i => show(i, false)); document.querySelectorAll('.play').forEach(e => e.classList.remove('hidden')); show('train', m === 'train');
     $('tMode').textContent = 'Lawan: Diam'; const M = META[hero], h = M.h || 'Hentam';
-    $('bL').innerHTML = `<img src="ui/i_${M.ic[0]}.webp" alt=""><span>${M.l || 'Pukul'}</span>`; $('sp').src = `../assets/ui/portrait_${hero}.webp`; $('bH').innerHTML = `<img src="ui/i_${M.ic[1]}.webp" alt=""><span>${h.replace('<br>', ' ')}</span>`; document.querySelector('#train p').textContent = `${M.l || 'Pukul'} ×3 → ${h.replace('<br>', ' ')} → Special`;
+    $('bL').innerHTML = `<img src="${icon(M.ic[0])}" alt=""><span>${M.l || 'Pukul'}</span>`; $('sp').src = `../assets/ui/portrait_${hero}.webp`; $('bH').innerHTML = `<img src="${icon(M.ic[1])}" alt=""><span>${h.replace('<br>', ' ')}</span>`; document.querySelector('#train p').textContent = `${M.l || 'Pukul'} ×3 → ${h.replace('<br>', ' ')} → Special`;
   }
   function fresh() {
     parts = []; rings = []; texts = []; ghosts = []; stuck = []; bolts = []; combo = null; lag = [1, 1]; dark = flash = shake = zoom = 0; cut = null; acc = 0; clearIn(); cam.x = W / 2; vis[0] = {}; vis[1] = {};
@@ -232,6 +235,8 @@
         case 'fizz': spark(e.x, e.y, 9, COL.mage, 5); break;
         case 'tele': S.tele(); rings.push({ x: e.x, y: e.y + 80, r: 70, v: -5, l: 1, col: COL.mage }); spark(e.x, e.y + 80, 20, COL.mage, 9); spark(e.x, e.y + 80, 8, '#fff', 6); break;
         case 'zap': { if (e.lava) { S.thud(); noise(900, 120, 0.3, 0.5, 'lowpass', 1); bolts.push({ x: e.x, l: 1, big: e.big, lava: 1 }); spark(e.x, 20, e.big ? 30 : 13, '#ffb13d', e.big ? 15 : 10); rings.push({ x: e.x, y: 5, r: 15, v: e.big ? 13 : 7, l: 1, col: COL.boss, f: 1 }); shake = Math.max(shake, e.big ? 20 : 7); break; } S.zap(e.big); const pt = [[0, 0]]; for (let y = 55; y < 720; y += 55) pt.push([(Math.random() - 0.5) * (e.big ? 70 : 44), y]); bolts.push({ x: e.x, pt, l: 1, big: e.big }); spark(e.x, 12, e.big ? 26 : 10, COL.mage, e.big ? 13 : 8); rings.push({ x: e.x, y: 5, r: 15, v: e.big ? 13 : 7, l: 1, col: COL.mage, f: 1 }); shake = Math.max(shake, e.big ? 20 : 6); break; }
+        case 'reflect': S.parry(); flash = 0.15; rings.push({ x: e.x, y: e.y, r: 12, v: 9, l: 1, col: COL.knight }); spark(e.x, e.y, 14, COL.knight, 9); txt('LANTUN!', e.x, e.y + 50, COL.knight, 24); shake = Math.max(shake, 6); break;
+        case 'counter': S.parry(); S.block(); flash = 0.35; shake = 14; zoom = 0.09; rings.push({ x: e.x, y: e.y, r: 14, v: 14, l: 1, col: '#fff' }, { x: e.x, y: e.y, r: 8, v: 9, l: 1, col: COL.knight }); spark(e.x, e.y, 26, COL.knight, 11); txt('BALAS BALIK!', e.x, e.y + 80, COL.knight, 32); buzz(40); break;
         case 'deflect': S.block(); spark(e.x, e.y, 9, '#fff3c4', 7); txt('TEPIS!', e.x, e.y + 45, '#fff3c4', 20); break;
         case 'land': dust(e.x, 6, 6); break;
         case 'dash': S.dash(); dust(e.x, 5, 5); break;
@@ -272,7 +277,7 @@
       case 'jump': p.n = f.vy > 0 ? 'side_walk1' : 'side_walk2'; p.sy = 1 + Math.min(0.1, Math.abs(f.vy) * 0.008); p.sx = 2 - p.sy; p.r = f.vx * f.face * 0.018; break;
       case 'land': p.sy = 0.86; p.sx = 1.12; break;
       case 'getup': p.n = 'side_hurt'; p.r = -1.5 * (1 - f.t / 14); p.sy = 0.86 + f.t / 14 * 0.14; p.lay = 1; break;
-      case 'block': p.n = bow ? 'side_hurt' : 'side_windup'; p.r = -0.13; p.ox = Math.max(0, 6 - f.t) * -1.5; break;
+      case 'block': p.n = bow ? 'side_hurt' : f.id === 'knight' ? 'cast' : 'side_windup'; p.r = -0.13; p.ox = Math.max(0, 6 - f.t) * -1.5; break;
       case 'dizzy': p.n = 'side_hurt'; p.r = Math.sin(t * 0.13) * 0.13; break;
       case 'hurt': p.n = f.big ? 'hurt' : 'side_hurt'; p.r = -0.2 * Math.max(0, 1 - f.t / f.stun); break;
       case 'air': p.n = 'hurt'; p.r = -Math.min(1.5, 0.35 + f.t * 0.05); if (f.bounced) p.n = 'side_hurt'; p.lay = 1; break;
@@ -299,6 +304,15 @@
           else if (id === 'H') { p.n = w ? 'windup' : rc > 0.75 ? 'side_idle' : 'attack'; if (w) { p.sy = 0.94 + 0.09 * k; p.r = -0.09 * k; p.ox = Math.sin(f.t * 2.2) * 3 * k; } else if (on) { p.sy = 0.9; p.sx = 1.07; } }
           else if (id === 'S') { p.n = w ? 'throw1' : rc > 0.7 ? 'side_idle' : 'throw2'; p.r = w ? -0.12 * k : 0.07 * (1 - rc); }
           else { p.n = rc > 0.6 ? 'side_idle' : 'cast'; p.ox = Math.sin(f.t * 1.9) * 3; }
+          break;
+        }
+        if (f.id === 'knight') {
+          if (id === 'H') { p.n = rc > 0.75 ? 'side_idle' : 'cast'; p.r = w ? -0.1 * k : 0.1 * (1 - rc); if (w) p.ox = -14 * k; else if (on) { p.sx = 1.1; p.ox = 14; } }
+          else if (id === 'S') { p.n = rc > 0.7 ? 'side_idle' : 'cast'; p.sy = w ? 0.95 + Math.sin(f.t * 0.4) * 0.012 : 1; if (!w && on) { p.sx = 1.1; p.r = 0.08; } }
+          else if (id === 'R') { p.n = w ? 'side_windup' : rc > 0.75 ? 'side_idle' : 'attack'; p.r = w ? -0.18 * k : 0.12 * (1 - rc); if (!w && on) p.sx = 1.14; }
+          else if (id === 'U') { p.n = w ? 'victory' : rc > 0.8 ? 'side_idle' : 'attack'; p.r = w ? -0.08 * k : 0.14 * (1 - rc); if (w) p.ox = Math.sin(f.t * 2.2) * 2 * k; }
+          else if (id === 'A') { p.n = META.knight.fight ? (w ? 'fight_hop' : 'fight_air') : w ? 'side_windup' : 'side_attack'; p.r = w ? -0.15 * k : META.knight.fight ? 0.12 : 0.55; }
+          else { p.n = w ? (id === 'L1' && k < 0.4 ? 'side_idle' : 'side_windup') : rc > 0.72 ? 'side_idle' : id === 'L3' ? 'attack' : 'side_attack'; p.r = w ? -0.12 * k : (id === 'L2' ? 0.14 : 0.06) * (1 - rc); if (!w && on) p.sx = 1.06; }
           break;
         }
         if (f.id === 'mage') {
@@ -358,6 +372,13 @@
     }
     if (f.rage && !(v.fl > 0) && f.st !== 'down') { c.globalCompositeOperation = 'lighter'; drawSprite(f.id, im.n, x, y, f.face, p, s, 0.6 + Math.sin(T * 0.18) * 0.3); c.globalCompositeOperation = 'source-over'; }
     if (f.d.boss && f.st === 'walk' && f.t % 32 === 16 && v.st !== f.t) { v.st = f.t; S.thud(); shake = Math.max(shake, 4); dust(f.x, 4, 5); }
+    if (f.id === 'knight' && f.st === 'atk') {
+      if (f.mvId === 'S' && f.t < f.mv.s) { const q = 0.6 + Math.sin(T * 0.35) * 0.3; c.save(); c.globalCompositeOperation = 'lighter'; c.globalAlpha = 0.35; glow(f.x + f.face * 30, y - 80, 110, COL.knight); c.globalAlpha = q; c.translate(f.x + f.face * 20, y - 80); c.scale(f.face, 1); c.strokeStyle = COL.knight; c.lineCap = 'round'; c.lineWidth = 6; c.beginPath(); c.arc(0, 0, 82, -1.05, 1.05); c.stroke(); c.lineWidth = 2.5; c.strokeStyle = '#fff'; c.beginPath(); c.arc(0, 0, 92, -0.8, 0.8); c.stroke(); c.restore(); }
+      if (f.mvId === 'U') { // pedang cahaya: membesar ke langit, lepas tu dilibas ke depan
+        const m = f.mv, up = Math.min(1, f.t / (m.s * 0.7)), q = Math.max(0, Math.min(1, (f.t - m.s + 7) / 7)), al = Math.max(0, 1 - Math.max(0, f.t - m.s - m.a) / 12), Ln = 340 * up;
+        if (al > 0) { c.save(); c.translate(f.x + f.face * 22, y - 105 + q * 55); c.scale(f.face, 1); c.rotate(-1.5 + 1.45 * q * q); c.globalCompositeOperation = 'lighter'; for (const [wd, col, aa] of [[46, '#ffb13d', 0.35], [26, '#ffe07a', 0.7], [11, '#ffffff', 1]]) { c.globalAlpha = al * aa; c.fillStyle = col; c.beginPath(); c.moveTo(18, -wd / 2); c.lineTo(Ln * 0.88, -wd / 2); c.lineTo(Ln, 0); c.lineTo(Ln * 0.88, wd / 2); c.lineTo(18, wd / 2); c.closePath(); c.fill(); } c.restore(); if (f.t < m.s && T % 2 === 0) spark(f.x + (Math.random() - 0.5) * 90, 90 + Math.random() * 240, 1, COL.knight, 3); }
+      }
+    }
     const a = f.st === 'atk' && f.mv, fast = f.st === 'dash' || (a && f.t >= a.s && f.t < a.s + a.a + 2) || f.seqT > 0;
     if (fast && T % 2 === 0 && !paused) ghosts.push({ h: f.id, n: p.n, x: f.x, y: f.y, f: f.face, p: { ...p }, l: f.seqT || (a && a.special) ? 0.6 : 0.34 });
     if (a && !f.seqT && f.t >= a.s - 1 && f.t < a.s + a.a + 3 && f.mvId !== 'U') swoosh(f, a);
@@ -365,7 +386,7 @@
     if (f.st === 'dizzy') for (let k = 0; k < 3; k++) { const an = T * 0.11 + k * 2.09; c.fillStyle = '#ffd257'; c.font = '22px sans-serif'; c.textAlign = 'center'; c.fillText('★', f.x + Math.cos(an) * 38, y - f.d.h - 22 + Math.sin(an) * 9); }
   }
   function swoosh(f, m) {
-    const k = Math.min(1, (f.t - m.s + 2) / (m.a + 4)), R = m.box[1] * 0.93; if (m.proj || (f.id === 'boss' && f.mvId === 'H')) return;
+    const k = Math.min(1, (f.t - m.s + 2) / (m.a + 4)), R = m.box[1] * 0.93; if (m.proj || (f.id === 'boss' && f.mvId === 'H') || (f.id === 'knight' && 'HS'.includes(f.mvId))) return;
     if (f.id === 'mage') { // letusan sihir di hujung tongkat
       const q = 1 - k, X = f.x + f.face * (m.tele ? 25 : m.box[1] * 0.8), Y = -f.y - 88, R0 = (m.tele ? 135 : f.mvId === 'L3' ? 62 : 42) * (0.55 + k * 0.6);
       c.save(); c.globalCompositeOperation = 'lighter'; c.globalAlpha = Math.max(0, q); glow(X, Y, R0, COL.mage); c.strokeStyle = '#e6fbff'; c.lineWidth = 4 * q + 1; c.beginPath(); c.arc(X, Y, R0 * 0.8, 0, 7); c.stroke(); c.restore(); return;
@@ -509,7 +530,7 @@
   function sync() {
     if (foe === hero) { foe = '?'; store('cf_foe', foe); }
     $('desc').textContent = META[hero].desc; const r = rec(hero), bt = r[rk()]; $('rec').textContent = [bt && 'Arcade ' + clock(bt), r.combo && 'Combo ' + r.combo + ' hit'].filter(Boolean).join(' · ') || 'Lawan semua, jumpa boss'; $('foeN').textContent = foe === '?' ? 'Rawak: lawan & gelanggang kejutan' : HEROES[foe].name;
-    const im = `../assets/heroes/opt/${hero}_${hero === 'archer' || hero === 'mage' ? 'victory' : 'idle'}.webp`; if (!$('big').src.endsWith(im.slice(2))) { $('big').src = im; $('big').classList.remove('in'); void $('big').offsetWidth; $('big').classList.add('in'); }
+    const im = `../assets/heroes/opt/${hero}_${['archer', 'mage', 'knight'].includes(hero) ? 'victory' : 'idle'}.webp`; if (!$('big').src.endsWith(im.slice(2))) { $('big').src = im; $('big').classList.remove('in'); void $('big').offsetWidth; $('big').classList.add('in'); }
     $('hn').textContent = HEROES[hero].name; $('stage').style.setProperty('--c', COL[hero]);
     $('stats').innerHTML = ['Laju', 'Kuat', 'Jarak'].map((n, i) => `<div><dt>${n}</dt><dd aria-label="${META[hero].st[i]} daripada 5">${[1, 2, 3, 4, 5].map(k => `<i class="${k <= META[hero].st[i] ? 'f' : ''}"></i>`).join('')}</dd></div>`).join('');
     document.querySelectorAll('#foes button').forEach(b => { const on = b.dataset.f === foe; b.classList.toggle('on', on); b.setAttribute('aria-pressed', on); b.disabled = b.dataset.f === hero; });
