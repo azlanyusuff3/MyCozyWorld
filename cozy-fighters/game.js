@@ -5,8 +5,8 @@
   const POSES = ['side_idle', 'side_walk1', 'side_walk2', 'side_windup', 'side_attack', 'side_hurt', 'windup', 'attack', 'cast', 'victory', 'hurt'];
   // Tetapan paparan setiap hero. low = % badan yang dikira "cecah tanah" masa jatuh, cutY = letak muka dalam cut-in ULTI.
   const META = {
-    bear: { sc: 0.56, col: '#ffa63d', low: 0.98, cutY: 262, cutBg: '#7a3410', ult: 'GEGAR HUTAN!', desc: 'Lambat, tapi padu. Tahan satu pukulan ringan masa Hentam, dan panah laju masa pecut.' },
-    assassin: { sc: 0.5, col: '#b98bff', low: 0.91, cutY: 205, cutBg: '#3a1d73', ult: 'SERIBU BAYANG!', desc: 'Laju, combo panjang. Special dia tembus badan lawan.' },
+    bear: { fight: 1, sc: 0.56, col: '#ffa63d', low: 0.98, cutY: 262, cutBg: '#7a3410', ult: 'GEGAR HUTAN!', desc: 'Lambat, tapi padu. Tahan satu pukulan ringan masa Hentam, dan panah laju masa pecut.' },
+    assassin: { fight: 1, sc: 0.5, col: '#b98bff', low: 0.91, cutY: 205, cutBg: '#3a1d73', ult: 'SERIBU BAYANG!', desc: 'Laju, combo panjang. Special dia tembus badan lawan.' },
     archer: { fight: 1, sc: 0.49, col: '#9be35a', low: 0.95, cutY: 225, cutBg: '#1f5a2c', ult: 'HUJAN PANAH!', desc: 'Jaga jarak. Panah laju untuk kacau, Panah Padu untuk lambungkan lawan.', l: 'PANAH', h: 'PANAH<br>PADU' },
   };
   const IDS = Object.keys(META), SC = {}, COL = {}; IDS.forEach(h => { SC[h] = META[h].sc; COL[h] = META[h].col; });
@@ -242,9 +242,9 @@
         else if (id === 'L2') { p.n = w ? 'side_windup' : rc > 0.7 ? 'side_idle' : 'side_attack'; p.r = w ? -0.14 : 0.16 * (1 - rc); p.sx = on && !w ? 1.07 : 1; }
         else if (id === 'L3') { p.n = w ? 'side_windup' : rc > 0.75 ? 'side_idle' : 'attack'; p.r = w ? -0.2 * k : 0.06 * (1 - rc); p.sx = on && !w ? 1.1 : 1; }
         else if (id === 'H') { p.n = w ? 'windup' : rc > 0.8 ? 'side_idle' : 'attack'; p.r = w ? -0.16 * k : 0.12 * (1 - rc); if (w) { p.sy = 1 - 0.09 * k; p.sx = 1 + 0.06 * k; p.ox = Math.sin(f.t * 2.4) * 2 * k; } else if (on) p.sx = 1.13; }
-        else if (id === 'A') { p.n = w ? (b ? 'windup' : 'cast') : 'attack'; p.r = w ? -0.1 : 0.5; }
+        else if (id === 'A') { p.n = w ? 'fight_hop' : 'fight_air'; p.r = w ? -0.22 * k : 0.14; if (!w && on) p.sx = 1.05; }
         else if (id === 'S') { p.n = w ? 'windup' : on ? (b ? 'side_attack' : 'cast') : rc > 0.7 ? 'side_idle' : 'attack'; p.r = w ? -0.18 * k : on ? 0.2 : 0; if (on && !w) p.sx = 1.12; else if (w) p.sy = 1 - 0.12 * k; }
-        else if (id === 'U') { if (m.leap) { p.n = f.t < 14 ? 'cast' : w ? 'windup' : 'attack'; p.r = f.t < 14 ? 0 : w ? -0.1 : 0.32 * (1 - rc); if (!w && on) { p.sy = 0.82; p.sx = 1.16; } } else { p.n = w ? 'windup' : on ? 'cast' : 'attack'; p.r = on && !w ? 0.2 : 0; } }
+        else if (id === 'U') { if (m.leap) { p.n = f.t < 14 ? 'cast' : f.t < m.s - 10 ? 'windup' : w ? 'fight_air' : 'attack'; p.r = f.t < 14 ? 0 : w ? -0.1 : 0.32 * (1 - rc); if (!w && on) { p.sy = 0.82; p.sx = 1.16; } } else { p.n = w ? 'windup' : on ? 'cast' : 'attack'; p.r = on && !w ? 0.2 : 0; } }
       }
     }
     if (META[f.id].fight) switch (f.st) { // pose sebenar, tak payah tipu dengan putaran
@@ -290,7 +290,7 @@
   function swoosh(f, m) {
     const k = Math.min(1, (f.t - m.s + 2) / (m.a + 4)), R = m.box[1] * 0.93; if (m.proj) return; if (f.id === 'bear' && f.mvId[0] === 'L' && f.mvId !== 'L3') return;
     c.save(); c.translate(f.x, -f.y - (f.mvId === 'A' ? 50 : 78)); c.scale(f.face, 1); c.globalAlpha = 0.85 * (1 - k * 0.8); c.globalCompositeOperation = 'lighter';
-    const up = f.mvId === 'H' || f.mvId === 'L2', a0 = up ? 0.9 : -1.2, a1 = up ? -1.1 : 0.75, e = a0 + (a1 - a0) * Math.min(1, k * 1.7);
+    const up = f.mvId === 'H' || f.mvId === 'L2', air = f.mvId === 'A', a0 = up ? 0.9 : air ? -0.15 : -1.2, a1 = up ? -1.1 : air ? 1.25 : 0.75, e = a0 + (a1 - a0) * Math.min(1, k * 1.7);
     c.fillStyle = COL[f.id]; c.beginPath(); c.arc(0, 0, R, a0, e, up); c.arc(-R * 0.17, 0, R * 0.86, e, a0, !up); c.closePath(); c.fill();
     c.strokeStyle = '#fff'; c.lineWidth = 3; c.beginPath(); c.arc(0, 0, R, a0 + (e - a0) * 0.35, e, up); c.stroke(); c.restore();
   }
