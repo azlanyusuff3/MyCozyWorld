@@ -6,7 +6,7 @@
   const W = 1300, WALL = 185, MAXSEP = 480, GRAV = 0.8, HALF = 50;
   const HEROES = {
     bear: {
-      name: 'Bruno', hp: 1050, walk: 2.9, back: 2.3, jump: 14.2, jx: 4.2, dash: 9.5, w: 54, h: 165, reach: 135,
+      name: 'Bruno', thick: 1, hp: 1050, walk: 2.9, back: 2.3, jump: 14.2, jx: 4.2, dash: 9.5, w: 54, h: 165, reach: 135,
       moves: {
         L1: { s: 6, a: 3, r: 11, dmg: 38, hs: 17, bs: 12, kb: 5, stop: 6, gd: 9, box: [10, 118, 50, 135], step: 2 },
         L2: { s: 7, a: 3, r: 13, dmg: 43, hs: 19, bs: 13, kb: 6, stop: 7, gd: 10, box: [10, 124, 50, 135], step: 4 },
@@ -32,12 +32,14 @@
   };
   // Bramble: pemanah. proj = gerakan yang lepaskan panah (kena ikut panah, bukan ikut badan).
   HEROES.archer = {
-    name: 'Bramble', hp: 940, walk: 3.4, back: 3.3, jump: 14.8, jx: 5, dash: 11.5, w: 44, h: 148, reach: 118, zoner: 1,
+    name: 'Bramble', hp: 910, walk: 3.3, back: 3.3, jump: 14.8, jx: 5, dash: 11.5, w: 44, h: 148, reach: 118, zoner: 1,
     moves: {
-      L1: { s: 4, a: 3, r: 9, dmg: 32, hs: 16, bs: 11, kb: 5, stop: 5, gd: 7, box: [8, 104, 30, 125], step: 2 },
-      L2: { s: 5, a: 3, r: 11, dmg: 36, hs: 18, bs: 12, kb: 6, stop: 5, gd: 8, box: [8, 108, 30, 125], step: 4 },
-      L3: { s: 7, a: 4, r: 17, dmg: 50, hs: 25, bs: 15, kb: 13, stop: 8, gd: 12, box: [8, 122, 30, 125], step: 5 },
-      H: { s: 14, a: 3, r: 21, dmg: 71, hs: 32, bs: 16, kb: 7, stop: 8, gd: 16, box: [0, 60, 40, 110], step: 0, proj: 1 },
+      // PANAH: tembakan laju, tapi panah jatuh lepas jarak sederhana. free = boleh sambung walaupun tak kena.
+      L1: { s: 5, a: 3, r: 14, dmg: 21, hs: 21, bs: 12, kb: 4, stop: 4, gd: 6, box: [0, 240, 40, 110], step: 0, proj: 1, free: 1, v: 17 },
+      L2: { s: 5, a: 3, r: 15, dmg: 24, hs: 22, bs: 12, kb: 4, stop: 4, gd: 6, box: [0, 240, 40, 110], step: 0, proj: 1, free: 1, v: 17 },
+      L3: { s: 7, a: 3, r: 27, dmg: 34, hs: 28, bs: 14, kb: 6, stop: 6, gd: 9, box: [0, 240, 40, 110], step: 0, proj: 1, v: 18 },
+      // PANAH PADU: tarik penuh, perlahan, sampai hujung gelanggang & lambungkan lawan.
+      H: { s: 20, a: 3, r: 27, dmg: 84, hs: 32, bs: 18, kb: 9, stop: 11, gd: 26, box: [0, 300, 40, 110], step: 0, proj: 1, heavy: 1, launch: 10.5, v: 21 },
       A: { s: 7, a: 4, r: 14, dmg: 50, hs: 20, bs: 12, kb: 4, stop: 6, gd: 10, box: [0, 60, -40, 80], air: 1, proj: 1 },
       S: { s: 11, a: 14, r: 18, dmg: 56, hs: 26, bs: 16, kb: 6, stop: 6, gd: 12, box: [0, 260, 20, 120], hop: 7, step: 0, proj: 1, special: 1 },
       U: { s: 20, a: 26, r: 22, dmg: 27, hs: 22, bs: 14, kb: 1, stop: 3, gd: 5, box: [0, 320, 0, 200], step: 0, proj: 1, special: 1, ulti: 1 },
@@ -122,7 +124,8 @@
     }
     shootMove(f, o) {
       const m = f.mv, k = f.t - m.s;
-      if (f.mvId === 'H' && k === 0) this.fire(f, m, { vx: f.face * 14 });
+      if (f.mvId[0] === 'L' && k === 0) this.fire(f, m, { vx: f.face * m.v, vy: f.mvId === 'L2' ? 0.35 : 0, drop: 9 });
+      if (f.mvId === 'H' && k === 0) this.fire(f, m, { vx: f.face * m.v, pow: 1 });
       if (f.mvId === 'A' && k === 0) this.fire(f, m, { vx: f.face * 11, vy: -8.5, y: f.y + 55 });
       if (f.mvId === 'S' && k >= 0 && k <= 12 && k % 6 === 0) this.fire(f, m, { vx: f.face * 16, vy: [0, 0.5, 0][k / 6], over: k === 12 ? { launch: 9.5, kb: 11, dmg: 72, stop: 12, hs: 30 } : null });
       if (f.mvId === 'U' && k === 0) {
@@ -136,7 +139,7 @@
       for (const p of this.pr) {
         const f = this.f[p.i], o = this.f[1 - p.i], m = p.m;
         if (p.delay > 0) { if (--p.delay === 0) { if (p.track) p.x = o.x; if (p.x < 0) p.x = 5; if (p.x > W) p.x = W - 5; } keep.push(p); continue; }
-        p.age++; p.x += p.vx; p.y += p.vy;
+        p.age++; if (p.drop && p.age > p.drop) { p.vy -= 1.1; p.vx *= 0.97; } p.x += p.vx; p.y += p.vy;
         if (p.y <= 4) { this.emit('stick', { x: p.x, y: 4, vx: p.vx, vy: p.vy, big: p.big }); continue; }
         if (p.x < 0 || p.x > W) continue;
         if (!live) { keep.push(p); continue; }
@@ -232,11 +235,12 @@
       if (f.conn && t >= m.s + 1) {
         if (!m.special && f.buf.s && this.trySpecial(f)) return;
         const L = { L1: 'L2', L2: 'L3' }[f.mvId];
-        if (f.mvId[0] === 'L' && f.buf.h) { f.buf.h = 0; const quick = f.mvId !== 'L3'; this.start(f, 'H'); if (quick) f.t = Math.max(0, f.mv.s - 12); return; }
+        if (f.mvId[0] === 'L' && f.buf.h) { f.buf.h = 0; const quick = f.mvId !== 'L3'; this.start(f, 'H'); if (quick || f.d.zoner) f.t = Math.max(0, f.mv.s - 12); return; }
         if (L && f.buf.l) { f.buf.l = 0; this.start(f, L); return; }
         // Launcher boleh dikejar dengan lompat.
         if (f.mvId === 'H' && f.buf.u && f.hitClean) { f.buf.u = 0; this.set(f, 'jump'); f.vy = f.d.jump; f.y = 0.1; f.vx = f.face * f.d.jx; this.emit('jump', { x: f.x }); return; }
       }
+      if (m.free && !f.conn && f.buf.l && t >= m.s + 5) { f.buf.l = 0; this.start(f, f.mvId === 'L1' ? 'L2' : 'L3'); return; }
       if (t >= end) { this.set(f, 'idle'); f.vx = 0; }
     }
 
@@ -317,7 +321,7 @@
 
     apply(f, o, i, m, p) {
       if (!p) f.hit = true;
-      if (!p || (f.st === 'atk' && f.serial === p.ser)) { f.conn = true; f.hitClean = false; }
+      if (!p || (f.st === 'atk' && (f.serial === p.ser || f.mvId[0] === 'L'))) { f.conn = true; f.hitClean = false; }
       const x = p ? p.x + Math.sign(p.vx) * 8 : Math.max(o.x - 30, Math.min(o.x + 30, f.x + f.face * m.box[1] * 0.75)), y = p ? p.y : Math.max(o.y + 30, Math.min(o.y + o.d.h, f.y + (m.box[2] + m.box[3]) / 2 + 15));
       const dir = p ? (p.big ? f.face : Math.sign(p.vx) || f.face) : m.leap ? (Math.sign(o.x - f.x) || f.face) : f.face;
       const canBlock = this.grounded(o) && ((['idle', 'walk'].includes(o.st) && (o.dirX === -o.face || o.autoBlock)) || o.st === 'block');
@@ -337,6 +341,10 @@
         this.emit('hit', { x, y, heavy: m.heavy ? 1 : 0, i, id: m.id, blocked: 1 }); return;
       }
       // Armor: Bruno boleh telan SATU pukulan ringan masa Hentam / Rempuh.
+      // Kulit tebal: masa Bruno pecut ke depan, panah laju tak menghentikan dia.
+      if (p && !m.heavy && !m.special && o.d.thick && o.st === 'dash' && o.dashDir === o.face) {
+        o.hp = Math.max(1, o.hp - Math.round(m.dmg * 0.4)); this.stop = 3; this.emit('armor', { x, y, i: 1 - i }); return;
+      }
       const om = o.st === 'atk' && o.mv;
       if (om && om.armor && o.t >= om.armor[0] && o.t < om.armor[1] && !m.heavy && (o.armorHits < 1 || om.special)) {
         o.armorHits++; o.hp = Math.max(1, o.hp - Math.round(m.dmg * 0.6)); this.stop = 6;
@@ -370,7 +378,7 @@
     bear: { far: { walk: 6, dash: 1.5, jump: 0.8, wait: 1.5, back: 0.3 }, near: { L: 4, H: 3.4, back: 0.8, block: 1.4, jump: 0.3 } },
     assassin: { far: { walk: 3, dash: 3.4, jump: 2.2, wait: 1.3, back: 1 }, near: { L: 5.5, H: 1.6, back: 2.6, block: 0.8, jump: 0.9 } },
   };
-  STYLE.archer = { far: { walk: 1.1, H: 4.6, dash: 0.3, jump: 1, wait: 1.6, back: 2.2 }, near: { L: 5, H: 0.4, back: 3, block: 1.2, jump: 0.9 } };
+  STYLE.archer = { far: { walk: 1.1, H: 2.6, L: 2.8, dash: 0.3, jump: 1, wait: 1.6, back: 2.2 }, near: { L: 5, H: 0.4, back: 3, block: 1.2, jump: 0.9 } };
   class AI {
     constructor(lv, rnd) { this.p = LV[lv]; this.rnd = rnd || Math.random; this.h = []; this.plan = 'wait'; this.pt = 20; this.judged = -1; this.blockT = 0; this.cs = -1; this.seq = []; }
     pick(o) { let s = 0; for (const k in o) s += o[k]; let r = this.rnd() * s; for (const k in o) { r -= o[k]; if (r <= 0) return k; } }
@@ -406,10 +414,10 @@
         if (R() < p.combo * 0.4) { if (v.st === 'dizzy' && R() < 0.4) out.h = 1; else out.l = 1; this.pt = 6; return out; }
       }
       if (--this.pt <= 0) {
-        const st = STYLE[f.id], can = !['down', 'getup', 'air'].includes(v.st);
+        const st = f.d.thick && o.d.zoner ? { far: { walk: 2, dash: 6, jump: 1.4, wait: 0.6, back: 0.1 }, near: STYLE.bear.near } : STYLE[f.id], can = !['down', 'getup', 'air'].includes(v.st);
         if (f.meter >= 50 && dist < 230 && dist > 60 && can && R() < p.sp * 0.22) { out.s = 1; this.pt = 25; this.plan = 'wait'; return out; }
         if (!can) { this.plan = dist < 160 && R() < 0.6 ? 'back' : 'wait'; this.pt = 10 + R() * 12; }
-        else if (dist > reach) { this.plan = this.pick(st.far); this.pt = { walk: 14, dash: 12, jump: 24, wait: 12 * p.wait, back: 14, H: 34 }[this.plan] * (0.7 + R() * 0.7); }
+        else if (dist > reach) { this.plan = this.pick(st.far); this.pt = { walk: 14, dash: 12, jump: 24, wait: 12 * p.wait, back: 14, H: 34, L: 16 }[this.plan] * (0.7 + R() * 0.7); }
         else { this.plan = this.pick(st.near); this.pt = { L: 12, H: 26, back: 16, block: 18, jump: 24 }[this.plan] * (0.7 + R() * 0.6) * Math.max(0.8, p.wait); }
         this.first = 1;
       }

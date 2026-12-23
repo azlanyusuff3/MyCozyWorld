@@ -5,9 +5,9 @@
   const POSES = ['side_idle', 'side_walk1', 'side_walk2', 'side_windup', 'side_attack', 'side_hurt', 'windup', 'attack', 'cast', 'victory', 'hurt'];
   // Tetapan paparan setiap hero. low = % badan yang dikira "cecah tanah" masa jatuh, cutY = letak muka dalam cut-in ULTI.
   const META = {
-    bear: { sc: 0.56, col: '#ffa63d', low: 0.98, cutY: 262, cutBg: '#7a3410', ult: 'GEGAR HUTAN!', desc: 'Lambat, tapi padu. Boleh telan satu pukulan ringan masa Hentam.' },
+    bear: { sc: 0.56, col: '#ffa63d', low: 0.98, cutY: 262, cutBg: '#7a3410', ult: 'GEGAR HUTAN!', desc: 'Lambat, tapi padu. Tahan satu pukulan ringan masa Hentam, dan panah laju masa pecut.' },
     assassin: { sc: 0.5, col: '#b98bff', low: 0.91, cutY: 205, cutBg: '#3a1d73', ult: 'SERIBU BAYANG!', desc: 'Laju, combo panjang. Special dia tembus badan lawan.' },
-    archer: { sc: 0.49, col: '#9be35a', low: 0.95, cutY: 225, cutBg: '#1f5a2c', ult: 'HUJAN PANAH!', desc: 'Jaga jarak. Hentam lepaskan panah, lompat + pukul panah ke bawah.' },
+    archer: { sc: 0.49, col: '#9be35a', low: 0.95, cutY: 225, cutBg: '#1f5a2c', ult: 'HUJAN PANAH!', desc: 'Jaga jarak. Panah laju untuk kacau, Panah Padu untuk lambungkan lawan.', l: 'PANAH', h: 'PANAH<br>PADU' },
   };
   const IDS = Object.keys(META), SC = {}, COL = {}; IDS.forEach(h => { SC[h] = META[h].sc; COL[h] = META[h].col; });
   let arrowIm = null;
@@ -142,7 +142,8 @@
   function begin(m) {
     if (!ready) return; audio(); mode = m; paused = false; round = 1; tMode = 0; g = new Game(hero, other(hero)); g.training = m === 'train'; ai = new AI(lv); fresh();
     ['menu', 'over', 'pause', 'how'].forEach(i => show(i, false)); document.querySelectorAll('.play').forEach(e => e.classList.remove('hidden')); show('train', m === 'train');
-    $('tMode').textContent = 'Lawan: Diam';
+    $('tMode').textContent = 'Lawan: Diam'; const M = META[hero], h = M.h || 'HENTAM';
+    $('bL').textContent = M.l || 'PUKUL'; $('bH').innerHTML = `<span>${h}</span>`; document.querySelector('#train p').textContent = `${M.l || 'PUKUL'} ×3 → ${h.replace('<br>', ' ')} → SPECIAL`;
   }
   function fresh() {
     parts = []; rings = []; texts = []; ghosts = []; stuck = []; combo = null; lag = [1, 1]; dark = flash = shake = zoom = 0; cut = null; acc = 0; clearIn(); cam.x = W / 2; vis[0] = {}; vis[1] = {};
@@ -169,7 +170,7 @@
       const col = e.i !== undefined ? COL[g.ids[e.i]] : '#fff';
       switch (e.t) {
         case 'go': say('LAWAN!', 40, '#ff6b4a'); S.go(); break;
-        case 'swing': if (!HEROES[g.ids[e.i]].moves[e.id].proj) S.swing(g.ids[e.i], 'HSU'.includes(e.id)); vis[e.i].sq = -0.1; break;
+        case 'swing': if (!HEROES[g.ids[e.i]].moves[e.id].proj) S.swing(g.ids[e.i], 'HSU'.includes(e.id)); else if (e.id === 'H') noise(300, 1500, 0.3, 0.12, 'bandpass', 5); vis[e.i].sq = -0.1; break;
         case 'jump': S.jump(); dust(e.x, 5, 4); break;
         case 'shoot': S.shoot(); spark(e.x, e.y, 5, col, 5, g.f[e.i].face); break;
         case 'volley': S.shoot(); S.shoot(); S.charge(); for (let k = 0; k < 9; k++) parts.push({ x: e.x + k * 4 - 16, y: e.y, vx: (k - 4) * 0.8, vy: 17, l: 1.4, d: 0.04, r: 4, col, k: 0 }); break;
@@ -225,8 +226,11 @@
         if (f.seqT > 0) { p.n = ['side_attack', 'attack', 'cast'][((f.seqT / 7) | 0) % 3]; break; }
         if (bow) {
           const rel = rc > 0.75 ? 'side_idle' : 'side_rel';
-          if (id[0] === 'L') { p.n = w ? (id === 'L1' ? 'side_idle' : 'windup') : rel; p.r = w ? -0.1 - 0.08 * k : (id === 'L3' ? 0.24 : 0.15) * (1 - rc); if (!w && on) p.sx = id === 'L3' ? 1.14 : 1.08; }
-          else if (id === 'H') { p.n = w ? (k < 0.35 ? 'windup' : 'side_windup') : f.t < m.s + 2 ? 'side_attack' : rel; p.r = w ? -0.04 : -0.07 * (1 - rc); if (!w && on) p.ox = -7; }
+          if (id[0] === 'L') { // tembak laju: tarik - lepas - badan tersentak ke belakang
+            p.n = w ? 'side_windup' : f.t < m.s + 2 ? 'side_attack' : rel; p.r = (id === 'L2' ? -0.05 : 0.04) - (w ? 0 : 0.08 * (1 - rc)); if (!w) p.ox = -9 * (1 - rc); if (id === 'L3') { p.sy = w ? 0.92 : 1; p.sx = w ? 1.05 : 1; }
+          } else if (id === 'H') { // tarik penuh: menggigil makin kuat, lepas tu tersentak
+            p.n = w ? (k < 0.25 ? 'windup' : 'attack') : rel; p.r = w ? -0.05 * k : -0.13 * (1 - rc); if (w) { p.sy = 1 - 0.07 * k; p.sx = 1 + 0.05 * k; p.ox = Math.sin(f.t * 2.6) * 2.5 * k; } else p.ox = -20 * (1 - rc);
+          }
           else if (id === 'A') { p.n = w ? 'side_windup' : 'side_rel'; p.r = 0.55; }
           else if (id === 'S') { p.n = w ? 'side_windup' : on ? ((f.t - m.s) % 6 < 3 ? 'side_rel' : 'side_windup') : rel; p.r = w ? 0.1 : -0.05; if (w) p.oy = Math.sin(k * 3.1) * 26; }
           else { p.n = rc > 0.6 ? 'side_idle' : 'cast'; if (w) p.sy = 1 - 0.07 * k; else if (on) p.oy = Math.abs(Math.sin(f.t * 0.7)) * 5; }
@@ -310,7 +314,7 @@
     const front = b.st === 'atk' && a.st !== 'atk' ? 1 : 0; drawF(1 - front); drawF(front);
     for (const k of stuck) { c.globalAlpha = Math.min(1, k.l * 2); arrow(k.x, 14, k.vx, k.vy, k.big ? 1.5 : 0.75); } c.globalAlpha = 1;
     for (const k of g.pr) if (!k.delay) {
-      const s = k.big ? 1.7 : k.rain ? 0.8 : 0.85, n = Math.hypot(k.vx, k.vy), L = k.rain ? 90 : 60; c.save(); c.globalCompositeOperation = 'lighter';
+      const s = k.big ? 1.7 : k.pow ? 1.3 : 0.8, n = Math.hypot(k.vx, k.vy), L = k.rain ? 90 : k.pow ? 150 : 50; c.save(); c.globalCompositeOperation = 'lighter';
       const gr = c.createLinearGradient(k.x, -k.y, k.x - k.vx / n * L, -(k.y - k.vy / n * L)); gr.addColorStop(0, COL.archer); gr.addColorStop(1, '#9be35a00'); c.strokeStyle = gr; c.lineWidth = 7 * s; c.beginPath(); c.moveTo(k.x, -k.y); c.lineTo(k.x - k.vx / n * L, -(k.y - k.vy / n * L)); c.stroke(); c.restore();
       arrow(k.x, k.y, k.vx, k.vy, s);
     }
