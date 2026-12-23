@@ -11,7 +11,7 @@
     mage: { ic: ['spark', 'orb'], st: [2, 4, 4], fight: 1, sc: 0.52, col: '#5fd4ff', low: 0.97, cutY: 185, cutBg: '#1d3f8a', ult: 'RIBUT KILAT!', desc: 'Kawal gelanggang. Bola sihir kejar lawan, Special muncul di belakang dia.', l: 'Sihir', h: 'Bola<br>sihir' },
   };
   META.knight = { fight: 1, side: 'shield', ic: ['../../assets/ui/items/item_sword', '../../assets/ui/items/item_shield'], st: [2, 3, 2], sc: 0.5, col: '#ffe07a', low: 0.97, cutY: 200, cutBg: '#7a1c16', ult: 'PEDANG CAHAYA!', desc: 'Pakar bertahan. Perisai lantunkan panah, Special tunggu diserang lalu balas.', l: 'Pedang', h: 'Perisai' };
-  META.gunner = { ic: ['spark', 'orb'], st: [2, 3, 4], sc: 0.5, col: '#4fdcc0', low: 0.97, cutY: 200, cutBg: '#17605a', ult: 'ROKET RAKSASA!', desc: 'Kawal lantai. Pasang bom dan turret, biar lawan silap pijak.', l: 'Tembak', h: 'Bom' };
+  META.gunner = { fight: 1, ic: ['gun', 'bomb'], st: [2, 3, 4], sc: 0.5, col: '#4fdcc0', low: 0.97, cutY: 200, cutBg: '#17605a', ult: 'ROKET RAKSASA!', desc: 'Kawal lantai. Pasang bom dan turret, biar lawan silap pijak.', l: 'Tembak', h: 'Bom' };
   META.boss = { fight: 1, sc: 0.6, col: '#ff7a2e', low: 0.98, cutY: 330, cutBg: '#5a1410', ult: 'KAWAH MELETUP!', poses: ['side_idle', 'side_walk1', 'side_walk2', 'side_windup', 'side_attack', 'side_hurt', 'windup', 'attack', 'cast', 'victory', 'throw1', 'throw2'] };
   const IDS = Object.keys(META).filter(h => h !== 'boss'), SC = {}, COL = {}; Object.keys(META).forEach(h => { SC[h] = META[h].sc; COL[h] = META[h].col; });
   let arrowIm = null;
@@ -39,13 +39,13 @@
   const EDGE = 553, FLOOR = 622; // dalam gambar 1536x1024: tepi belakang lantai & garisan kaki hero
   let stage = STAGES.forest, ready = false;
   function setStage(k) { stage = STAGES[k]; if (!stage.im && !stage.job) stage.job = load(`ui/stage_${k}.webp`).then(i => stage && (STAGES[k].im = i)); }
-  let bossJob = null; const loadBoss = () => bossJob || (bossJob = Promise.all(loadHero('boss'))); // boss dimuat bila Arcade bermula je
+  const props = {}; let bossJob = null; const loadBoss = () => bossJob || (bossJob = Promise.all(loadHero('boss'))); // boss dimuat bila Arcade bermula je
   async function loadAll() {
     const jobs = [load('ui/stage_forest.webp').then(i => STAGES.forest.im = i)];
     IDS.forEach(h => jobs.push(...loadHero(h))); await Promise.all(jobs); ready = true;
   }
   function loadHero(h) {
-    const jobs = []; spr[h] = {}; jobs.push(load(`../assets/ui/portrait_${h}.webp`).then(i => face[h] = i));
+    const jobs = []; spr[h] = {}; if (h === 'gunner') for (const n of ['mine', 'turret', 'bomb', 'rocket']) jobs.push(load(`ui/p_${n}.webp`).then(i => props[n] = i)); jobs.push(load(`../assets/ui/portrait_${h}.webp`).then(i => face[h] = i));
       for (const p of (META[h].poses || POSES).concat(META[h].fight ? FIGHT : [])) jobs.push(load(OPT + h + '_' + (META[h].side ? p.replace(/^side/, META[h].side) : p) + '.webp').then(i => {
         if (!i) return; if (!(META[h].side && p.startsWith('side'))) i = norm(h, p, i);
         const mk = col => { const k = document.createElement('canvas'); k.width = i.width; k.height = i.height; const x = k.getContext('2d'); x.drawImage(i, 0, 0); x.globalCompositeOperation = 'source-in'; x.fillStyle = col; x.fillRect(0, 0, k.width, k.height); return k; };
@@ -488,27 +488,20 @@
     if (mode !== 'menu') hud();
   }
   function glow(x, y, r, col) { const gr = c.createRadialGradient(x, y, 0, x, y, r); gr.addColorStop(0, col); gr.addColorStop(1, col + '00'); c.fillStyle = gr; c.beginPath(); c.arc(x, y, r, 0, 7); c.fill(); }
-  // Barang Pip (dilukis dengan code; akan ikut art kalau props.webp ada)
-  function brass(y0, y1) { const t = c.createLinearGradient(0, y0, 0, y1); t.addColorStop(0, '#ffe08a'); t.addColorStop(0.5, '#cf8a24'); t.addColorStop(1, '#7c470f'); return t; }
+  // Barang Pip. w = lebar dalam unit gelanggang; (ax, ay) = titik pegang 0..1
+  function pic(n, w, ax, ay) { const i = props[n]; if (!i) return; const h = w * i.height / i.width; c.drawImage(i, -w * ax, -h * ay, w, h); }
   function prop(k) {
-    c.save(); c.lineJoin = 'round'; c.strokeStyle = '#2a1608'; c.lineWidth = 4;
+    c.save();
     if (k.mine) {
-      const on = k.age > k.arm, bl = on && k.age % 30 < 9, q = Math.min(1, k.age / k.fly); c.translate(k.sx + (k.x - k.sx) * q, -(90 * (1 - q) + Math.sin(q * 3.14) * 70)); if (q < 1) c.rotate(k.age * 0.5); if (k.age < 8) c.scale(1 + (8 - k.age) * 0.05, 1 - (8 - k.age) * 0.05);
-      c.fillStyle = '#4a4e58'; c.beginPath(); c.ellipse(0, -5, 31, 9, 0, 0, 7); c.fill(); c.stroke(); c.fillStyle = brass(-24, -4); c.beginPath(); c.arc(0, -7, 21, Math.PI, 0); c.closePath(); c.fill(); c.stroke();
-      if (bl) { c.globalCompositeOperation = 'lighter'; glow(0, -27, 30, '#ff4a2e'); c.globalCompositeOperation = 'source-over'; } c.fillStyle = bl ? '#ff6b4a' : on ? '#8a241a' : '#5b5f69'; c.beginPath(); c.arc(0, -27, 6.5, 0, 7); c.fill(); c.lineWidth = 3; c.stroke();
+      const on = k.age > k.arm, bl = on && k.age % 30 < 9, q = Math.min(1, k.age / k.fly); c.translate(k.sx + (k.x - k.sx) * q, 3 - (90 * (1 - q) + Math.sin(q * 3.14) * 70)); if (q < 1) c.rotate(k.age * 0.5); else if (k.age < k.fly + 7) c.scale(1 + (k.fly + 7 - k.age) * 0.04, 1 - (k.fly + 7 - k.age) * 0.05);
+      pic('mine', 66, 0.5, q < 1 ? 0.5 : 1); if (bl) { c.globalCompositeOperation = 'lighter'; glow(0, -31, 34, '#ff4a2e'); }
     } else if (k.turret) {
-      const rec = Math.max(0, 1 - ((k.age - 24 + 38) % 38) / 8) * (k.age > 24 ? 7 : 0), up = Math.min(1, k.age / 10), end = k.age > 360 && k.age % 12 < 5; c.translate(k.x, 0); c.scale(k.dir, up); if (end) c.globalAlpha = 0.5;
-      c.fillStyle = '#4a4e58'; for (const s of [-1, 0.15, 1]) { c.beginPath(); c.moveTo(-5, -36); c.lineTo(5, -36); c.lineTo(s * 25 + 6, 0); c.lineTo(s * 25 - 6, 0); c.closePath(); c.fill(); c.stroke(); }
-      c.fillStyle = '#4a4e58'; c.beginPath(); c.roundRect(10 - rec, -72, 34, 17, 4); c.fill(); c.stroke(); c.fillStyle = brass(-76, -51); c.beginPath(); c.roundRect(38 - rec, -76, 10, 25, 3); c.fill(); c.stroke();
-      c.fillStyle = '#2f9c8a'; c.beginPath(); c.arc(0, -56, 23, 0, 7); c.fill(); c.stroke(); c.fillStyle = brass(-68, -48); c.beginPath(); c.arc(7, -58, 11, 0, 7); c.fill(); c.lineWidth = 3; c.stroke(); c.fillStyle = '#a8f3ff'; c.beginPath(); c.arc(8, -58, 6, 0, 7); c.fill();
-    } else if (k.bomb) {
-      c.translate(k.x, -k.y); c.rotate(T * 0.12); c.fillStyle = '#3c404a'; c.beginPath(); c.arc(0, 0, 17, 0, 7); c.fill(); c.stroke(); c.fillStyle = brass(-24, -14); c.beginPath(); c.roundRect(-7, -23, 14, 9, 2); c.fill(); c.stroke(); c.fillStyle = '#ffffff55'; c.beginPath(); c.arc(-6, -6, 4.5, 0, 7); c.fill(); c.globalCompositeOperation = 'lighter'; glow(0, -28, 17, '#ffb13d');
-    } else if (k.bullet) {
+      const rec = Math.max(0, 1 - ((k.age - 24 + 38) % 38) / 8) * (k.age > 24 ? 6 : 0), up = Math.min(1, k.age / 10); c.translate(k.x - k.dir * rec, 3); c.scale(k.dir, up); if (k.age > 360 && k.age % 12 < 5) c.globalAlpha = 0.5; pic('turret', 98, 0.44, 1);
+    } else if (k.bomb) { c.translate(k.x, -k.y); c.rotate(T * 0.12); pic('bomb', 42, 0.5, 0.62); c.globalCompositeOperation = 'lighter'; glow(16, -26, 16, '#ffb13d'); }
+    else if (k.bullet) {
       c.translate(k.x, -k.y); c.scale(Math.sign(k.vx), 1); c.globalCompositeOperation = 'lighter'; const t = c.createLinearGradient(-46, 0, 8, 0); t.addColorStop(0, '#ffb13d00'); t.addColorStop(1, '#ffe07a'); c.fillStyle = t; c.beginPath(); c.moveTo(-46, 0); c.lineTo(4, -6); c.arc(4, 0, 6, -1.57, 1.57); c.closePath(); c.fill(); c.fillStyle = '#fff'; c.beginPath(); c.arc(4, 0, 3.5, 0, 7); c.fill();
     } else { // roket
-      c.translate(k.x, -k.y + Math.sin(T * 0.5) * 2); c.scale(Math.sign(k.vx), 1); c.globalCompositeOperation = 'lighter'; glow(-95, 0, 85, '#ff7a2e'); for (const [col, z] of [['#ff7a2e', 1], ['#ffe07a', 0.6]]) { c.fillStyle = col; c.beginPath(); c.moveTo(-66, -22 * z); c.quadraticCurveTo(-110, -14 * z, (-150 - Math.random() * 40) * (0.6 + 0.4 * z), 0); c.quadraticCurveTo(-110, 14 * z, -66, 22 * z); c.fill(); } c.globalCompositeOperation = 'source-over'; c.lineWidth = 5;
-      c.fillStyle = '#c8402c'; for (const s of [-1, 1]) { c.beginPath(); c.moveTo(-30, s * 24); c.lineTo(-78, s * 50); c.lineTo(-68, s * 20); c.closePath(); c.fill(); c.stroke(); } c.fillStyle = brass(-30, 30); c.beginPath(); c.roundRect(-70, -28, 104, 56, 12); c.fill(); c.stroke(); c.fillStyle = '#c8402c'; c.beginPath(); c.moveTo(32, -28); c.quadraticCurveTo(78, -20, 90, 0); c.quadraticCurveTo(78, 20, 32, 28); c.closePath(); c.fill(); c.stroke();
-      c.fillStyle = '#2a1608'; c.fillRect(-48, -28, 7, 56); c.fillStyle = '#fff'; c.beginPath(); c.arc(8, -5, 12, 0, 7); c.fill(); c.lineWidth = 3; c.stroke(); c.fillStyle = '#2a1608'; c.beginPath(); c.arc(12, -4, 5, 0, 7); c.fill(); c.lineWidth = 5; c.beginPath(); c.moveTo(-6, -20); c.lineTo(20, -13); c.stroke();
+      c.translate(k.x, -k.y + Math.sin(T * 0.5) * 2); c.scale(Math.sign(k.vx), 1); c.globalCompositeOperation = 'lighter'; glow(-100, 0, 85, '#ff7a2e'); for (const [col, z] of [['#ff7a2e', 1], ['#ffe07a', 0.6]]) { c.fillStyle = col; c.beginPath(); c.moveTo(-84, -20 * z); c.quadraticCurveTo(-122, -14 * z, (-160 - Math.random() * 40) * (0.65 + 0.35 * z), 0); c.quadraticCurveTo(-122, 14 * z, -84, 20 * z); c.fill(); } c.globalCompositeOperation = 'source-over'; pic('rocket', 190, 0.5, 0.5);
     }
     c.restore();
   }

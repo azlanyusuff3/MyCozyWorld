@@ -12,6 +12,11 @@ sh = Image.open(os.path.join(S, 'icons.png')); w, h = sh.width / 4, sh.height / 
 for k, n in enumerate(NAMES):
     c, r = k % 4, k // 4; i = trim(key(sh.crop((round(c * w), round(r * h), round(c * w + w), round(r * h + h))))); i.thumbnail((120, 120), Image.LANCZOS)
     o = Image.new('RGBA', (128, 128)); o.paste(i, ((128 - i.width) // 2, (128 - i.height) // 2)); out(o, 'i_' + n, 90)
+pp = Image.open(os.path.join(S, 'pip_props.png'))
+for k, (n, z) in enumerate([('p_mine', 140), ('p_turret', 190), ('p_bomb', 110), ('p_rocket', 380), ('i_gun', 0), ('i_bomb', 0)]):
+    i = trim(key(pp.crop((k % 3 * 512, k // 3 * 512, k % 3 * 512 + 512, k // 3 * 512 + 512))))
+    if z: i.thumbnail((z, z), Image.LANCZOS); out(i, n, 88)
+    else: i.thumbnail((120, 120), Image.LANCZOS); o = Image.new('RGBA', (128, 128)); o.paste(i, ((128 - i.width) // 2, (128 - i.height) // 2)); out(o, n, 90)
 for n in ['stage_forest', 'stage_desert', 'stage_snow', 'stage_volcano', 'menu_portrait', 'menu_landscape']:
     i = Image.open(os.path.join(S, n + '.png')).convert('RGB'); out(i, n, 82); t = i.crop((0, 0, i.width, 8)).resize((1, 1), Image.BOX).getpixel((0, 0)); print('   langit', t)
 # kad hub
