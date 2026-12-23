@@ -15,6 +15,13 @@
   META.pyro = { fight: 1, ic: ['flame', 'blast'], st: [4, 4, 1], sc: 0.5, col: '#ff6a2e', low: 0.96, cutY: 208, cutBg: '#8a2412', ult: 'BUNGA API RAKSASA!', desc: 'Penyerbu. Setiap pukulan membakar, Letup meletupkan semua bara sekali gus.', l: 'Bakar', h: 'Letup' };
   META.healer = { fight: 1, ic: ['leaf', 'flower'], st: [3, 2, 3], sc: 0.5, col: '#7fe57a', low: 0.97, cutY: 190, cutBg: '#2c6b2a', ult: 'BUNGA GERGASI!', desc: 'Curi nyawa setiap kali pukulan kena. Lagi lama lawan, lagi susah tumbang.', l: 'Daun', h: 'Akar' };
   META.boss = { fight: 1, sc: 0.6, col: '#ff7a2e', low: 0.98, cutY: 330, cutBg: '#5a1410', ult: 'KAWAH MELETUP!', poses: ['side_idle', 'side_walk1', 'side_walk2', 'side_windup', 'side_attack', 'side_hurt', 'windup', 'attack', 'cast', 'victory', 'throw1', 'throw2'] };
+  // Ayat bila menang perlawanan (satu dipilih rawak)
+  const SAY = {
+    bear: ['Dah? Aku baru nak panas badan.', 'Jatuh pun sopan. Aku suka.'], assassin: ['Kau pandang kiri. Aku dah kat kanan.', 'Bayang aku pun belum penat.'],
+    archer: ['Aku tak kejar orang. Panah aku yang kejar.', 'Satu anak panah, satu pengajaran.'], mage: ['Ramalan aku kata kau kalah. Tengok, tepat!', 'Hmm. Mantera tu sebenarnya untuk panaskan teh.'],
+    knight: ['Pukul lagi. Perisai aku tak kisah.', 'Yang sabar, yang menang.'], gunner: ['Hehe. Aku dah kata, jangan pijak situ.', 'Bom tu yang kecil. Yang besar aku simpan.'],
+    pyro: ['Panas? Itu baru api kecil!', 'Ops. Terlebih bakar sikit.'], healer: ['Rehatlah. Nanti aku rawat kau pula.', 'Bunga pun ada duri, tau.'], boss: ['Kawah ni kubur hero. Balik.', 'Batu tak pernah kalah.'],
+  };
   const IDS = Object.keys(META).filter(h => h !== 'boss'), SC = {}, COL = {}; Object.keys(META).forEach(h => { SC[h] = META[h].sc; COL[h] = META[h].col; });
   let arrowIm = null;
   const OPT = '../assets/heroes/opt/', spr = {}, face = {};
@@ -103,18 +110,13 @@
     go() { tone(392, 392, 0.12, 0.2, 'square'); tone(587, 587, 0.3, 0.2, 'square', 0.12); },
     win() { [392, 494, 587, 784].forEach((f, i) => tone(f, f, 0.28, 0.17, 'triangle', i * 0.12)); }, lose() { [330, 294, 247].forEach((f, i) => tone(f, f * 0.98, 0.3, 0.17, 'triangle', i * 0.16)); },
   };
-  // Muzik: gendang perlahan je, supaya bunyi pukulan tetap paling jelas.
-  let beat = 0, nextB = 0;
+  // Muzik: lagu ada dalam music.js. Senyap masa pause & masa K.O., supaya detik tu rasa berat.
+  let mus = null, musOn = store('cf_mus') !== '0', musAt = 0;
   function music() {
-    if (!ac || ac.state !== 'running' || mode === 'menu' || paused) { nextB = 0; return; }
-    if (!nextB) nextB = ac.currentTime + 0.05;
-    while (nextB < ac.currentTime + 0.12) {
-      const at = Math.max(0, nextB - ac.currentTime), b = beat % 16;
-      if ('1001001000101000'[b] === '1') tone(105, 52, 0.17, 0.2, 'sine', at);
-      if ('0010100100100101'[b] === '1') noise(1900, 1300, 0.05, 0.055, 'bandpass', 3, at);
-      const m = [147, 0, 0, 147, 0, 0, 175, 0, 131, 0, 0, 131, 0, 196, 0, 0][b]; if (m) tone(m, m, 0.16, 0.055, 'triangle', at);
-      beat++; nextB += 0.135;
-    }
+    if (!ac) return; if (!mus) { mus = CF_MUSIC.player(ac, out, nb); mus.on = musOn; }
+    const over = !$('over').classList.contains('hidden'); if (over && !musAt) musAt = T + 90; if (!over) musAt = 0;
+    const st = Object.keys(STAGES).find(k => STAGES[k] === stage), hot = mode !== 'menu' && !g.training && g.phase === 'fight' && g.f.some(f => f.hp < f.d.hp * 0.25);
+    mus.tick(paused ? null : mode === 'menu' ? (arc ? st : 'menu') : over ? (T > musAt ? 'menu' : null) : g.phase === 'ko' || g.phase === 'over' ? null : st, hot);
   }
   const buzz = ms => { try { navigator.vibrate && navigator.vibrate(ms); } catch (e) {} };
 
@@ -172,7 +174,7 @@
   function resize() {
     dpr = Math.min(2, devicePixelRatio || 1); VW = innerWidth; VH = innerHeight; cv.width = VW * dpr; cv.height = VH * dpr; port = VH > VW;
     const s = getComputedStyle($('safe')); safeT = parseFloat(s.paddingTop) || 0; safeL = parseFloat(s.paddingLeft) || 0; safeR = parseFloat(s.paddingRight) || 0;
-    floorY = port ? VH * 0.56 : mode === 'two' && VH < 600 ? VH * 0.66 : VH * 0.8;
+    floorY = port ? VH * 0.56 : VH < 600 && mode === 'two' ? VH * 0.66 : VH < 600 && mode === 'tut' ? VH * 0.88 : VH * 0.8;
   }
   addEventListener('resize', resize); addEventListener('orientationchange', () => setTimeout(resize, 200)); resize();
 
@@ -182,19 +184,65 @@
   let aiLv = 1; const mkAI = () => g.ids[1] === 'boss' ? new BossAI(aiLv) : new AI(aiLv);
   function begin(m) {
     if (!ready) return; audio(); mode = m; paused = false; round = 1; tMode = 0; const A = m === 'arcade';
-    setStage(A ? arc.stages[arc.i] : m === 'train' ? 'forest' : ['forest', 'desert', 'snow'][Math.floor(Math.random() * 3)]);
-    aiLv = A ? arcLevel() : lv; g = new Game(hero, A ? arc.foes[arc.i] : other(hero)); g.training = m === 'train'; ai = mkAI(); if (A && arc.w) { g.wins = arc.w.slice(); round = g.wins[0] + g.wins[1] + 1; } fresh();
-    ['menu', 'over', 'pause', 'how', 'vs', 'foeS'].forEach(i => show(i, false)); document.querySelectorAll('.play').forEach(e => e.classList.remove('hidden')); show('train', m === 'train');
-    $('tMode').textContent = 'Lawan: Diam'; const M = META[hero], h = M.h || 'Hentam'; P1.skin(hero); P2.skin(g.ids[1]); document.body.classList.toggle('two', m === 'two'); resize(); fitBtns();
+    setStage(A ? arc.stages[arc.i] : m === 'train' || m === 'tut' ? 'forest' : ['forest', 'desert', 'snow'][Math.floor(Math.random() * 3)]);
+    aiLv = A ? arcLevel() : lv; g = new Game(hero, A ? arc.foes[arc.i] : m === 'tut' ? (hero === 'bear' ? 'assassin' : 'bear') : other(hero)); g.training = m === 'train' || m === 'tut'; tut = null; ai = mkAI(); if (A && arc.w) { g.wins = arc.w.slice(); round = g.wins[0] + g.wins[1] + 1; } fresh();
+    ['menu', 'over', 'pause', 'how', 'vs', 'foeS', 'ask', 'tutEnd', 'tut'].forEach(i => show(i, false)); document.querySelectorAll('.play').forEach(e => e.classList.remove('hidden')); show('train', m === 'train');
+    $('tMode').textContent = 'Lawan: Diam'; const M = META[hero], h = M.h || 'Hentam'; P1.skin(hero); if (m === 'two') P2.skin(g.ids[1]); document.body.classList.toggle('two', m === 'two'); resize(); fitBtns();
     document.querySelector('#train p').textContent = `${M.l || 'Pukul'} ×3 → ${h.replace('<br>', ' ')} → Special`;
+    if (m === 'tut') { tut = { i: -1, n: 0, wait: 0 }; tutNext(); }
   }
   function fresh() {
     parts = []; rings = []; texts = []; ghosts = []; stuck = []; bolts = []; combo = null; lag = [1, 1]; dark = flash = shake = zoom = 0; cut = null; acc = 0; clearIn(); cam.x = W / 2; vis[0] = {}; vis[1] = {};
-    say(g.training ? 'LATIHAN' : g.need === 1 ? 'OBSIDOR' : g.wins[0] === 1 && g.wins[1] === 1 ? 'PUSINGAN AKHIR' : 'PUSINGAN ' + round, 75);
+    document.body.classList.remove('ko'); quote = null; cam.s = Math.max(VW / W, port ? VW / 530 : VW / 820); say(mode === 'tut' ? 'JOM BELAJAR' : g.training ? 'LATIHAN' : g.need === 1 ? 'OBSIDOR' : g.wins[0] === 1 && g.wins[1] === 1 ? 'PUSINGAN AKHIR' : 'PUSINGAN ' + round, 75);
   }
-  function toMenu() { saveArc(); if (myHero) [hero, lv] = myHero; myHero = null; trans = null; mode = 'menu'; document.body.classList.remove('two'); resize(); arc = null; setStage('forest'); sync(); paused = false; g = new Game(hero, other(hero)); ['over', 'pause', 'how', 'train', 'vs', 'foeS'].forEach(i => show(i, false)); show('menu', true); document.querySelectorAll('.play').forEach(e => e.classList.add('hidden')); banner = null; cut = null; parts = []; rings = []; texts = []; ghosts = []; stuck = []; bolts = []; combo = null; dark = flash = shake = zoom = 0; }
-  function pause(on) { if (mode === 'menu' || !$('over').classList.contains('hidden')) return; paused = on; show('pause', on); clearIn(); }
+  function toMenu() { saveArc(); if (myHero) [hero, lv] = myHero; myHero = null; trans = null; mode = 'menu'; document.body.classList.remove('two'); resize(); arc = null; setStage('forest'); sync(); paused = false; g = new Game(hero, other(hero)); tut = null; hint(''); document.body.classList.remove('ko'); quote = null; ['over', 'pause', 'how', 'train', 'vs', 'foeS', 'ask', 'tutEnd', 'tut'].forEach(i => show(i, false)); show('menu', true); document.querySelectorAll('.play').forEach(e => e.classList.add('hidden')); banner = null; cut = null; parts = []; rings = []; texts = []; ghosts = []; stuck = []; bolts = []; combo = null; dark = flash = shake = zoom = 0; }
+  function pause(on) { if (mode === 'menu' || !$('over').classList.contains('hidden') || !$('tutEnd').classList.contains('hidden')) return; paused = on; show('pause', on); clearIn(); }
   function say(t, n, col) { banner = { t, n, m: n, col: col || '#ffc53d' }; }
+  /* ---------- Belajar sambil main ---------- */
+  // Setiap langkah: buat betul n kali, baru ke langkah seterusnya. h = butang yang berkelip, cap = had bar special.
+  let tut = null, quote = null; const fine = matchMedia('(hover:hover) and (pointer:fine)').matches, K = k => fine ? ` (${k})` : '';
+  const nm = { l: () => (META[hero].l || 'Pukul').toUpperCase(), h: () => (META[hero].h || 'Hentam').replace('<br>', ' ').toUpperCase() };
+  const TUT = [
+    { t: 'Jalan', p: d => `Tahan ${d > 0 ? '▶' : '◀'} untuk dekati lawan.`, h: 'fwd', n: 40, bar: 1 },
+    { t: 'Pecut', p: d => `Tekan ${d > 0 ? '▶ ▶' : '◀ ◀'} dua kali laju-laju.`, h: 'fwd', n: 1 },
+    { t: 'Lompat', p: () => `Tekan LOMPAT${K('W')}.`, h: 'bU', n: 2 },
+    { t: 'Serangan laju', p: () => `Dekati lawan, tekan ${nm.l()}${K('J')}. Kenakan 3 kali.`, h: 'bL', n: 3 },
+    { t: 'Serangan padu', p: () => `Tekan ${nm.h()}${K('K')}. Perlahan, tapi lawan melambung.`, h: 'bH', n: 2 },
+    { t: 'Combo', p: () => `Rapat dengan lawan: ${nm.l()} ×3, terus ${nm.h()}. Tekan berturut-turut.`, h: 'bL bH', n: 4, best: 1 },
+    { t: 'Block', p: d => `Lawan nak serang. Tahan ${d > 0 ? '◀' : '▶'}, arah menjauhi dia.`, h: 'back', n: 3, foe: 1 },
+    { t: 'Special', p: () => `Bar ungu dah separuh. Tekan SPECIAL${K('L')}.`, h: 'bS', n: 1, cap: 50 },
+    { t: 'Ulti', p: () => `Bar penuh! Tekan butang emas ULTI${K('L')}.`, h: 'bS', n: 1, cap: 100 },
+  ];
+  function hint(h) { document.querySelectorAll('#ctl1 .hint').forEach(e => e.classList.remove('hint')); if (h) h.split(' ').forEach(k => { const e = P1.q('.' + k); if (e) e.classList.add('hint'); }); }
+  function tutDraw() {
+    const s = TUT[tut.i], d = g.f[1].x >= g.f[0].x ? 1 : -1; tut.d = d; $('tutT').textContent = `${tut.i + 1}/${TUT.length}  ${s.t}`; $('tutP').textContent = tut.wait ? 'Bagus!' : s.p(d); $('tut').classList.toggle('ok', !!tut.wait);
+    $('tutB').innerHTML = s.bar || s.n < 2 ? '' : Array.from({ length: s.n }, (_, i) => `<i class="${i < tut.n ? 'f' : ''}"></i>`).join('');
+    hint(tut.wait ? '' : s.h === 'fwd' ? (d > 0 ? 'r' : 'l') : s.h === 'back' ? (d > 0 ? 'l' : 'r') : s.h);
+  }
+  function tutNext() {
+    tut.i++; tut.n = tut.wait = tut.cd = 0; if (tut.i >= TUT.length) { store('cf_tut', '1'); tut.end = 1; hint(''); show('tut', false); S.win(); document.querySelectorAll('.play').forEach(e => e.classList.add('hidden')); clearIn(); show('tutEnd', true); return; }
+    show('tut', true); tutDraw();
+  }
+  function tutTick() { // sebelum g.step: tetapkan bar, dan gerakkan lawan untuk langkah Block
+    const s = TUT[tut.i], [a, b] = g.f, cap = s.cap || 0; if (!tut.wait) { if (a.st !== 'atk') a.meter = cap; else a.meter = Math.min(a.meter, cap); }
+    if (!s.foe || tut.wait) return { x: 0 }; const gap = Math.abs(a.x - b.x), to = Math.sign(a.x - b.x); if (tut.cd > 0) tut.cd--;
+    if (gap > 105) return { x: to }; if (!tut.cd && g.free(b)) { tut.cd = 85; return { x: 0, l: 1 }; } return { x: 0 };
+  }
+  function tutSee(ev) { // selepas g.step: kira apa yang pemain dah buat
+    const s = TUT[tut.i], a = g.f[0], n0 = tut.n; if (g.phase !== 'fight') return;
+    if (tut.wait) { if (--tut.wait <= 0 && g.free(a)) tutNext(); else if (!tut.wait) tut.wait = 1; return; }
+    if ((g.f[1].x >= a.x ? 1 : -1) !== tut.d) tutDraw();
+    if (s.bar) { if (a.st === 'walk' && a.vx * a.face > 0) tut.n++; } else if (s.best) tut.n = Math.max(0, Math.min(s.n, g.f[1].combo));
+    else for (const e of ev) {
+      const k = s.t, mine = e.i === 0; if (k === 'Pecut' ? e.t === 'dash' && a.st === 'dash' : k === 'Lompat' ? e.t === 'jump' && a.st === 'jump' : k === 'Block' ? (e.t === 'hit' && e.i === 1 && e.blocked) || e.t === 'parry' : k === 'Special' ? e.t === 'special' && mine : k === 'Ulti' ? e.t === 'ulti' && mine : e.t === 'hit' && mine && !e.blocked && (k === 'Serangan padu' ? e.id === 'H' : e.id[0] === 'L')) tut.n++;
+      if (k === 'Block' && e.t === 'hit' && e.i === 1 && !e.blocked) txt('Tahan arah belakang!', a.x, 215, '#ff9d6a', 22);
+    }
+    if (tut.n >= s.n) { tut.wait = s.cap === 100 ? 150 : s.cap ? 90 : 55; S.parry(); buzz(25); tutDraw(); } else if (tut.n !== n0) tutDraw();
+  }
+  // Pemain yang betul-betul baru ditawar belajar dulu, sekali je.
+  const newbie = () => !store('cf_tut') && !store('cf_rec') && !store('cf_arc');
+  let after = null; const offer = fn => () => { audio(); if (!ready || !newbie()) return fn(); after = fn; store('cf_tut', '0'); show('menu', false); show('foeS', false); show('ask', true); };
+
   /* ---------- Arcade ---------- */
   // Boss akan masuk sendiri bila HEROES.boss & META.boss wujud (watak khas, bukan hero sedia ada).
   let arc = null, trans = null; const BOSS = 'boss', hasBoss = () => !!(HEROES[BOSS] && META[BOSS]);
@@ -217,7 +265,7 @@
     audio(); showVs();
   }
   function showVs() {
-    ['menu', 'over', 'pause', 'train'].forEach(i => show(i, false)); mode = 'menu'; setStage(arc.stages[arc.i]); const f = arc.foes[arc.i], P = h => `../assets/ui/portrait_${h}.webp`;
+    ['menu', 'over', 'pause', 'train', 'ask', 'tutEnd'].forEach(i => show(i, false)); mode = 'menu'; quote = null; document.body.classList.remove('ko'); setStage(arc.stages[arc.i]); const f = arc.foes[arc.i], P = h => `../assets/ui/portrait_${h}.webp`;
     g = new Game(hero, f); banner = null;
     $('vsN').textContent = f === BOSS ? 'BOSS' : `LAWAN ${arc.i + 1} / ${arc.foes.length}`; $('vsS').textContent = stage.n;
     $('vsA').src = P(hero); $('vsB').src = P(f); $('vsAn').textContent = HEROES[hero].name; $('vsBn').textContent = HEROES[f].name;
@@ -238,7 +286,7 @@
       const w = a > b; $('ovT').textContent = w ? 'KAU MENANG!' : 'KALAH TIPIS'; $('ovP').textContent = `${HEROES[g.ids[0]].name} ${a} – ${b} ${HEROES[g.ids[1]].name}`;
       if (!w && a === 0) $('ovT').textContent = 'KENA BELASAH';
       if (mode === 'two') $('ovT').textContent = HEROES[g.ids[w ? 0 : 1]].name + ' menang!'; $('again').textContent = 'Lawan lagi'; if (mode === 'arcade') arcadeOver(w);
-      w || mode === 'two' ? S.win() : S.lose(); show('over', true); document.querySelectorAll('.play').forEach(e => e.classList.add('hidden')); clearIn();
+      $('ovQ').textContent = quote ? `“${quote.t}”` : ''; $('ovQ').style.color = quote ? COL[quote.h] : ''; if (!w && mode !== 'two') S.lose(); show('over', true); document.querySelectorAll('.play').forEach(e => e.classList.add('hidden')); clearIn();
     } else { if (a >= g.need && b >= g.need) g.wins = [g.need - 1, g.need - 1]; if (arc && mode === 'arcade') { arc.w = g.wins.slice(); saveArc(); } trans = { n: 0, go() { round++; g.reset(); ai = mkAI(); fresh(); } }; }
   }
 
@@ -297,7 +345,7 @@
         case 'parry': S.parry(); flash = 0.25; rings.push({ x: e.x, y: e.y, r: 10, v: 13, l: 1, col: '#7fe3ff' }); spark(e.x, e.y, 22, '#bff1ff', 10); txt('TEPAT!', e.x, e.y + 70, '#7fe3ff', 32); buzz(25); break;
         case 'armor': S.block(); vis[e.i].fl = 3; spark(e.x, e.y, 10, '#ffa63d', 7); txt('TAHAN!', e.x, e.y + 60, '#ffa63d', 24); shake = Math.max(shake, 6); break;
         case 'crush': S.crush(); flash = 0.4; shake = 18; spark(e.x, e.y, 30, '#9fdcff', 12); txt('GUARD PECAH!', g.f[e.i].x, 215, '#ff6b4a', 30); break;
-        case 'ko': S.ko(); flash = 0.9; shake = 28; zoom = 0.2; say(e.timeup ? (e.w < 0 ? 'SERI!' : 'MASA TAMAT') : 'K.O.', 130, '#ff6b4a'); buzz(120); break;
+        case 'ko': document.body.classList.add('ko'); if (g.final) { const h = g.ids[g.winner]; quote = { h, i: g.winner, t: SAY[h][Math.floor(Math.random() * SAY[h].length)] }; } S.ko(); flash = 0.9; shake = 28; zoom = 0.2; say(e.timeup ? (e.w < 0 ? 'SERI!' : 'MASA TAMAT') : 'K.O.', 130, '#ff6b4a'); buzz(120); break;
         case 'over': roundOver(); break;
       }
     }
@@ -487,6 +535,10 @@
   function label(t, x, y, s, col, al = 'center') { c.font = F(s); c.textAlign = al; c.textBaseline = 'middle'; c.lineJoin = 'round'; c.lineWidth = Math.max(3, s * 0.2); c.strokeStyle = '#14202e'; c.strokeText(t, x, y); c.fillStyle = col; c.fillText(t, x, y); }
   function camera() { // ikut tick (bukan ikut skrin), jadi rasa sama di 60Hz & 120Hz
     const [a, b] = g.f, sep = Math.abs(a.x - b.x), maxS = port ? VW / 440 : Math.min(VH / (mode === 'two' && VH < 600 ? 470 : 375), VW / 640), want = Math.min(maxS, VW / (sep + (port ? 230 : 520)));
+    if (mode !== 'menu' && !calm && (g.phase === 'ko' || g.phase === 'over')) { // K.O.: rapat ke pukulan terakhir, lepas tu ke pemenang
+      const w = g.f[g.winner], q = g.pt >= 48 && w, big = q ? Math.min(1, 175 / w.d.h) : Math.min(1, 190 / Math.max(a.d.h, b.d.h)), S1 = Math.max(want, maxS * (q ? (port ? 1.5 : 1.3) : port ? 1.3 : 1.22) * big), X = q ? w.x + (quote && !port ? (w.x < W / 2 ? 1 : -1) * VW * 0.2 / S1 : 0) : (a.x + b.x) / 2;
+      cam.s += (S1 - cam.s) * (q ? 0.06 : 0.13); cam.x += (X - cam.x) * 0.1; cam.y += (0 - cam.y) * 0.1; return;
+    }
     cam.s += (want - cam.s) * 0.08; cam.x += ((a.x + b.x) / 2 - cam.x) * 0.14;
     const hi = Math.max(0, Math.max(a.y, b.y) - (port ? 200 : 40)) * 0.75; cam.y += (hi - cam.y) * 0.15;
   }
@@ -556,10 +608,26 @@
     for (const t of texts) { c.globalAlpha = Math.min(1, t.l * 2); label(t.t, t.x, -t.y - (1 - t.l) * 34, t.s * (1 + Math.max(0, t.l - 0.85) * 3), t.col); } c.globalAlpha = 1;
     c.restore();
     if (flash > 0.02) { c.fillStyle = `rgba(255,250,230,${calm ? flash * 0.25 : flash * 0.75})`; c.fillRect(0, 0, VW, VH); }
-    if (mode !== 'menu') hud();
+    if (mode !== 'menu') { if (g.phase === 'ko' && g.pt < 32 && !calm) focusLines(); hud(); if (quote && g.phase === 'ko' && g.pt > 72) bubble(); }
     if (trans) { // iris tutup-buka antara pusingan
       const q = trans.n < 18 ? 1 - trans.n / 17 : (trans.n - 18) / 17, R = Math.hypot(VW, VH) * 0.62 * Math.max(0, q); c.fillStyle = '#120a12'; c.beginPath(); c.rect(0, 0, VW, VH); c.arc(VW / 2, floorY - 80, R, 0, 6.2832, true); c.fill('evenodd');
     }
+  }
+  // Garisan fokus gaya komik masa slow motion K.O.
+  function focusLines() {
+    const x = VW / 2, y = floorY - 90, R = Math.hypot(VW, VH), al = Math.min(1, (32 - g.pt) / 10); c.save(); c.globalAlpha = 0.5 * al; c.fillStyle = '#fff3c4'; const z = Math.floor(T / 4);
+    for (let n = 0; n < 34; n++) { const an = n / 34 * 6.283 + rnd(n + z) * 0.12, w = 0.006 + rnd(n * 3 + z) * 0.016, r0 = Math.min(VW, VH) * (0.44 + rnd(n * 7 + z) * 0.2); c.beginPath(); c.moveTo(x + Math.cos(an) * r0, y + Math.sin(an) * r0); c.lineTo(x + Math.cos(an - w) * R, y + Math.sin(an - w) * R); c.lineTo(x + Math.cos(an + w) * R, y + Math.sin(an + w) * R); c.fill(); }
+    c.restore();
+  }
+  function bubble() { // belon kata pemenang
+    const f = g.f[quote.i], s = Math.max(cam.s, VW / W), half = VW / 2 / s, sx = VW / 2 + (f.x - Math.max(half, Math.min(W - half, cam.x))) * s, k = Math.min(1, (g.pt - 72) / 9), z = k < 1 ? 0.4 + 0.6 * k + Math.sin(k * 3.14) * 0.14 : 1, fs = port ? 21 : 20, mw = Math.min(port ? 300 : 270, VW - 60);
+    c.font = F(fs); const ln = []; let cur = ''; for (const w of quote.t.split(' ')) { const t = cur ? cur + ' ' + w : w; if (c.measureText(t).width > mw - 40) { ln.push(cur); cur = w; } else cur = t; } ln.push(cur);
+    const h = ln.length * fs * 1.25 + 42, head = floorY - f.d.h * s, side = sx < VW / 2 ? 1 : -1, bw = Math.max(...ln.map(t => c.measureText(t).width), 120) + 40;
+    const X = port ? VW / 2 : Math.max(bw / 2 + 14 + safeL, Math.min(VW - bw / 2 - 14 - safeR, sx + side * (bw / 2 + f.d.h * 0.62 * s))), Y = port ? Math.max(safeT + 128 + h / 2, head - h / 2 - 34) : Math.max(safeT + 104 + h / 2, floorY - 95 * s), tx = port ? Math.max(X - bw / 2 + 34, Math.min(X + bw / 2 - 34, sx)) : X - side * bw / 2;
+    c.save(); c.translate(X, Y); c.scale(z, z); c.globalAlpha = k;
+    const path = g0 => { c.beginPath(); c.roundRect(-bw / 2 - g0, -h / 2 - g0, bw + g0 * 2, h + g0 * 2, 18 + g0); c.fill(); c.beginPath(); if (port) { c.moveTo(tx - X - 13 - g0, h / 2 - 2); c.lineTo(tx - X, h / 2 + 20 + g0 * 1.6); c.lineTo(tx - X + 13 + g0, h / 2 - 2); } else { c.moveTo(tx - X + side * 2, -13 - g0); c.lineTo(tx - X - side * (20 + g0 * 1.6), 0); c.lineTo(tx - X + side * 2, 13 + g0); } c.fill(); };
+    c.fillStyle = '#2a1608'; path(5); c.fillStyle = COL[quote.h]; path(2.5); c.fillStyle = '#fff6e0'; path(0);
+    c.textAlign = 'center'; c.textBaseline = 'middle'; c.font = F(15); c.fillStyle = META[quote.h].cutBg; c.fillText(HEROES[quote.h].name, 0, -h / 2 + 18); c.font = F(fs); c.fillStyle = '#2a1608'; ln.forEach((t, i) => c.fillText(t, 0, -h / 2 + 32 + fs * 1.25 * (i + 0.5))); c.restore();
   }
   function glow(x, y, r, col) { const gr = c.createRadialGradient(x, y, 0, x, y, r); gr.addColorStop(0, col); gr.addColorStop(1, col + '00'); c.fillStyle = gr; c.beginPath(); c.arc(x, y, r, 0, 7); c.fill(); }
   // Suasana setiap gelanggang: kunang-kunang, debu pasir, salji, bara. Tiada state, kedudukan dikira dari masa. near = depan hero.
@@ -626,14 +694,14 @@
     // medal masa
     const red = g.time < 600 && !g.training, my = y + 13; c.fillStyle = '#2a1608'; c.beginPath(); c.arc(mid, my, 27, 0, 7); c.fill(); const t = c.createLinearGradient(0, my - 25, 0, my + 25); t.addColorStop(0, '#ffe48a'); t.addColorStop(0.5, '#d18a1f'); t.addColorStop(1, '#8a4d0c'); c.fillStyle = t; c.beginPath(); c.arc(mid, my, 25, 0, 7); c.fill(); c.fillStyle = red ? '#6b1a12' : '#2c1a10'; c.beginPath(); c.arc(mid, my, 20, 0, 7); c.fill();
     label(g.training ? '∞' : String(Math.max(0, Math.ceil(g.time / 60))), mid, my + 1, 24, red ? '#ff8a5c' : '#fff8e6');
-    if (combo) { const X = combo.i ? R - 6 : L + 6, Y = safeT + (port ? (g.training ? 232 : 150) : 118), al = combo.i ? 'right' : 'left'; c.globalAlpha = Math.min(1, combo.l / 15); label(combo.n + ' HIT', X, Y, 34 + combo.p * 16, COL[g.ids[combo.i]], al); label(combo.dmg + ' damage', X, Y + 30, 16, '#fff8e6', al); c.globalAlpha = 1; }
+    if (combo) { const X = combo.i ? R - 6 : L + 6, Y = safeT + (port ? (mode === 'tut' ? 285 : g.training ? 232 : 150) : 118), al = combo.i ? 'right' : 'left'; c.globalAlpha = Math.min(1, combo.l / 15); label(combo.n + ' HIT', X, Y, 34 + combo.p * 16, COL[g.ids[combo.i]], al); label(combo.dmg + ' damage', X, Y + 30, 16, '#fff8e6', al); c.globalAlpha = 1; }
     if (cut) { const k = Math.min(1, (40 - cut.n) / 7), i = cut.i, id = g.ids[i], Y = VH * (port ? 0.3 : 0.42), h = port ? 120 : 130, im = spr[id].cast; c.save(); c.beginPath(); c.moveTo(0, Y - h / 2 + 14); c.lineTo(VW, Y - h / 2 - 14); c.lineTo(VW, Y + h / 2 - 14); c.lineTo(0, Y + h / 2 + 14); c.clip(); c.fillStyle = META[id].cutBg; c.fillRect(0, 0, VW, VH); c.fillStyle = '#ffffff22'; for (let n = 0; n < 9; n++) c.fillRect(((n * 137 + T * 34) % (VW + 200)) - 200, Y - 58 + n * 14, 190, 3); const X = i ? VW * 0.72 + (1 - k) * 250 : VW * 0.28 - (1 - k) * 250; drawSprite(id, im && im.n, X, Y + META[id].cutY, i ? -1 : 1, { r: 0, sx: 1, sy: 1 }, 0.98, 1); c.restore(); label(META[id].ult, i ? VW * 0.34 - k * 6 : VW * 0.66 + k * 6, Y, port ? 25 : 38, '#fff8e6'); }
     if (banner) { const k = (banner.m - banner.n) / 7, z = k < 1 ? 2.2 - 1.2 * k : 1; c.globalAlpha = Math.min(1, k + 0.2, banner.n / 10); c.font = F(100); const fit = Math.min(port ? 84 : 58, 100 * (VW * 0.82) / c.measureText(banner.t).width); label(banner.t, VW / 2, floorY - (port ? 235 : VH * 0.47), fit * z, banner.col); c.globalAlpha = 1; }
   }
 
   /* ---------- Gelung utama: 60 langkah sesaat, tak kira skrin 60Hz ke 120Hz ---------- */
   function fx() {
-    T++; camera(); shake = shake < 0.5 ? 0 : shake * 0.86; zoom *= 0.88; flash *= 0.82; const ult = cut || g.f.some(f => f.st === 'atk' && f.mv.ulti && (f.t < f.mv.s + f.mv.a || f.seqT)); dark += ((ult ? 1 : 0) - dark) * 0.12;
+    T++; camera(); shake = shake < 0.5 ? 0 : shake * 0.86; zoom *= 0.88; flash *= 0.82; const ult = cut || g.f.some(f => f.st === 'atk' && f.mv.ulti && (f.t < f.mv.s + f.mv.a || f.seqT)); dark += ((ult ? 1 : g.phase === 'ko' && mode !== 'menu' && g.pt < 40 ? 0.85 : 0) - dark) * 0.12;
     if (cut && --cut.n <= 0) cut = null; if (banner && --banner.n <= 0) banner = null; if (combo) { combo.p *= 0.8; if (g.f[1 - combo.i].combo === 0 && --combo.l <= 0) combo = null; }
     vis.forEach(v => { if (v.fl > 0) v.fl--; v.sq = (v.sq || 0) * 0.82; }); g.f.forEach((f, i) => { const k = f.hp / f.d.hp; if (lag[i] < k) lag[i] = k; else if (f.combo === 0) lag[i] += (k - lag[i]) * 0.09; });
     const slow = g.stop > 0 ? 0.35 : 1;
@@ -644,12 +712,12 @@
   let slowAcc = 0;
   function tick() {
     if (mode === 'two' && port) return; // tunggu phone dipusingkan
-    fx(); if (mode === 'menu') { g.f.forEach(f => { f.t++; }); return; } if (!$('over').classList.contains('hidden')) { g.f.forEach(f => f.t++); return; }
+    fx(); if (mode === 'menu') { g.f.forEach(f => { f.t++; }); return; } if (!$('over').classList.contains('hidden') || (tut && tut.end)) { g.f.forEach(f => f.t++); return; }
     if (trans) { if (++trans.n === 18) trans.go(); if (trans.n >= 36) trans = null; else if (trans.n < 18) return; }
     // K.O. jadi slow motion
     if (g.phase === 'ko' && g.pt < 32) { slowAcc += 0.3; if (slowAcc < 1) return; slowAcc -= 1; }
     if (arc && mode === 'arcade' && g.phase === 'fight') arc.t++;
-    const me = readIn(); g.step([me, mode === 'train' ? bot(1) : mode === 'two' ? P2.read(['ArrowLeft'], ['ArrowRight']) : ai.think(g, 1)]); events();
+    const me = readIn(); g.step([me, tut ? tutTick() : mode === 'train' ? bot(1) : mode === 'two' ? P2.read(['ArrowLeft'], ['ArrowRight']) : ai.think(g, 1)]); if (quote && g.pt === 61 && (g.winner === 0 || mode === 'two')) S.win(); const ev = tut && g.ev.slice(); events(); if (tut) tutSee(ev);
     P1.bar(g.f[0].meter); if (mode === 'two') P2.bar(g.f[1].meter);
   }
   function frame(now) {
@@ -667,16 +735,19 @@
     $('hn').textContent = HEROES[hero].name; $('stage').style.setProperty('--c', COL[hero]);
     $('stats').innerHTML = ['Laju', 'Kuat', 'Jarak'].map((n, i) => `<div><dt>${n}</dt><dd aria-label="${META[hero].st[i]} daripada 5">${[1, 2, 3, 4, 5].map(k => `<i class="${k <= META[hero].st[i] ? 'f' : ''}"></i>`).join('')}</dd></div>`).join('');
     document.querySelectorAll('#foes button').forEach(b => { const on = b.dataset.f === foe; b.classList.toggle('on', on); b.setAttribute('aria-pressed', on); b.disabled = b.dataset.f === hero; });
-    document.querySelectorAll('#heroes button').forEach(b => { const on = b.dataset.h === hero; b.classList.toggle('on', on); b.setAttribute('aria-pressed', on); }); document.querySelectorAll('#lv button').forEach(b => { const on = +b.dataset.v === lv; b.classList.toggle('on', on); b.setAttribute('aria-pressed', on); }); $('snd').textContent = 'Bunyi: ' + (mute ? 'OFF' : 'ON'); }
+    document.querySelectorAll('#heroes button').forEach(b => { const on = b.dataset.h === hero; b.classList.toggle('on', on); b.setAttribute('aria-pressed', on); }); document.querySelectorAll('#lv button').forEach(b => { const on = +b.dataset.v === lv; b.classList.toggle('on', on); b.setAttribute('aria-pressed', on); }); $('snd').textContent = 'Bunyi: ' + (mute ? 'OFF' : 'ON'); $('mus').textContent = 'Muzik: ' + (musOn ? 'ON' : 'OFF'); $('musM').classList.toggle('off', !musOn || mute); $('musM').setAttribute('aria-pressed', musOn && !mute); }
   document.querySelectorAll('#heroes button').forEach(b => b.onclick = () => { hero = b.dataset.h; store('cf_hero', hero); sync(); g = new Game(hero, other(hero)); });
   document.querySelectorAll('#foes button').forEach(b => b.onclick = () => { foe = b.dataset.f; store('cf_foe', foe); sync(); g = new Game(hero, other(hero)); });
   document.querySelectorAll('#lv button').forEach(b => b.onclick = () => { lv = +b.dataset.v; store('cf_lv', lv); sync(); });
-  $('go').onclick = () => begin('fight'); $('go2').onclick = () => begin('two'); $('goArc').onclick = arcadeBtn; $('vsNew').onclick = newArcade; $('goVs').onclick = () => { show('menu', false); show('foeS', true); }; $('vsGo').onclick = async () => { if (arc.foes[arc.i] === BOSS) { $('vsGo').textContent = 'Kejap…'; await loadBoss(); $('vsGo').textContent = 'Mula'; if (!arc) return; } begin('arcade'); }; $('goTrain').onclick = () => begin('train'); $('goHow').onclick = () => { show('menu', false); show('how', true); };
+  $('go').onclick = offer(() => begin('fight')); $('goTut').onclick = $('askY').onclick = $('teAgain').onclick = () => begin('tut'); $('askN').onclick = () => { show('ask', false); after(); }; $('tutX').onclick = tutNext; $('teGo').onclick = () => { toMenu(); arcadeBtn(); }; $('teTr').onclick = () => begin('train'); $('go2').onclick = () => begin('two'); $('goArc').onclick = offer(arcadeBtn); $('vsNew').onclick = newArcade; $('goVs').onclick = () => { show('menu', false); show('foeS', true); }; $('vsGo').onclick = async () => { if (arc.foes[arc.i] === BOSS) { $('vsGo').textContent = 'Kejap…'; await loadBoss(); $('vsGo').textContent = 'Mula'; if (!arc) return; } begin('arcade'); }; $('goTrain').onclick = () => begin('train'); $('goHow').onclick = () => { show('menu', false); show('how', true); };
   document.querySelector('.back').onclick = () => { show('how', false); show('menu', true); }; $('again').onclick = nextMatch; document.querySelectorAll('.menuBtn').forEach(b => b.onclick = toMenu);
   $('bPause').onclick = () => pause(true); $('resume').onclick = () => pause(false);
   $('snd').onclick = () => { mute = !mute; store('cf_mute', mute ? '1' : '0'); if (out) out.gain.value = mute ? 0 : 0.8; sync(); };
+  $('mus').onclick = () => { musOn = !musOn; store('cf_mus', musOn ? '1' : '0'); if (mus) mus.on = musOn; sync(); };
+  $('musM').onclick = () => { if (mute) { $('snd').onclick(); if (!musOn) $('mus').onclick(); } else $('mus').onclick(); };
+  addEventListener('pointerup', audio); addEventListener('keydown', audio); // muzik menu mula pada sentuhan pertama
   $('tMode').onclick = () => { tMode = (tMode + 1) % 3; $('tMode').textContent = 'Lawan: ' + ['Diam', 'Block', 'Melawan'][tMode]; ai = new AI(lv); };
   document.addEventListener('visibilitychange', () => { if (document.hidden) { saveArc(); pause(true); } }); addEventListener('blur', clearIn);
   sync(); loadAll().then(() => { toMenu(); }); requestAnimationFrame(frame);
-  window.__cf = { get arc() { return arc; }, get g() { return g; }, press, press2: P2.press, key, tick, draw, get mode() { return mode; } };
+  window.__cf = { get arc() { return arc; }, get g() { return g; }, press, press2: P2.press, P1, key, get tut() { return tut; }, get mus() { return mus && mus.now; }, get quote() { return quote; }, cam, tick, draw, get mode() { return mode; } };
 })();

@@ -188,9 +188,9 @@
         if (hits[0] && hits[1] && (mv[0].special || mv[1].special)) hits[(mv[0].special ? mv[0].dmg * (mv[0].seq || 1) : 0) >= (mv[1].special ? mv[1].dmg * (mv[1].seq || 1) : 0) ? 1 : 0] = false;
         hits.forEach((h, i) => { if (h) this.apply(this.f[i], this.f[1 - i], i, mv[i]); });
         if (!this.training && --this.time <= 0) this.finish(true);
-        else if (this.f.some(f => f.hp <= 0)) this.finish(false);
+        else if (!this.training && this.f.some(f => f.hp <= 0)) this.finish(false);
         if (this.training) this.heal();
-      } else if (this.pt > 170 && this.phase === 'ko') { this.phase = 'over'; this.emit('over'); }
+      } else if (this.pt > (this.final ? 260 : 150) && this.phase === 'ko') { this.phase = 'over'; this.emit('over'); }
     }
 
     heal() {
@@ -320,6 +320,7 @@
       const [a, b] = this.f, ra = a.hp / a.d.hp, rb = b.hp / b.d.hp;
       this.winner = Math.abs(ra - rb) < 1e-6 ? -1 : ra > rb ? 0 : 1;
       if (this.winner < 0) { this.wins[0]++; this.wins[1]++; } else this.wins[this.winner]++;
+      this.final = this.winner >= 0 && this.wins[0] !== this.wins[1] && Math.max(...this.wins) >= this.need; // perlawanan tamat: beri masa untuk pose & ayat menang
       this.phase = 'ko'; this.pt = 0; this.pr = []; this.emit('ko', { timeup, w: this.winner });
       if (!timeup) this.f.forEach(f => { if (f.hp <= 0 && f.st !== 'air') { const q = this.f[1 - this.f.indexOf(f)], away = Math.abs(f.x - q.x) > 8 ? Math.sign(f.x - q.x) : -f.face; f.face = -away; this.set(f, 'air'); f.vy = 9; f.vx = away * 5; f.y = 1; } });
     }

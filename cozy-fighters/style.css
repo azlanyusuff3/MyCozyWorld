@@ -140,3 +140,23 @@ body.two #rot{align-content:center;gap:22px}#rot p{margin:0}#rot .alt{max-width:
 .bU{width:66px!important;height:66px!important;border-radius:50%!important;right:4px;bottom:141px}.bU::before{border-radius:50%!important;inset:5px!important}.bU img{width:30px!important;height:30px!important;margin:-3px 0 0}
 .btns button.bS{justify-content:flex-end}.btns button.bS span{margin-bottom:17px!important}.btns button.bS.max span{margin-bottom:15px!important}
 .bS{right:96px;bottom:102px}
+
+/* ---- Belajar sambil main, ayat menang, butang muzik ---- */
+#tut{position:fixed;left:50%;transform:translateX(-50%);top:calc(142px + env(safe-area-inset-top));width:min(350px,calc(100vw - 24px));display:grid;grid-template-columns:1fr auto;gap:3px 10px;align-items:center;padding:12px 12px 13px 16px;border-radius:16px;background:#2a1608ee;box-shadow:inset 0 0 0 2.5px #d18a1f,0 5px 0 #0006}
+#tut.hidden{display:none}#tut b{font:400 20px/1.1 var(--disp);color:#ffcf4a;white-space:pre}#tut p{grid-column:1/3;margin:0;font-size:15.5px;line-height:1.35;color:#fff8e6}
+#tut button{background:#0005;border-radius:10px;padding:10px 12px;margin:-4px -4px 0 0;font-size:13px;color:#ffe0a0}
+#tutB{grid-column:1/3;display:flex;gap:7px}#tutB:not(:empty){margin-top:6px}#tutB i{flex:1;height:8px;border-radius:4px;background:#5a3b20}#tutB .f{background:#ffcf4a}
+#tut.ok{box-shadow:inset 0 0 0 2.5px #7fe57a,0 5px 0 #0006}#tut.ok p{color:#9df097;font-size:17px}
+.btns .hint::after{content:"";position:absolute;inset:-7px;border-radius:50%;box-shadow:0 0 0 5px #fff,0 0 22px 8px #ffe48a;pointer-events:none}
+.pad .hint{opacity:1;color:#fff;font-size:44px;text-shadow:0 0 14px #ffe48a,0 0 14px #ffe48a,0 2px 0 #2a1608}
+@media(prefers-reduced-motion:no-preference){.btns .hint::after,.pad .hint{animation:hn .55s ease-in-out infinite alternate}@keyframes hn{from{opacity:.5}to{opacity:1}}}
+.ctl,#bPause{transition:opacity .25s}body.ko .ctl,body.ko #bPause{opacity:0;pointer-events:none}body.ko .ctl *{pointer-events:none!important}
+#ask p,#tutEnd p{margin:0;font-size:17px;text-align:center;max-width:320px;line-height:1.4}#ask .big,#ask .alt,#tutEnd .big,#tutEnd .alt{max-width:340px}
+#ask{background:linear-gradient(#060d14b0,#060d14b0),url(ui/menu_portrait.webp) 50% 100%/auto 107% #060d14}
+#ovQ{margin:0;max-width:330px;text-align:center;font:400 21px/1.25 var(--disp);text-shadow:0 2px 0 #2a1608,0 0 6px #000;text-wrap:balance}#ovQ:empty{display:none}
+#musM{position:absolute;right:calc(12px + env(safe-area-inset-right));top:calc(12px + env(safe-area-inset-top));width:46px;height:46px;border-radius:12px;background:#2a1608d0;box-shadow:inset 0 0 0 2px #d18a1f;color:#ffe0a0;font-size:23px;line-height:1}
+#musM.off{color:#8d7458}#musM.off::after{content:"";position:absolute;left:9px;right:9px;top:21px;height:3px;border-radius:2px;background:#ff7a5c;transform:rotate(-42deg)}
+#how details{width:100%;max-width:440px;font-size:14px;line-height:1.45}#how summary{cursor:pointer;padding:13px 14px;border-radius:12px;background:#2a1608d0;box-shadow:inset 0 0 0 2px #d18a1f;color:#ffe0a0;font-size:16px}
+@media(orientation:landscape){#ask{background:linear-gradient(#060d14b0,#060d14b0),url(ui/menu_landscape.webp) 50% 88%/cover #060d14}#how details{max-width:680px}}
+@media(orientation:landscape) and (max-height:560px){#tut{top:calc(102px + env(safe-area-inset-top));width:min(420px,46vw);padding:8px 10px 9px 14px;gap:1px 8px}#tut b{font-size:17px}#tut p{font-size:14px}#tut button{padding:8px 10px}#ovQ{font-size:18px;max-width:520px}#tutEnd{gap:5px}#tutEnd .big,#tutEnd .alt{border-width:11px;padding:0}#over{gap:7px}}
+#tut b{grid-area:1/1}#tut button{grid-area:1/2}#tut p{grid-row:2}#tutB{grid-row:3}

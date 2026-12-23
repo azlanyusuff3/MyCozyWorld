@@ -10,7 +10,7 @@
 <link rel="icon" href="../assets/icons/icon-192.png">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Lilita+One&family=Nunito:wght@800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="style.css?v=13">
+<link rel="stylesheet" href="style.css?v=14">
 </head>
 <body>
 <canvas id="cv"></canvas>
@@ -32,8 +32,13 @@
   <p>PUKUL ×3 → HENTAM → SPECIAL</p>
 </div>
 
+<div id="tut" class="hidden" role="status">
+  <b id="tutT"></b><p id="tutP"></p><div id="tutB"></div><button id="tutX" type="button">Langkau</button>
+</div>
+
 <main id="menu" class="sheet">
   <a class="hub" href="../" aria-label="Kembali ke senarai game">‹ Games</a>
+  <button id="musM" type="button" aria-label="Muzik">♪</button>
   <h1><img src="ui/logo.webp" alt="Cozy Fighters"></h1>
   <div id="stage"><img id="big" alt=""><div class="plate"><b id="hn"></b></div></div>
   <div class="info"><p id="desc"></p><dl id="stats"></dl></div>
@@ -56,12 +61,18 @@
 
 <section id="how" class="sheet hidden">
   <h2>Cara main</h2>
+  <button id="goTut" class="big gold" type="button">Belajar sambil main</button>
   <dl>
     <dt>Arcade</dt><dd>Empat lawan rawak, makin lama makin susah, lepas tu boss Obsidor. Kalah pun boleh cuba lagi, tapi masa terus dikira. Kemajuan disimpan, jadi boleh tutup dan sambung kemudian.</dd>
     <dt>Gerak</dt><dd>Tekan ◀ ▶. Tekan dua kali laju untuk pecut.</dd>
     <dt>Block</dt><dd>Tahan arah menjauhi lawan. Jangan block lama sangat, guard boleh pecah.</dd>
     <dt>Block tepat</dt><dd>Tekan arah block betul-betul sebelum kena. Lawan terpinga, kau balas.</dd>
     <dt>Combo</dt><dd>PUKUL ×3 → HENTAM → SPECIAL. Lepas Hentam, lompat untuk kejar kat udara.</dd>
+    <dt>Special</dt><dd>Guna separuh bar. Kalau bar penuh, keluar ULTI.</dd>
+    <dt>2 pemain</dt><dd>Pilih 1 lawan 1, pilih hero lawan, lepas tu 2 pemain. Pegang phone melintang: pemain 1 di kiri, pemain 2 di kanan. Keyboard: WASD + F G H lawan anak panah + J K L.</dd>
+    <dt>Keyboard</dt><dd>Anak panah atau WASD, J pukul, K hentam, L special, Esc pause.</dd>
+  </dl>
+  <details><summary>Tip setiap hero dan boss</summary><dl>
     <dt>Lawan Bramble</dt><dd>Block, lompat, atau pukul panah tu tepat masa untuk tepis.</dd>
     <dt>Guna Bramble</dt><dd>PANAH laju tapi jatuh lepas jarak sederhana. PANAH PADU perlahan, sampai hujung gelanggang dan lambungkan lawan. Lompat + PANAH tembak serong ke bawah.</dd>
     <dt>Guna Nimbus</dt><dd>BOLA SIHIR kejar lawan, satu bola satu masa, jadi mara di belakang dia. Special: hilang, muncul di belakang lawan dan meletup.</dd>
@@ -75,11 +86,23 @@
     <dt>Guna Willow</dt><dd>Setiap pukulan yang kena pulangkan nyawa. AKAR muncul dari bawah kaki lawan. Special tanam bunga yang merawat, atau serap nyawa kalau dalam combo.</dd>
     <dt>Lawan Willow</dt><dd>Block, sebab pukulan yang kena block tak pulangkan nyawa. Bila bunga keluar, musnahkan cepat.</dd>
     <dt>Boss Obsidor</dt><dd>Bar jingga ialah perisai batu dia. Pecahkan dulu, baru combo masuk. ULTI terus pecahkan. Lompat gelombang api, dan pukul balik batu yang dia lontar.</dd>
-    <dt>Special</dt><dd>Guna separuh bar. Kalau bar penuh, keluar ULTI.</dd>
-    <dt>2 pemain</dt><dd>Pilih 1 lawan 1, pilih hero lawan, lepas tu 2 pemain. Pegang phone melintang: pemain 1 di kiri, pemain 2 di kanan. Keyboard: WASD + F G H lawan anak panah + J K L.</dd>
-    <dt>Keyboard</dt><dd>Anak panah atau WASD, J pukul, K hentam, L special, Esc pause.</dd>
-  </dl>
+  </dl></details>
   <button class="big back" type="button">OK, faham</button>
+</section>
+
+<section id="ask" class="sheet hidden">
+  <h2>Baru pertama kali?</h2>
+  <p>Belajar dulu, seminit je. Terus main, bukan membaca.</p>
+  <button id="askY" class="big" type="button">Ajar aku</button>
+  <button id="askN" class="alt" type="button">Dah pandai, terus lawan</button>
+</section>
+<section id="tutEnd" class="sheet hidden">
+  <h2>Dah pandai!</h2>
+  <p>Itu je asasnya. Sekarang cuba lawan betul.</p>
+  <button id="teGo" class="big gold" type="button">Main Arcade</button>
+  <button id="teTr" class="alt" type="button">Latihan bebas</button>
+  <button id="teAgain" class="alt" type="button">Ulang belajar</button>
+  <button class="alt menuBtn" type="button">Keluar ke menu</button>
 </section>
 
 <section id="vs" class="sheet hidden">
@@ -94,7 +117,7 @@
 </section>
 
 <section id="over" class="sheet hidden">
-  <h2 id="ovT"></h2><p id="ovP"></p>
+  <h2 id="ovT"></h2><p id="ovQ"></p><p id="ovP"></p>
   <button id="again" class="big" type="button">Lawan lagi</button>
   <button class="alt menuBtn" type="button">Tukar hero</button>
 </section>
@@ -102,9 +125,11 @@
   <h2>Rehat jap</h2>
   <button id="resume" class="big" type="button">Sambung</button>
   <button id="snd" class="alt" type="button">Bunyi: ON</button>
+  <button id="mus" class="alt" type="button">Muzik: ON</button>
   <button class="alt menuBtn" type="button">Keluar ke menu</button>
 </section>
-<script src="core.js?v=21"></script>
-<script src="game.js?v=21"></script>
+<script src="core.js?v=22"></script>
+<script src="music.js?v=1"></script>
+<script src="game.js?v=22"></script>
 </body>
 </html>
