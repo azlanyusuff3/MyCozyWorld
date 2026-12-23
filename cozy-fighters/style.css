@@ -133,3 +133,10 @@ body.two #ctl2 .nub{filter:hue-rotate(-28deg) saturate(1.5)}
 body.two #rot{align-content:center;gap:22px}#rot p{margin:0}#rot .alt{max-width:280px}
 #vsW{margin:-6px 0 0;color:#ffcf4a;font-size:15px}#vsW:empty{display:none}#arcN{white-space:nowrap}@media(orientation:portrait){#goArc{font-size:30px}}
 @media(orientation:landscape) and (max-height:560px){#vs{gap:5px}#vs .big,#vs .alt{border-width:11px;padding:0}.versus figure>img{width:70px;height:70px}}
+/* Label butang: ikon atas, tulisan betul-betul tengah, saiz dikecilkan sendiri (--fs dari game.js) supaya kekal dalam bulatan */
+.btns button.bL,.btns button.bH,.btns button.bU,.btns button.bS{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:0;text-align:center}
+.btns button span{display:block;margin:0!important;padding:0!important;align-self:auto!important;line-height:1;white-space:nowrap;text-align:center;font-size:var(--fs,14px)!important}
+.bL img:not(.sp){width:46px;height:46px;margin:-3px 0 0!important}.bH img:not(.sp){width:40px;height:40px;margin:-3px 0 0!important}
+.bU{width:66px!important;height:66px!important;border-radius:50%!important;right:4px;bottom:141px}.bU::before{border-radius:50%!important;inset:5px!important}.bU img{width:30px!important;height:30px!important;margin:-3px 0 0}
+.btns button.bS{justify-content:flex-end}.btns button.bS span{margin-bottom:17px!important}.btns button.bS.max span{margin-bottom:15px!important}
+.bS{right:96px;bottom:102px}

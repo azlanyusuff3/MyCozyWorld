@@ -140,7 +140,12 @@
     me.skin = h => { // nama & ikon butang ikut hero
       const M = META[h], H = M.h || 'Hentam'; q('.bL').innerHTML = `<img src="${icon(M.ic[0])}" alt=""><span>${M.l || 'Pukul'}</span>`; q('.bH').innerHTML = `<img src="${icon(M.ic[1])}" alt=""><span>${H.replace('<br>', ' ')}</span>`; q('.sp').src = `../assets/ui/portrait_${h}.webp`;
     };
-    me.bar = m => { const b = q('.bS'), mx = m >= 100; b.style.setProperty('--m', m + '%'); b.classList.toggle('rdy', m >= 50); if (b.classList.contains('max') !== mx) { b.classList.toggle('max', mx); b.lastElementChild.textContent = mx ? 'Ulti!' : 'Special'; } };
+    // Kecilkan tulisan sampai keempat-empat bucunya berada dalam bulatan (ikut fon sebenar yang dimuat).
+    me.fit = () => root.querySelectorAll('.btns button').forEach(b => {
+      const s = b.querySelector('span'); if (!s || !b.offsetWidth) return; let z = { bL: 18, bH: 16, bS: 17, bU: 14 }[b.classList[0]]; const R = b.offsetWidth / 2 - 9;
+      for (; z > 8; z -= 0.5) { s.style.setProperty('--fs', z + 'px'); const y = Math.max(Math.abs(s.offsetTop + s.offsetHeight * 0.85 - b.offsetHeight / 2), Math.abs(s.offsetTop + s.offsetHeight * 0.15 - b.offsetHeight / 2)); if (Math.hypot(s.offsetWidth / 2, y) <= R) break; }
+    });
+    me.bar = m => { const b = q('.bS'), mx = m >= 100; b.style.setProperty('--m', m + '%'); b.classList.toggle('rdy', m >= 50); if (b.classList.contains('max') !== mx) { b.classList.toggle('max', mx); b.lastElementChild.textContent = mx ? 'Ulti!' : 'Special'; me.fit(); } };
     return me;
   }
   const root2 = $('ctl1').cloneNode(true); root2.id = 'ctl2'; root2.querySelectorAll('[id]').forEach(e => e.removeAttribute('id')); $('ctl1').after(root2);
@@ -155,6 +160,7 @@
   });
   addEventListener('keyup', e => { key[e.code] = 0; });
   const clearIn = () => { for (const k in key) key[k] = 0; P1.clear(); P2.clear(); };
+  const fitBtns = () => { P1.fit(); P2.fit(); }; if (document.fonts && document.fonts.addEventListener) document.fonts.addEventListener('loadingdone', fitBtns); addEventListener('resize', () => setTimeout(fitBtns, 60));
   const readIn = () => mode === 'two' ? P1.read(['KeyA'], ['KeyD']) : P1.read(['ArrowLeft', 'KeyA'], ['ArrowRight', 'KeyD']);
 
   /* ---------- Keadaan game ---------- */
@@ -179,7 +185,7 @@
     setStage(A ? arc.stages[arc.i] : m === 'train' ? 'forest' : ['forest', 'desert', 'snow'][Math.floor(Math.random() * 3)]);
     aiLv = A ? arcLevel() : lv; g = new Game(hero, A ? arc.foes[arc.i] : other(hero)); g.training = m === 'train'; ai = mkAI(); if (A && arc.w) { g.wins = arc.w.slice(); round = g.wins[0] + g.wins[1] + 1; } fresh();
     ['menu', 'over', 'pause', 'how', 'vs', 'foeS'].forEach(i => show(i, false)); document.querySelectorAll('.play').forEach(e => e.classList.remove('hidden')); show('train', m === 'train');
-    $('tMode').textContent = 'Lawan: Diam'; const M = META[hero], h = M.h || 'Hentam'; P1.skin(hero); P2.skin(g.ids[1]); document.body.classList.toggle('two', m === 'two'); resize();
+    $('tMode').textContent = 'Lawan: Diam'; const M = META[hero], h = M.h || 'Hentam'; P1.skin(hero); P2.skin(g.ids[1]); document.body.classList.toggle('two', m === 'two'); resize(); fitBtns();
     document.querySelector('#train p').textContent = `${M.l || 'Pukul'} ×3 → ${h.replace('<br>', ' ')} → Special`;
   }
   function fresh() {
