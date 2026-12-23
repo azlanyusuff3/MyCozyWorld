@@ -10,7 +10,7 @@
 <link rel="icon" href="../assets/icons/icon-192.png">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Lilita+One&family=Nunito:wght@800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="style.css?v=5">
+<link rel="stylesheet" href="style.css?v=6">
 </head>
 <body>
 <canvas id="cv"></canvas>
@@ -18,7 +18,7 @@
 
 <div id="pad" class="play hidden" aria-label="Gerak"><i class="ar l">◀</i><i class="ar u">▲</i><i class="ar r">▶</i><b id="nub"></b></div>
 <div id="btns" class="play hidden">
-  <button id="bU" type="button">Lompat</button>
+  <button id="bU" type="button"><img src="ui/i_boot.webp" alt=""><span>Lompat</span></button>
   <button id="bS" type="button"><img id="sp" alt=""><span>Special</span></button>
   <button id="bH" type="button">HENTAM</button>
   <button id="bL" type="button">PUKUL</button>
@@ -31,14 +31,14 @@
 
 <main id="menu" class="sheet">
   <a class="hub" href="../" aria-label="Kembali ke senarai game">‹ Games</a>
-  <h1>Cozy <br>Fighters</h1>
+  <h1><img src="ui/logo.webp" alt="Cozy Fighters"></h1>
   <div id="stage"><img id="big" alt=""><div class="plate"><b id="hn"></b></div></div>
   <div class="info"><p id="desc"></p><dl id="stats"></dl></div>
   <div id="heroes" role="group" aria-label="Pilih hero"></div>
   <div class="acts">
     <div class="seg" id="lv" role="group" aria-label="Tahap AI"><button data-v="0" type="button">Mudah</button><button data-v="1" type="button">Sedang</button><button data-v="2" type="button">Susah</button></div>
-    <button id="goArc" class="big gold" type="button"><span>Arcade</span><small id="rec"></small></button>
-    <div class="two"><button id="goVs" class="alt" type="button">1 lawan 1</button><button id="goTrain" class="alt" type="button">Latihan</button><button id="goHow" class="alt" type="button">Cara main</button></div>
+    <button id="goArc" class="big gold" type="button"><img src="ui/i_trophy.webp" alt=""><span>Arcade</span><small id="rec"></small></button>
+    <div class="two"><button id="goVs" class="alt" type="button"><img src="../assets/ui/icon_swords.webp" alt="">1 lawan 1</button><button id="goTrain" class="alt" type="button"><img src="ui/i_dummy.webp" alt="">Latihan</button><button id="goHow" class="alt" type="button"><img src="ui/i_book.webp" alt="">Cara main</button></div>
   </div>
 </main>
 
@@ -89,7 +89,7 @@
   <button id="snd" class="alt" type="button">Bunyi: ON</button>
   <button class="alt menuBtn" type="button">Keluar ke menu</button>
 </section>
-<script src="core.js?v=11"></script>
-<script src="game.js?v=11"></script>
+<script src="core.js?v=12"></script>
+<script src="game.js?v=12"></script>
 </body>
 </html>

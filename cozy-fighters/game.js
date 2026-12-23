@@ -5,10 +5,10 @@
   const POSES = ['side_idle', 'side_walk1', 'side_walk2', 'side_windup', 'side_attack', 'side_hurt', 'windup', 'attack', 'cast', 'victory', 'hurt'];
   // Tetapan paparan setiap hero. low = % badan yang dikira "cecah tanah" masa jatuh, cutY = letak muka dalam cut-in ULTI.
   const META = {
-    bear: { st: [2, 5, 2], fight: 1, sc: 0.56, col: '#ffa63d', low: 0.98, cutY: 262, cutBg: '#7a3410', ult: 'GEGAR HUTAN!', desc: 'Lambat, tapi padu. Tahan satu pukulan ringan masa Hentam, dan panah laju masa pecut.' },
-    assassin: { st: [5, 3, 2], fight: 1, sc: 0.5, col: '#b98bff', low: 0.91, cutY: 205, cutBg: '#3a1d73', ult: 'SERIBU BAYANG!', desc: 'Laju, combo panjang. Special dia tembus badan lawan.' },
-    archer: { st: [3, 3, 5], fight: 1, sc: 0.49, col: '#9be35a', low: 0.95, cutY: 225, cutBg: '#1f5a2c', ult: 'HUJAN PANAH!', desc: 'Jaga jarak. Panah laju untuk kacau, Panah Padu untuk lambungkan lawan.', l: 'Panah', h: 'Panah<br>padu' },
-    mage: { st: [2, 4, 4], fight: 1, sc: 0.52, col: '#5fd4ff', low: 0.97, cutY: 185, cutBg: '#1d3f8a', ult: 'RIBUT KILAT!', desc: 'Kawal gelanggang. Bola sihir kejar lawan, Special muncul di belakang dia.', l: 'Sihir', h: 'Bola<br>sihir' },
+    bear: { ic: ['fist', 'slam'], st: [2, 5, 2], fight: 1, sc: 0.56, col: '#ffa63d', low: 0.98, cutY: 262, cutBg: '#7a3410', ult: 'GEGAR HUTAN!', desc: 'Lambat, tapi padu. Tahan satu pukulan ringan masa Hentam, dan panah laju masa pecut.' },
+    assassin: { ic: ['dagger', 'daggers'], st: [5, 3, 2], fight: 1, sc: 0.5, col: '#b98bff', low: 0.91, cutY: 205, cutBg: '#3a1d73', ult: 'SERIBU BAYANG!', desc: 'Laju, combo panjang. Special dia tembus badan lawan.' },
+    archer: { ic: ['arrow', 'bow'], st: [3, 3, 5], fight: 1, sc: 0.49, col: '#9be35a', low: 0.95, cutY: 225, cutBg: '#1f5a2c', ult: 'HUJAN PANAH!', desc: 'Jaga jarak. Panah laju untuk kacau, Panah Padu untuk lambungkan lawan.', l: 'Panah', h: 'Panah<br>padu' },
+    mage: { ic: ['spark', 'orb'], st: [2, 4, 4], fight: 1, sc: 0.52, col: '#5fd4ff', low: 0.97, cutY: 185, cutBg: '#1d3f8a', ult: 'RIBUT KILAT!', desc: 'Kawal gelanggang. Bola sihir kejar lawan, Special muncul di belakang dia.', l: 'Sihir', h: 'Bola<br>sihir' },
   };
   META.boss = { fight: 1, sc: 0.6, col: '#ff7a2e', low: 0.98, cutY: 330, cutBg: '#5a1410', ult: 'KAWAH MELETUP!', poses: ['side_idle', 'side_walk1', 'side_walk2', 'side_windup', 'side_attack', 'side_hurt', 'windup', 'attack', 'cast', 'victory', 'throw1', 'throw2'] };
   const IDS = Object.keys(META).filter(h => h !== 'boss'), SC = {}, COL = {}; Object.keys(META).forEach(h => { SC[h] = META[h].sc; COL[h] = META[h].col; });
@@ -30,15 +30,15 @@
   }
   const load = src => new Promise(r => { const i = new Image(); i.onload = () => r(i); i.onerror = () => r(null); i.src = src; });
   // Gelanggang. fl = baris lantai dalam gambar asal, sky = warna sambungan langit.
-  const STAGES = {
-    forest: { n: 'Hutan Malam', src: 'ui/bg_forest_night', fl: 440, sky: [13, 26, 43] }, desert: { n: 'Kota Gurun', src: 'arena/desert', fl: 440, sky: [150, 88, 52] },
-    snow: { n: 'Puncak Salji', src: 'arena/snow', fl: 440, sky: [66, 116, 186] }, volcano: { n: 'Kawah Berapi', src: 'arena/volcano', fl: 440, sky: [84, 18, 20] },
+  const STAGES = { // sky = warna sambungan langit bila skrin lebih tinggi dari gambar
+    forest: { n: 'Hutan Malam', sky: [31, 53, 88] }, desert: { n: 'Kota Gurun', sky: [161, 118, 112] }, snow: { n: 'Puncak Salji', sky: [113, 145, 213] }, volcano: { n: 'Takhta Kawah', sky: [96, 52, 56] },
   };
+  const EDGE = 553, FLOOR = 622; // dalam gambar 1536x1024: tepi belakang lantai & garisan kaki hero
   let stage = STAGES.forest, ready = false;
-  function setStage(k) { stage = STAGES[k]; if (!stage.im && !stage.job) stage.job = load(`../assets/${stage.src}.webp`).then(i => stage && (STAGES[k].im = i)); }
+  function setStage(k) { stage = STAGES[k]; if (!stage.im && !stage.job) stage.job = load(`ui/stage_${k}.webp`).then(i => stage && (STAGES[k].im = i)); }
   let bossJob = null; const loadBoss = () => bossJob || (bossJob = Promise.all(loadHero('boss'))); // boss dimuat bila Arcade bermula je
   async function loadAll() {
-    const jobs = [load('../assets/ui/bg_forest_night.webp').then(i => STAGES.forest.im = i)];
+    const jobs = [load('ui/stage_forest.webp').then(i => STAGES.forest.im = i)];
     IDS.forEach(h => jobs.push(...loadHero(h))); await Promise.all(jobs); ready = true;
   }
   function loadHero(h) {
@@ -163,7 +163,7 @@
     aiLv = A ? arcLevel() : lv; g = new Game(hero, A ? arc.foes[arc.i] : other(hero)); g.training = m === 'train'; ai = mkAI(); fresh();
     ['menu', 'over', 'pause', 'how', 'vs', 'foeS'].forEach(i => show(i, false)); document.querySelectorAll('.play').forEach(e => e.classList.remove('hidden')); show('train', m === 'train');
     $('tMode').textContent = 'Lawan: Diam'; const M = META[hero], h = M.h || 'Hentam';
-    $('bL').innerHTML = `<span>${M.l || 'Pukul'}</span>`; $('sp').src = `../assets/ui/portrait_${hero}.webp`; $('bH').innerHTML = `<span>${h}</span>`; document.querySelector('#train p').textContent = `${M.l || 'Pukul'} ×3 → ${h.replace('<br>', ' ')} → Special`;
+    $('bL').innerHTML = `<img src="ui/i_${M.ic[0]}.webp" alt=""><span>${M.l || 'Pukul'}</span>`; $('sp').src = `../assets/ui/portrait_${hero}.webp`; $('bH').innerHTML = `<img src="ui/i_${M.ic[1]}.webp" alt=""><span>${h.replace('<br>', ' ')}</span>`; document.querySelector('#train p').textContent = `${M.l || 'Pukul'} ×3 → ${h.replace('<br>', ' ')} → Special`;
   }
   function fresh() {
     parts = []; rings = []; texts = []; ghosts = []; stuck = []; bolts = []; combo = null; lag = [1, 1]; dark = flash = shake = zoom = 0; cut = null; acc = 0; clearIn(); cam.x = W / 2; vis[0] = {}; vis[1] = {};
@@ -392,10 +392,12 @@
     const FY = floorY + cam.y * s;
     const sk = calm ? 0 : shake, qx = (Math.random() - 0.5) * sk, qy = (Math.random() - 0.5) * sk;
     c.save(); c.translate(VW / 2 + qx, FY + qy); c.scale(s, s); c.translate(-cx, 0);
-    const bs = W / bg.width, FL = stage.fl; c.drawImage(bg, -14, -FL * bs - 4, W + 28, bg.height * bs * (1 + 28 / W));
+    const bs = (W + 28) / bg.width, par = (cx - W / 2) * 0.2, gy = (EDGE - FLOOR) * bs; // latar bergerak lebih perlahan dari lantai (parallax)
+    c.drawImage(bg, 0, 0, bg.width, EDGE, -14 + par, -FLOOR * bs, W + 28, EDGE * bs + 1);
+    c.drawImage(bg, 0, EDGE, bg.width, bg.height - EDGE, -14, gy, W + 28, 640 - gy);
     c.restore();
     // sambung langit bila skrin portrait lebih tinggi dari gambar
-    const top = FY - FL * bs * s; if (top > -70) { const gr = c.createLinearGradient(0, Math.max(0, top), 0, top + 90); gr.addColorStop(0, `rgb(${sky})`); gr.addColorStop(1, `rgba(${sky},0)`); c.fillStyle = gr; c.fillRect(0, 0, VW, top + 90); }
+    const top = FY - FLOOR * bs * s; if (top > -70) { const gr = c.createLinearGradient(0, Math.max(0, top), 0, top + 90); gr.addColorStop(0, `rgb(${sky})`); gr.addColorStop(1, `rgba(${sky},0)`); c.fillStyle = gr; c.fillRect(0, 0, VW, top + 90); }
     const dk = dark * 0.72; if (dk > 0.01) { c.fillStyle = `rgba(8,6,20,${dk})`; c.fillRect(0, 0, VW, VH); }
     c.save(); c.translate(VW / 2 + qx, FY + qy); c.scale(s, s); c.translate(-cx, 0);
     if (mode !== 'menu') for (const f of g.f) { const k = Math.max(0.35, 1 - f.y / 330); c.fillStyle = `rgba(5,14,12,${0.42 * k})`; c.beginPath(); c.ellipse(f.x, 5, (f.d.w + (f.st === 'down' ? 44 : 24)) * k, 13 * k, 0, 0, 7); c.fill(); }
@@ -506,7 +508,7 @@
   $('foes').innerHTML = ['?', ...IDS].map(h => `<button data-f="${h}" type="button" aria-label="${h === '?' ? 'Rawak' : HEROES[h].name}">${h === '?' ? '?' : `<img src="../assets/ui/portrait_${h}.webp" alt="">`}</button>`).join('');
   function sync() {
     if (foe === hero) { foe = '?'; store('cf_foe', foe); }
-    $('desc').textContent = META[hero].desc; const r = rec(hero), bt = r[rk()]; $('rec').textContent = [bt && 'Arcade ' + clock(bt), r.combo && 'Combo ' + r.combo + ' hit'].filter(Boolean).join(' · ') || 'Lawan semua hero, tumpaskan Obsidor'; $('foeN').textContent = foe === '?' ? 'Rawak: lawan & gelanggang kejutan' : HEROES[foe].name;
+    $('desc').textContent = META[hero].desc; const r = rec(hero), bt = r[rk()]; $('rec').textContent = [bt && 'Arcade ' + clock(bt), r.combo && 'Combo ' + r.combo + ' hit'].filter(Boolean).join(' · ') || 'Lawan semua, jumpa boss'; $('foeN').textContent = foe === '?' ? 'Rawak: lawan & gelanggang kejutan' : HEROES[foe].name;
     const im = `../assets/heroes/opt/${hero}_${hero === 'archer' || hero === 'mage' ? 'victory' : 'idle'}.webp`; if (!$('big').src.endsWith(im.slice(2))) { $('big').src = im; $('big').classList.remove('in'); void $('big').offsetWidth; $('big').classList.add('in'); }
     $('hn').textContent = HEROES[hero].name; $('stage').style.setProperty('--c', COL[hero]);
     $('stats').innerHTML = ['Laju', 'Kuat', 'Jarak'].map((n, i) => `<div><dt>${n}</dt><dd aria-label="${META[hero].st[i]} daripada 5">${[1, 2, 3, 4, 5].map(k => `<i class="${k <= META[hero].st[i] ? 'f' : ''}"></i>`).join('')}</dd></div>`).join('');

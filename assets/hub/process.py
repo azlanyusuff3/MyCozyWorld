@@ -20,4 +20,5 @@ for k in ['arena', 'salon', 'chess']:
 f = find('logo_chess')
 if f:
     im = key(Image.open(f)); im = im.crop(im.getbbox()); im.thumbnail((800, 400), Image.LANCZOS); im.save(os.path.join(H, 'logo_chess.webp'), 'WEBP', quality=90); names.append('logo_chess')
+if os.path.exists(os.path.join(H, 'card_fighters.webp')): names.append('card_fighters')  # dibuat oleh cozy-fighters/ui/process.py
 json.dump(names, open(os.path.join(H, 'list.json'), 'w')); print(names)
