@@ -5,10 +5,10 @@
   const POSES = ['side_idle', 'side_walk1', 'side_walk2', 'side_windup', 'side_attack', 'side_hurt', 'windup', 'attack', 'cast', 'victory', 'hurt'];
   // Tetapan paparan setiap hero. low = % badan yang dikira "cecah tanah" masa jatuh, cutY = letak muka dalam cut-in ULTI.
   const META = {
-    bear: { fight: 1, sc: 0.56, col: '#ffa63d', low: 0.98, cutY: 262, cutBg: '#7a3410', ult: 'GEGAR HUTAN!', desc: 'Lambat, tapi padu. Tahan satu pukulan ringan masa Hentam, dan panah laju masa pecut.' },
-    assassin: { fight: 1, sc: 0.5, col: '#b98bff', low: 0.91, cutY: 205, cutBg: '#3a1d73', ult: 'SERIBU BAYANG!', desc: 'Laju, combo panjang. Special dia tembus badan lawan.' },
-    archer: { fight: 1, sc: 0.49, col: '#9be35a', low: 0.95, cutY: 225, cutBg: '#1f5a2c', ult: 'HUJAN PANAH!', desc: 'Jaga jarak. Panah laju untuk kacau, Panah Padu untuk lambungkan lawan.', l: 'PANAH', h: 'PANAH<br>PADU' },
-    mage: { fight: 1, sc: 0.52, col: '#5fd4ff', low: 0.97, cutY: 185, cutBg: '#1d3f8a', ult: 'RIBUT KILAT!', desc: 'Kawal gelanggang. Bola sihir kejar lawan, Special muncul di belakang dia.', l: 'SIHIR', h: 'BOLA<br>SIHIR' },
+    bear: { st: [2, 5, 2], fight: 1, sc: 0.56, col: '#ffa63d', low: 0.98, cutY: 262, cutBg: '#7a3410', ult: 'GEGAR HUTAN!', desc: 'Lambat, tapi padu. Tahan satu pukulan ringan masa Hentam, dan panah laju masa pecut.' },
+    assassin: { st: [5, 3, 2], fight: 1, sc: 0.5, col: '#b98bff', low: 0.91, cutY: 205, cutBg: '#3a1d73', ult: 'SERIBU BAYANG!', desc: 'Laju, combo panjang. Special dia tembus badan lawan.' },
+    archer: { st: [3, 3, 5], fight: 1, sc: 0.49, col: '#9be35a', low: 0.95, cutY: 225, cutBg: '#1f5a2c', ult: 'HUJAN PANAH!', desc: 'Jaga jarak. Panah laju untuk kacau, Panah Padu untuk lambungkan lawan.', l: 'Panah', h: 'Panah<br>padu' },
+    mage: { st: [2, 4, 4], fight: 1, sc: 0.52, col: '#5fd4ff', low: 0.97, cutY: 185, cutBg: '#1d3f8a', ult: 'RIBUT KILAT!', desc: 'Kawal gelanggang. Bola sihir kejar lawan, Special muncul di belakang dia.', l: 'Sihir', h: 'Bola<br>sihir' },
   };
   META.boss = { fight: 1, sc: 0.6, col: '#ff7a2e', low: 0.98, cutY: 330, cutBg: '#5a1410', ult: 'KAWAH MELETUP!', poses: ['side_idle', 'side_walk1', 'side_walk2', 'side_windup', 'side_attack', 'side_hurt', 'windup', 'attack', 'cast', 'victory', 'throw1', 'throw2'] };
   const IDS = Object.keys(META).filter(h => h !== 'boss'), SC = {}, COL = {}; Object.keys(META).forEach(h => { SC[h] = META[h].sc; COL[h] = META[h].col; });
@@ -161,15 +161,15 @@
     if (!ready) return; audio(); mode = m; paused = false; round = 1; tMode = 0; const A = m === 'arcade';
     setStage(A ? arc.stages[arc.i] : m === 'train' ? 'forest' : ['forest', 'desert', 'snow'][Math.floor(Math.random() * 3)]);
     aiLv = A ? arcLevel() : lv; g = new Game(hero, A ? arc.foes[arc.i] : other(hero)); g.training = m === 'train'; ai = mkAI(); fresh();
-    ['menu', 'over', 'pause', 'how', 'vs'].forEach(i => show(i, false)); document.querySelectorAll('.play').forEach(e => e.classList.remove('hidden')); show('train', m === 'train');
-    $('tMode').textContent = 'Lawan: Diam'; const M = META[hero], h = M.h || 'HENTAM';
-    $('bL').textContent = M.l || 'PUKUL'; $('bH').innerHTML = `<span>${h}</span>`; document.querySelector('#train p').textContent = `${M.l || 'PUKUL'} ×3 → ${h.replace('<br>', ' ')} → SPECIAL`;
+    ['menu', 'over', 'pause', 'how', 'vs', 'foeS'].forEach(i => show(i, false)); document.querySelectorAll('.play').forEach(e => e.classList.remove('hidden')); show('train', m === 'train');
+    $('tMode').textContent = 'Lawan: Diam'; const M = META[hero], h = M.h || 'Hentam';
+    $('bL').innerHTML = `<span>${M.l || 'Pukul'}</span>`; $('sp').src = `../assets/ui/portrait_${hero}.webp`; $('bH').innerHTML = `<span>${h}</span>`; document.querySelector('#train p').textContent = `${M.l || 'Pukul'} ×3 → ${h.replace('<br>', ' ')} → Special`;
   }
   function fresh() {
     parts = []; rings = []; texts = []; ghosts = []; stuck = []; bolts = []; combo = null; lag = [1, 1]; dark = flash = shake = zoom = 0; cut = null; acc = 0; clearIn(); cam.x = W / 2; vis[0] = {}; vis[1] = {};
     say(g.training ? 'LATIHAN' : g.need === 1 ? 'OBSIDOR' : g.wins[0] === 1 && g.wins[1] === 1 ? 'PUSINGAN AKHIR' : 'PUSINGAN ' + round, 75);
   }
-  function toMenu() { mode = 'menu'; arc = null; setStage('forest'); sync(); paused = false; g = new Game(hero, other(hero)); ['over', 'pause', 'how', 'train', 'vs'].forEach(i => show(i, false)); show('menu', true); document.querySelectorAll('.play').forEach(e => e.classList.add('hidden')); banner = null; cut = null; parts = []; rings = []; texts = []; ghosts = []; stuck = []; bolts = []; combo = null; dark = flash = shake = zoom = 0; }
+  function toMenu() { mode = 'menu'; arc = null; setStage('forest'); sync(); paused = false; g = new Game(hero, other(hero)); ['over', 'pause', 'how', 'train', 'vs', 'foeS'].forEach(i => show(i, false)); show('menu', true); document.querySelectorAll('.play').forEach(e => e.classList.add('hidden')); banner = null; cut = null; parts = []; rings = []; texts = []; ghosts = []; stuck = []; bolts = []; combo = null; dark = flash = shake = zoom = 0; }
   function pause(on) { if (mode === 'menu' || !$('over').classList.contains('hidden')) return; paused = on; show('pause', on); clearIn(); }
   function say(t, n, col) { banner = { t, n, m: n, col: col || '#ffc53d' }; }
   /* ---------- Arcade ---------- */
@@ -398,11 +398,11 @@
     const top = FY - FL * bs * s; if (top > -70) { const gr = c.createLinearGradient(0, Math.max(0, top), 0, top + 90); gr.addColorStop(0, `rgb(${sky})`); gr.addColorStop(1, `rgba(${sky},0)`); c.fillStyle = gr; c.fillRect(0, 0, VW, top + 90); }
     const dk = dark * 0.72; if (dk > 0.01) { c.fillStyle = `rgba(8,6,20,${dk})`; c.fillRect(0, 0, VW, VH); }
     c.save(); c.translate(VW / 2 + qx, FY + qy); c.scale(s, s); c.translate(-cx, 0);
-    for (const f of g.f) { const k = Math.max(0.35, 1 - f.y / 330); c.fillStyle = `rgba(5,14,12,${0.42 * k})`; c.beginPath(); c.ellipse(f.x, 5, (f.d.w + (f.st === 'down' ? 44 : 24)) * k, 13 * k, 0, 0, 7); c.fill(); }
+    if (mode !== 'menu') for (const f of g.f) { const k = Math.max(0.35, 1 - f.y / 330); c.fillStyle = `rgba(5,14,12,${0.42 * k})`; c.beginPath(); c.ellipse(f.x, 5, (f.d.w + (f.st === 'down' ? 44 : 24)) * k, 13 * k, 0, 0, 7); c.fill(); }
     for (const r of rings) if (r.f) ring(r);
     for (const h of ghosts) drawSprite(h.h, (spr[h.h][h.n] || {}).g, h.x, -h.y, h.f, h.p, SC[h.h], Math.max(0, h.l));
     // yang tengah menyerang dilukis di depan
-    const front = b.st === 'atk' && a.st !== 'atk' ? 1 : 0; drawF(1 - front); drawF(front);
+    const front = b.st === 'atk' && a.st !== 'atk' ? 1 : 0; if (mode !== 'menu') { drawF(1 - front); drawF(front); }
     for (const k of stuck) { c.globalAlpha = Math.min(1, k.l * 2); arrow(k.x, 14, k.vx, k.vy, k.big ? 1.5 : 0.75); } c.globalAlpha = 1;
     for (const k of g.pr) if (!k.delay && k.mg) {
       c.save();
@@ -446,24 +446,32 @@
   function glow(x, y, r, col) { const gr = c.createRadialGradient(x, y, 0, x, y, r); gr.addColorStop(0, col); gr.addColorStop(1, col + '00'); c.fillStyle = gr; c.beginPath(); c.arc(x, y, r, 0, 7); c.fill(); }
   function arrow(x, y, vx, vy, s) { if (!arrowIm) return; c.save(); c.translate(x, -y); c.rotate(Math.atan2(-vy, vx)); c.drawImage(arrowIm, -49 * s, -20 * s, 98 * s, 40 * s); c.restore(); }
   function ring(r) { c.globalAlpha = Math.max(0, r.l); c.strokeStyle = r.col; c.lineWidth = 9 * r.l + 1; c.beginPath(); c.ellipse(r.x, -r.y, Math.max(1, r.r), Math.max(1, r.r * (r.f ? 0.2 : 1)), 0, 0, 7); c.stroke(); c.globalAlpha = 1; }
-  function bar(x, y, w, h, k, k2, col, right) {
-    c.fillStyle = '#14202e'; c.beginPath(); c.roundRect(x - 3, y - 3, w + 6, h + 6, 7); c.fill(); c.save(); c.beginPath(); c.roundRect(x, y, w, h, 4); c.clip();
-    c.fillStyle = '#35212a'; c.fillRect(x, y, w, h); const p = (v, cl) => { c.fillStyle = cl; c.fillRect(right ? x : x + w * (1 - v), y, w * v, h); };
-    if (k2 > k) p(k2, '#fff3c4'); p(k, col); c.fillStyle = '#ffffff30'; c.fillRect(x, y, w, h * 0.38); c.restore();
+  // Bar condong berbingkai emas. right = penuh dari tengah ke kanan.
+  function slant(x, y, w, h, d) { const k = h * 0.55 * d; c.beginPath(); c.moveTo(x + Math.max(0, k), y); c.lineTo(x + w + Math.min(0, k), y); c.lineTo(x + w - Math.max(0, k), y + h); c.lineTo(x - Math.min(0, k), y + h); c.closePath(); }
+  function bar(x, y, w, h, k, k2, col, right, trim) {
+    const d = right ? 1 : -1; if (trim) { slant(x - 5, y - 4, w + 10, h + 8, d); c.fillStyle = '#2a1608'; c.fill(); slant(x - 3.5, y - 2.5, w + 7, h + 5, d); const t = c.createLinearGradient(0, y - 3, 0, y + h + 3); t.addColorStop(0, '#ffe48a'); t.addColorStop(0.5, '#d18a1f'); t.addColorStop(1, '#8a4d0c'); c.fillStyle = t; c.fill(); }
+    else { slant(x - 2, y - 2, w + 4, h + 4, d); c.fillStyle = '#2a1608'; c.fill(); }
+    c.save(); slant(x, y, w, h, d); c.clip(); c.fillStyle = '#2b1420'; c.fillRect(x, y, w, h);
+    const p = (v, cl) => { c.fillStyle = cl; c.fillRect(right ? x : x + w * (1 - v), y, w * v, h); }; if (k2 > k) p(k2, '#fff3c4'); p(k, col);
+    c.fillStyle = '#ffffff3d'; c.fillRect(x, y + h * 0.12, w, h * 0.26); c.fillStyle = '#00000030'; c.fillRect(x, y + h * 0.72, w, h * 0.28); c.restore();
   }
   function hud() {
-    const L = 10 + safeL, R = VW - 10 - safeR, y = 12 + safeT, mid = (L + R) / 2, ps = port ? 44 : 48, gap = 27, w = mid - gap - L - ps - 6;
+    const L = 12 + safeL, R = VW - 12 - safeR, y = 14 + safeT, mid = (L + R) / 2, ps = port ? 50 : 54, gap = 30, w = mid - gap - L - ps - 8;
     g.f.forEach((f, i) => {
-      const k = f.hp / f.d.hp, hx = i ? mid + gap : L + ps + 6, px = i ? R - ps : L, low = k < 0.25 && T % 30 < 15;
-      bar(hx, y + 2, w, 17, k, lag[i], low ? '#ff8a5c' : i ? '#e8503f' : '#57c26a', !!i);
-      bar(hx, y + 26, w * 0.62 + (0), f.d.boss ? 9 : 5, f.d.boss ? Math.max(0, f.poise / f.d.poise) : f.guard / 100, 0, f.d.boss ? '#ffb13d' : f.guard < 35 ? '#ff6b4a' : '#7cc8f0', !!i);
-      c.fillStyle = '#14202e'; c.beginPath(); c.roundRect(px - 2, y - 2, ps + 4, ps + 4, 11); c.fill(); if (face[f.id]) { c.save(); c.beginPath(); c.roundRect(px, y, ps, ps, 9); c.clip(); c.drawImage(face[f.id], px, y, ps, ps); c.restore(); }
-      label(f.d.name, i ? hx + w : hx, y + 44, 15, '#fff8e6', i ? 'right' : 'left');
-      for (let n = 0; n < 2; n++) if (!g.training && g.need > 1) { const X = i ? hx + 8 + n * 17 : hx + w - 8 - n * 17; c.fillStyle = g.wins[i] > n ? '#ffc53d' : '#14202e'; c.strokeStyle = '#fff8e6'; c.lineWidth = 2; c.beginPath(); c.arc(X, y + 43, 6, 0, 7); c.fill(); c.stroke(); }
-      // bar special, dua petak
-      const mw = Math.min(150, w + 6), mx = i ? R - mw : L, my = y + ps + 13; for (let n = 0; n < 2; n++) { const q = Math.max(0, Math.min(1, (f.meter - n * 50) / 50)), W2 = mw / 2 - 3; bar(i ? mx + mw - (n + 1) * (W2 + 6) + 6 : mx + n * (W2 + 6), my, W2, 6, 0, 0, '#000', true); c.fillStyle = f.meter >= 100 ? (T % 10 < 5 ? '#ffd257' : '#fff3c4') : q >= 1 ? '#b98bff' : '#6d4ea8'; const X = i ? mx + mw - (n + 1) * (W2 + 6) + 6 : mx + n * (W2 + 6); c.fillRect(i ? X + W2 * (1 - q) : X, my, W2 * q, 6); }
+      const k = f.hp / f.d.hp, hx = i ? mid + gap : L + ps + 8, px = i ? R - ps : L, low = k < 0.25 && T % 30 < 15, boss = f.d.boss;
+      bar(hx, y + 1, w, 18, k, lag[i], low ? '#ff8a5c' : i ? '#e2452f' : '#5cc75f', !!i, 1);
+      bar(i ? hx + 7 : hx + w * 0.3 - 7, y + 28, w * 0.7, boss ? 9 : 5, boss ? Math.max(0, f.poise / f.d.poise) : f.guard / 100, 0, boss ? '#ffb13d' : f.guard < 35 ? '#ff6b4a' : '#7cc8f0', !!i);
+      // potret berbingkai emas
+      c.fillStyle = '#2a1608'; c.beginPath(); c.roundRect(px - 5, y - 6, ps + 10, ps + 10, 14); c.fill(); const t = c.createLinearGradient(0, y - 4, 0, y + ps + 4); t.addColorStop(0, '#ffe48a'); t.addColorStop(0.5, '#d18a1f'); t.addColorStop(1, '#8a4d0c'); c.fillStyle = t; c.beginPath(); c.roundRect(px - 3, y - 4, ps + 6, ps + 6, 12); c.fill();
+      if (face[f.id]) { c.save(); c.beginPath(); c.roundRect(px, y - 1, ps, ps, 9); c.clip(); if (i) { c.translate(px * 2 + ps, 0); c.scale(-1, 1); } c.drawImage(face[f.id], px, y - 1, ps, ps); c.restore(); }
+      label(f.d.name, i ? hx + w : hx, y + 47, 16, '#fff8e6', i ? 'right' : 'left');
+      for (let n = 0; n < 2; n++) if (!g.training && g.need > 1) { const X = i ? hx + 10 + n * 19 : hx + w - 10 - n * 19, Y = y + 47; c.save(); c.translate(X, Y); c.rotate(Math.PI / 4); c.fillStyle = '#2a1608'; c.fillRect(-7.5, -7.5, 15, 15); c.fillStyle = '#d18a1f'; c.fillRect(-6, -6, 12, 12); c.fillStyle = g.wins[i] > n ? '#ffe48a' : '#3a2413'; c.fillRect(-4, -4, 8, 8); c.restore(); }
+      const mw = Math.min(160, w + ps * 0.5), W2 = mw / 2 - 4, my = y + ps + 13; // bar special, dua petak
+      for (let n = 0; n < 2; n++) { const q = Math.max(0, Math.min(1, (f.meter - n * 50) / 50)); bar(i ? R - (n + 1) * W2 - n * 6 : L + n * (W2 + 6), my, W2, 7, q, 0, f.meter >= 100 ? (T % 10 < 5 ? '#ffd257' : '#fff3c4') : q >= 1 ? '#b98bff' : '#7a55bd', !i); }
     });
-    label(g.training ? '∞' : String(Math.max(0, Math.ceil(g.time / 60))), mid, y + 14, 29, g.time < 600 && !g.training ? '#ff6b4a' : '#fff8e6');
+    // medal masa
+    const red = g.time < 600 && !g.training, my = y + 13; c.fillStyle = '#2a1608'; c.beginPath(); c.arc(mid, my, 27, 0, 7); c.fill(); const t = c.createLinearGradient(0, my - 25, 0, my + 25); t.addColorStop(0, '#ffe48a'); t.addColorStop(0.5, '#d18a1f'); t.addColorStop(1, '#8a4d0c'); c.fillStyle = t; c.beginPath(); c.arc(mid, my, 25, 0, 7); c.fill(); c.fillStyle = red ? '#6b1a12' : '#2c1a10'; c.beginPath(); c.arc(mid, my, 20, 0, 7); c.fill();
+    label(g.training ? '∞' : String(Math.max(0, Math.ceil(g.time / 60))), mid, my + 1, 24, red ? '#ff8a5c' : '#fff8e6');
     if (combo) { const X = combo.i ? R - 6 : L + 6, Y = safeT + (port ? (g.training ? 232 : 150) : 118), al = combo.i ? 'right' : 'left'; c.globalAlpha = Math.min(1, combo.l / 15); label(combo.n + ' HIT', X, Y, 34 + combo.p * 16, COL[g.ids[combo.i]], al); label(combo.dmg + ' damage', X, Y + 30, 16, '#fff8e6', al); c.globalAlpha = 1; }
     if (cut) { const k = Math.min(1, (40 - cut.n) / 7), i = cut.i, id = g.ids[i], Y = VH * (port ? 0.3 : 0.42), h = port ? 120 : 130, im = spr[id].cast; c.save(); c.beginPath(); c.moveTo(0, Y - h / 2 + 14); c.lineTo(VW, Y - h / 2 - 14); c.lineTo(VW, Y + h / 2 - 14); c.lineTo(0, Y + h / 2 + 14); c.clip(); c.fillStyle = META[id].cutBg; c.fillRect(0, 0, VW, VH); c.fillStyle = '#ffffff22'; for (let n = 0; n < 9; n++) c.fillRect(((n * 137 + T * 34) % (VW + 200)) - 200, Y - 58 + n * 14, 190, 3); const X = i ? VW * 0.72 + (1 - k) * 250 : VW * 0.28 - (1 - k) * 250; drawSprite(id, im && im.n, X, Y + META[id].cutY, i ? -1 : 1, { r: 0, sx: 1, sy: 1 }, 0.98, 1); c.restore(); label(META[id].ult, i ? VW * 0.34 - k * 6 : VW * 0.66 + k * 6, Y, port ? 25 : 38, '#fff8e6'); }
     if (banner) { const k = (banner.m - banner.n) / 7, z = k < 1 ? 2.2 - 1.2 * k : 1; c.globalAlpha = Math.min(1, k + 0.2, banner.n / 10); c.font = F(100); const fit = Math.min(port ? 84 : 58, 100 * (VW * 0.82) / c.measureText(banner.t).width); label(banner.t, VW / 2, floorY - (port ? 235 : VH * 0.47), fit * z, banner.col); c.globalAlpha = 1; }
@@ -486,7 +494,7 @@
     if (g.phase === 'ko' && g.pt < 32) { slowAcc += 0.3; if (slowAcc < 1) return; slowAcc -= 1; }
     if (arc && mode === 'arcade' && g.phase === 'fight') arc.t++;
     const me = readIn(); g.step([me, mode === 'train' ? bot(1) : ai.think(g, 1)]); events();
-    const m = g.f[0].meter, bs = $('bS'); bs.style.setProperty('--m', m + '%'); bs.classList.toggle('rdy', m >= 50); const mx = m >= 100; if (bs.classList.contains('max') !== mx) { bs.classList.toggle('max', mx); bs.firstElementChild.textContent = mx ? 'ULTI!' : 'SPECIAL'; }
+    const m = g.f[0].meter, bs = $('bS'); bs.style.setProperty('--m', m + '%'); bs.classList.toggle('rdy', m >= 50); const mx = m >= 100; if (bs.classList.contains('max') !== mx) { bs.classList.toggle('max', mx); bs.lastElementChild.textContent = mx ? 'Ulti!' : 'Special'; }
   }
   function frame(now) {
     requestAnimationFrame(frame); const dt = Math.min(80, now - last || 16); last = now; if (!ready) return; music(); if (paused) return;
@@ -494,17 +502,20 @@
   }
 
   /* ---------- Menu ---------- */
-  $('heroes').innerHTML = IDS.map(h => `<button data-h="${h}" type="button"><img src="../assets/heroes/opt/${h}_${h === 'archer' || h === 'mage' ? 'victory' : 'idle'}.webp" alt=""><b>${HEROES[h].name}</b></button>`).join('');
+  $('heroes').innerHTML = IDS.map(h => `<button data-h="${h}" type="button" aria-label="${HEROES[h].name}"><img src="../assets/ui/portrait_${h}.webp" alt=""></button>`).join('');
   $('foes').innerHTML = ['?', ...IDS].map(h => `<button data-f="${h}" type="button" aria-label="${h === '?' ? 'Rawak' : HEROES[h].name}">${h === '?' ? '?' : `<img src="../assets/ui/portrait_${h}.webp" alt="">`}</button>`).join('');
   function sync() {
     if (foe === hero) { foe = '?'; store('cf_foe', foe); }
-    $('desc').textContent = META[hero].desc; const r = rec(hero), bt = r[rk()]; $('rec').textContent = [bt && 'Arcade ' + clock(bt), r.combo && 'Combo ' + r.combo + ' hit'].filter(Boolean).join(' · ') || 'Belum ada rekod'; $('foeN').textContent = foe === '?' ? 'Rawak' : HEROES[foe].name;
+    $('desc').textContent = META[hero].desc; const r = rec(hero), bt = r[rk()]; $('rec').textContent = [bt && 'Arcade ' + clock(bt), r.combo && 'Combo ' + r.combo + ' hit'].filter(Boolean).join(' · ') || 'Lawan semua hero, tumpaskan Obsidor'; $('foeN').textContent = foe === '?' ? 'Rawak: lawan & gelanggang kejutan' : HEROES[foe].name;
+    const im = `../assets/heroes/opt/${hero}_${hero === 'archer' || hero === 'mage' ? 'victory' : 'idle'}.webp`; if (!$('big').src.endsWith(im.slice(2))) { $('big').src = im; $('big').classList.remove('in'); void $('big').offsetWidth; $('big').classList.add('in'); }
+    $('hn').textContent = HEROES[hero].name; $('stage').style.setProperty('--c', COL[hero]);
+    $('stats').innerHTML = ['Laju', 'Kuat', 'Jarak'].map((n, i) => `<div><dt>${n}</dt><dd aria-label="${META[hero].st[i]} daripada 5">${[1, 2, 3, 4, 5].map(k => `<i class="${k <= META[hero].st[i] ? 'f' : ''}"></i>`).join('')}</dd></div>`).join('');
     document.querySelectorAll('#foes button').forEach(b => { const on = b.dataset.f === foe; b.classList.toggle('on', on); b.setAttribute('aria-pressed', on); b.disabled = b.dataset.f === hero; });
-    document.querySelectorAll('.pick button').forEach(b => { const on = b.dataset.h === hero; b.classList.toggle('on', on); b.setAttribute('aria-pressed', on); }); document.querySelectorAll('#lv button').forEach(b => { const on = +b.dataset.v === lv; b.classList.toggle('on', on); b.setAttribute('aria-pressed', on); }); $('snd').textContent = 'Bunyi: ' + (mute ? 'OFF' : 'ON'); }
-  document.querySelectorAll('.pick button').forEach(b => b.onclick = () => { hero = b.dataset.h; store('cf_hero', hero); sync(); g = new Game(hero, other(hero)); });
+    document.querySelectorAll('#heroes button').forEach(b => { const on = b.dataset.h === hero; b.classList.toggle('on', on); b.setAttribute('aria-pressed', on); }); document.querySelectorAll('#lv button').forEach(b => { const on = +b.dataset.v === lv; b.classList.toggle('on', on); b.setAttribute('aria-pressed', on); }); $('snd').textContent = 'Bunyi: ' + (mute ? 'OFF' : 'ON'); }
+  document.querySelectorAll('#heroes button').forEach(b => b.onclick = () => { hero = b.dataset.h; store('cf_hero', hero); sync(); g = new Game(hero, other(hero)); });
   document.querySelectorAll('#foes button').forEach(b => b.onclick = () => { foe = b.dataset.f; store('cf_foe', foe); sync(); g = new Game(hero, other(hero)); });
   document.querySelectorAll('#lv button').forEach(b => b.onclick = () => { lv = +b.dataset.v; store('cf_lv', lv); sync(); });
-  $('go').onclick = () => begin('fight'); $('goArc').onclick = startArcade; $('vsGo').onclick = async () => { if (arc.foes[arc.i] === BOSS) { $('vsGo').textContent = 'Kejap…'; await loadBoss(); $('vsGo').textContent = 'MULA'; if (!arc) return; } begin('arcade'); }; $('goTrain').onclick = () => begin('train'); $('goHow').onclick = () => { show('menu', false); show('how', true); };
+  $('go').onclick = () => begin('fight'); $('goArc').onclick = startArcade; $('goVs').onclick = () => { show('menu', false); show('foeS', true); }; $('vsGo').onclick = async () => { if (arc.foes[arc.i] === BOSS) { $('vsGo').textContent = 'Kejap…'; await loadBoss(); $('vsGo').textContent = 'Mula'; if (!arc) return; } begin('arcade'); }; $('goTrain').onclick = () => begin('train'); $('goHow').onclick = () => { show('menu', false); show('how', true); };
   document.querySelector('.back').onclick = () => { show('how', false); show('menu', true); }; $('again').onclick = nextMatch; document.querySelectorAll('.menuBtn').forEach(b => b.onclick = toMenu);
   $('bPause').onclick = () => pause(true); $('resume').onclick = () => pause(false);
   $('snd').onclick = () => { mute = !mute; store('cf_mute', mute ? '1' : '0'); if (out) out.gain.value = mute ? 0 : 0.8; sync(); };
