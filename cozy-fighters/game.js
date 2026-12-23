@@ -58,14 +58,22 @@
     const jobs = []; spr[h] = {}; if (h === 'gunner') for (const n of ['mine', 'turret', 'bomb', 'rocket']) jobs.push(load(`ui/p_${n}.webp`).then(i => props[n] = i)); jobs.push(load(`../assets/ui/portrait_${h}.webp`).then(i => face[h] = i));
       for (const p of (META[h].poses || POSES).concat(META[h].fight ? FIGHT : [])) jobs.push(load(OPT + h + '_' + (META[h].side ? p.replace(/^side/, META[h].side) : p) + '.webp').then(i => {
         if (!i) return; if (!(META[h].side && p.startsWith('side'))) i = norm(h, p, i);
-        const mk = col => { const k = document.createElement('canvas'); k.width = i.width; k.height = i.height; const x = k.getContext('2d'); x.drawImage(i, 0, 0); x.globalCompositeOperation = 'source-in'; x.fillStyle = col; x.fillRect(0, 0, k.width, k.height); return k; };
-        spr[h][p] = { n: i, w: mk('#fff'), g: mk(COL[h]) };
+        spr[h][p] = { n: i };
         if (h === 'archer' && p === 'side_attack') { // panah dalam gambar dipotong jadi projectile; pose tanpa panah = side_rel
           arrowIm = document.createElement('canvas'); arrowIm.width = 98; arrowIm.height = 40; arrowIm.getContext('2d').drawImage(i, 406, 258, 98, 40, 0, 0, 98, 40);
-          const s = document.createElement('canvas'); s.width = s.height = 576; const x = s.getContext('2d'); x.drawImage(i, 0, 0); x.clearRect(406, 260, 170, 36); i = s; spr[h].side_rel = { n: s, w: mk('#fff'), g: mk(COL[h]) };
+          const s = document.createElement('canvas'); s.width = s.height = 576; const x = s.getContext('2d'); x.drawImage(i, 0, 0); x.clearRect(406, 260, 170, 36); i = s; spr[h].side_rel = { n: s };
         }
       }));
     return jobs;
+  }
+
+  // Siluet kilat (w) & warna aura (g): separuh saiz, hanya untuk dua hero yang sedang berlawan. Jimat ratusan MB memori phone.
+  function tint(ids) {
+    for (const h in spr) for (const p in spr[h]) {
+      const q = spr[h][p]; if (!ids.includes(h)) { for (const k of ['w', 'g']) if (q[k]) { q[k].width = q[k].height = 0; q[k] = null; } continue; } if (q.w) continue;
+      const mk = col => { const k = document.createElement('canvas'); k.width = q.n.width / 2; k.height = q.n.height / 2; const x = k.getContext('2d'); x.drawImage(q.n, 0, 0, k.width, k.height); x.globalCompositeOperation = 'source-in'; x.fillStyle = col; x.fillRect(0, 0, k.width, k.height); k.full = q.n.width; return k; };
+      q.w = mk('#fff'); q.g = mk(COL[h]);
+    }
   }
 
   /* ---------- Bunyi (synth) ---------- */
@@ -185,7 +193,7 @@
   function begin(m) {
     if (!ready) return; audio(); mode = m; paused = false; round = 1; tMode = 0; const A = m === 'arcade';
     setStage(A ? arc.stages[arc.i] : m === 'train' || m === 'tut' ? 'forest' : ['forest', 'desert', 'snow'][Math.floor(Math.random() * 3)]);
-    aiLv = A ? arcLevel() : lv; g = new Game(hero, A ? arc.foes[arc.i] : m === 'tut' ? (hero === 'bear' ? 'assassin' : 'bear') : other(hero)); g.training = m === 'train' || m === 'tut'; tut = null; ai = mkAI(); if (A && arc.w) { g.wins = arc.w.slice(); round = g.wins[0] + g.wins[1] + 1; } fresh();
+    aiLv = A ? arcLevel() : lv; g = new Game(hero, A ? arc.foes[arc.i] : m === 'tut' ? (hero === 'bear' ? 'assassin' : 'bear') : other(hero)); g.training = m === 'train' || m === 'tut'; tut = null; tint(g.ids); ai = mkAI(); if (A && arc.w) { g.wins = arc.w.slice(); round = g.wins[0] + g.wins[1] + 1; } fresh();
     ['menu', 'over', 'pause', 'how', 'vs', 'foeS', 'ask', 'tutEnd', 'tut'].forEach(i => show(i, false)); document.querySelectorAll('.play').forEach(e => e.classList.remove('hidden')); show('train', m === 'train');
     $('tMode').textContent = 'Lawan: Diam'; const M = META[hero], h = M.h || 'Hentam'; P1.skin(hero); if (m === 'two') P2.skin(g.ids[1]); document.body.classList.toggle('two', m === 'two'); resize(); fitBtns();
     document.querySelector('#train p').textContent = `${M.l || 'Pukul'} ×3 → ${h.replace('<br>', ' ')} → Special`;
@@ -196,7 +204,7 @@
     document.body.classList.remove('ko'); quote = null; cam.s = Math.max(VW / W, port ? VW / 530 : VW / 820); say(mode === 'tut' ? 'JOM BELAJAR' : g.training ? 'LATIHAN' : g.need === 1 ? 'OBSIDOR' : g.wins[0] === 1 && g.wins[1] === 1 ? 'PUSINGAN AKHIR' : 'PUSINGAN ' + round, 75);
   }
   function toMenu() { saveArc(); if (myHero) [hero, lv] = myHero; myHero = null; trans = null; mode = 'menu'; document.body.classList.remove('two'); resize(); arc = null; setStage('forest'); sync(); paused = false; g = new Game(hero, other(hero)); tut = null; hint(''); document.body.classList.remove('ko'); quote = null; ['over', 'pause', 'how', 'train', 'vs', 'foeS', 'ask', 'tutEnd', 'tut'].forEach(i => show(i, false)); show('menu', true); document.querySelectorAll('.play').forEach(e => e.classList.add('hidden')); banner = null; cut = null; parts = []; rings = []; texts = []; ghosts = []; stuck = []; bolts = []; combo = null; dark = flash = shake = zoom = 0; }
-  function pause(on) { if (mode === 'menu' || !$('over').classList.contains('hidden') || !$('tutEnd').classList.contains('hidden')) return; paused = on; show('pause', on); clearIn(); }
+  function pause(on) { if (mode === 'menu' || !$('over').classList.contains('hidden') || !$('tutEnd').classList.contains('hidden')) return; paused = on; $('dbg').textContent = on && store('cf_dbg') || ''; show('pause', on); clearIn(); }
   function say(t, n, col) { banner = { t, n, m: n, col: col || '#ffc53d' }; }
   /* ---------- Belajar sambil main ---------- */
   // Setiap langkah: buat betul n kali, baru ke langkah seterusnya. h = butang yang berkelip, cap = had bar special.
@@ -460,14 +468,14 @@
   function lowest(h, n, r) {
     const k = h + n + Math.round(r * 20); if (k in lowC) return lowC[k];
     const sp = spr[h][n]; if (!sp) return 0;
-    if (!sp.pts) { sp.pts = []; const w = sp.w.width, d = sp.w.getContext('2d').getImageData(0, 0, w, sp.w.height).data; for (let y = 0; y < sp.w.height; y += 6) for (let x = 0; x < w; x += 6) if (d[(y * w + x) * 4 + 3] > 128) sp.pts.push([x - 288, y - 312]); }
+    if (!sp.pts) { sp.pts = []; const k = document.createElement('canvas'); k.width = k.height = 96; const x = k.getContext('2d', { willReadFrequently: true }); x.drawImage(sp.n, 0, 0, sp.n.width / 6, sp.n.height / 6); const d = x.getImageData(0, 0, 96, 96).data; for (let Y = 0; Y < 96; Y++) for (let X = 0; X < 96; X++) if (d[(Y * 96 + X) * 4 + 3] > 128) sp.pts.push([X * 6 - 285, Y * 6 - 309]); }
     const s = Math.sin(r), q = Math.cos(r), ys = sp.pts.map(p => p[0] * s + p[1] * q).sort((a, b) => a - b);
     return lowC[k] = ys.length ? ys[Math.floor(ys.length * META[h].low)] - 150 : 0;
   }
   function drawSprite(h, im, x, y, fc, p, s, al) {
     if (!im) return; c.save(); c.globalAlpha = al; c.translate(x, y); c.scale(fc * s, s);
     // putar di pinggang, regang di kaki
-    c.scale(p.sx, p.sy); if (p.lay) c.translate(0, -lowest(h, p.n, p.r)); c.translate(p.ox || 0, -(p.oy || 0) / s); c.translate(0, -150); c.rotate(p.r); c.translate(0, 150); c.drawImage(im, -288, -462); c.restore();
+    c.scale(p.sx, p.sy); if (p.lay) c.translate(0, -lowest(h, p.n, p.r)); c.translate(p.ox || 0, -(p.oy || 0) / s); c.translate(0, -150); c.rotate(p.r); c.translate(0, 150); const z = im.full || im.width; c.drawImage(im, -288, -462, z, z * im.height / im.width); c.restore();
   }
   function drawF(i) {
     const f = g.f[i], v = vis[i], sp = spr[f.id], p = pose(f, T), s = SC[f.id], im = sp[p.n] || sp.side_idle; if (!im) return;
@@ -721,7 +729,13 @@
     P1.bar(g.f[0].meter); if (mode === 'two') P2.bar(g.f[1].meter);
   }
   function frame(now) {
-    requestAnimationFrame(frame); const dt = Math.min(80, now - last || 16); last = now; if (!ready) return; music(); if (paused) return;
+    requestAnimationFrame(frame); const dt = Math.min(80, now - last || 16); if (last && now - last > 1200 && mode !== 'menu' && !paused) note('Tersekat ' + ((now - last) / 1000).toFixed(1) + 's'); last = now; if (!ready) return;
+    try { step1(dt); } catch (e) { note('Ralat ' + (e && e.message) + ' ' + String(e && e.stack).split('\n')[1]); if (!frame.bad) { frame.bad = 1; console.error(e); } if (g) g.ev = []; }
+  }
+  // Rekod hang/ralat terakhir, dipapar kecil dalam skrin pause supaya boleh di-screenshot.
+  function note(t) { try { store('cf_dbg', `${t} | ${mode} ${g.ids.join('-')} ${g.f.map(f => f.st + (f.mvId || '')).join('/')} ${g.phase}`.slice(0, 260)); } catch (e) {} }
+  function step1(dt) {
+    music(); if (paused) return;
     acc += dt; let n = 0; while (acc >= 16.6 && n++ < 5) { acc -= 16.667; tick(); } if (acc > 50) acc = 0; draw();
   }
 
@@ -747,7 +761,7 @@
   $('musM').onclick = () => { if (mute) { $('snd').onclick(); if (!musOn) $('mus').onclick(); } else $('mus').onclick(); };
   addEventListener('pointerup', audio); addEventListener('keydown', audio); // muzik menu mula pada sentuhan pertama
   $('tMode').onclick = () => { tMode = (tMode + 1) % 3; $('tMode').textContent = 'Lawan: ' + ['Diam', 'Block', 'Melawan'][tMode]; ai = new AI(lv); };
-  document.addEventListener('visibilitychange', () => { if (document.hidden) { saveArc(); pause(true); } }); addEventListener('blur', clearIn);
+  document.addEventListener('visibilitychange', () => { last = 0; if (document.hidden) { saveArc(); pause(true); } }); addEventListener('blur', clearIn);
   sync(); loadAll().then(() => { toMenu(); }); requestAnimationFrame(frame);
   window.__cf = { get arc() { return arc; }, get g() { return g; }, press, press2: P2.press, P1, key, get tut() { return tut; }, get mus() { return mus && mus.now; }, get quote() { return quote; }, cam, tick, draw, get mode() { return mode; } };
 })();

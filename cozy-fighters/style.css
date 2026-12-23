@@ -160,3 +160,4 @@ body.two #rot{align-content:center;gap:22px}#rot p{margin:0}#rot .alt{max-width:
 @media(orientation:landscape){#ask{background:linear-gradient(#060d14b0,#060d14b0),url(ui/menu_landscape.webp) 50% 88%/cover #060d14}#how details{max-width:680px}}
 @media(orientation:landscape) and (max-height:560px){#tut{top:calc(102px + env(safe-area-inset-top));width:min(420px,46vw);padding:8px 10px 9px 14px;gap:1px 8px}#tut b{font-size:17px}#tut p{font-size:14px}#tut button{padding:8px 10px}#ovQ{font-size:18px;max-width:520px}#tutEnd{gap:5px}#tutEnd .big,#tutEnd .alt{border-width:11px;padding:0}#over{gap:7px}}
 #tut b{grid-area:1/1}#tut button{grid-area:1/2}#tut p{grid-row:2}#tutB{grid-row:3}
+#dbg{margin:0;max-width:340px;font-size:11px;line-height:1.35;text-align:center;color:#d8c39a;overflow-wrap:anywhere}#dbg:empty{display:none}
