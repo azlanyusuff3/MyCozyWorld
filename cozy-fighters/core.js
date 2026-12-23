@@ -321,7 +321,7 @@
       this.winner = Math.abs(ra - rb) < 1e-6 ? -1 : ra > rb ? 0 : 1;
       if (this.winner < 0) { this.wins[0]++; this.wins[1]++; } else this.wins[this.winner]++;
       this.phase = 'ko'; this.pt = 0; this.pr = []; this.emit('ko', { timeup, w: this.winner });
-      if (!timeup) this.f.forEach(f => { if (f.hp <= 0 && f.st !== 'air') { this.set(f, 'air'); f.vy = 9; f.vx = -f.face * 5; f.y = 1; } });
+      if (!timeup) this.f.forEach(f => { if (f.hp <= 0 && f.st !== 'air') { const q = this.f[1 - this.f.indexOf(f)], away = Math.abs(f.x - q.x) > 8 ? Math.sign(f.x - q.x) : -f.face; f.face = -away; this.set(f, 'air'); f.vy = 9; f.vx = away * 5; f.y = 1; } });
     }
 
     control(f, o, n, live) {
@@ -435,7 +435,7 @@
         this.emit('hit', { x: o.x, y: o.y + 80, heavy: 0, i: this.f.indexOf(f), id: 'U', blocked: 0 });
       }
       if (f.seqT >= total) {
-        f.seqT = 0; f.y = 0; f.vy = 0; f.t = f.mv.s + f.mv.a; this.damage(f, o, 100, false); this.stop = 24;
+        f.seqT = 0; f.y = 0; f.vy = 0; f.t = f.mv.s + f.mv.a; f.face = f.seqDir || f.face; f.x = Math.max(WALL, Math.min(W - WALL, o.x - f.face * Math.max(75, o.d.w + 24))); if (Math.abs(f.x - o.x) > 8) f.face = Math.sign(o.x - f.x); o.face = -f.face; this.damage(f, o, 100, false); this.stop = 24;
         this.set(o, 'air'); o.vy = 13; o.y = Math.max(o.y, 1); o.vx = f.face * 8; o.juggle = 9;
         this.emit('hit', { x: o.x, y: o.y + 80, heavy: 2, i: this.f.indexOf(f), id: 'U', blocked: 0 });
       }
@@ -505,7 +505,7 @@
       if (!p) f.hit = true;
       if (!p || (f.st === 'atk' && (f.serial === p.ser || f.mvId[0] === 'L'))) { f.conn = true; f.hitClean = false; }
       const x = p ? p.x + Math.sign(p.vx) * 8 : Math.max(o.x - 30, Math.min(o.x + 30, f.x + f.face * m.box[1] * 0.75)), y = p ? p.y : Math.max(o.y + 30, Math.min(o.y + o.d.h, f.y + (m.box[2] + m.box[3]) / 2 + 15));
-      const dir = p ? (p.big ? f.face : Math.sign(p.vx) || f.face) : m.leap || m.around ? (Math.sign(o.x - f.x) || f.face) : f.face;
+      const dir = Math.abs(o.x - f.x) > 8 ? Math.sign(o.x - f.x) : f.face; // sentiasa terpelanting MENJAUHI lawan, walau panah / roket datang dari belakang
       const cw = o.st === 'atk' && o.mv && o.mv.counter; // kuda-kuda Bulwark: kena pukul = balas
       if (cw && !p && !m.ulti && o.t >= cw[0] && o.t <= cw[1]) {
         o.face = f.x >= o.x ? 1 : -1; const mt = o.meter; this.start(o, 'R'); o.meter = mt; o.inv = 16; this.stop = 20; this.emit('counter', { x, y, i: 1 - i });
@@ -557,7 +557,7 @@
       this.stop = m.stop + (counter ? 4 : 0);
       o.face = dir > 0 ? -1 : 1; o.seqT = 0;
       this.emit('hit', { x, y, heavy: p && p.rain && !p.big ? 0 : m.ulti ? 2 : m.heavy ? 1 : 0, i, id: m.id, blocked: 0, dmg, counter });
-      if (m.seq) { f.seqT = 1; this.set(o, 'hurt'); o.stun = 40; o.vx = 0; o.vy = 0; return; }
+      if (m.seq) { f.seqT = 1; f.seqDir = dir; this.set(o, 'hurt'); o.stun = 40; o.vx = 0; o.vy = 0; return; }
       if (m.launch || wasAir) {
         if (wasAir) o.juggle++;
         this.set(o, 'air'); o.bounced = 0; o.y = Math.max(o.y, 1);

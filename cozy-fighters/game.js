@@ -177,7 +177,7 @@
   function begin(m) {
     if (!ready) return; audio(); mode = m; paused = false; round = 1; tMode = 0; const A = m === 'arcade';
     setStage(A ? arc.stages[arc.i] : m === 'train' ? 'forest' : ['forest', 'desert', 'snow'][Math.floor(Math.random() * 3)]);
-    aiLv = A ? arcLevel() : lv; g = new Game(hero, A ? arc.foes[arc.i] : other(hero)); g.training = m === 'train'; ai = mkAI(); fresh();
+    aiLv = A ? arcLevel() : lv; g = new Game(hero, A ? arc.foes[arc.i] : other(hero)); g.training = m === 'train'; ai = mkAI(); if (A && arc.w) { g.wins = arc.w.slice(); round = g.wins[0] + g.wins[1] + 1; } fresh();
     ['menu', 'over', 'pause', 'how', 'vs', 'foeS'].forEach(i => show(i, false)); document.querySelectorAll('.play').forEach(e => e.classList.remove('hidden')); show('train', m === 'train');
     $('tMode').textContent = 'Lawan: Diam'; const M = META[hero], h = M.h || 'Hentam'; P1.skin(hero); P2.skin(g.ids[1]); document.body.classList.toggle('two', m === 'two'); resize();
     document.querySelector('#train p').textContent = `${M.l || 'Pukul'} ×3 → ${h.replace('<br>', ' ')} → Special`;
@@ -186,16 +186,24 @@
     parts = []; rings = []; texts = []; ghosts = []; stuck = []; bolts = []; combo = null; lag = [1, 1]; dark = flash = shake = zoom = 0; cut = null; acc = 0; clearIn(); cam.x = W / 2; vis[0] = {}; vis[1] = {};
     say(g.training ? 'LATIHAN' : g.need === 1 ? 'OBSIDOR' : g.wins[0] === 1 && g.wins[1] === 1 ? 'PUSINGAN AKHIR' : 'PUSINGAN ' + round, 75);
   }
-  function toMenu() { mode = 'menu'; document.body.classList.remove('two'); resize(); arc = null; setStage('forest'); sync(); paused = false; g = new Game(hero, other(hero)); ['over', 'pause', 'how', 'train', 'vs', 'foeS'].forEach(i => show(i, false)); show('menu', true); document.querySelectorAll('.play').forEach(e => e.classList.add('hidden')); banner = null; cut = null; parts = []; rings = []; texts = []; ghosts = []; stuck = []; bolts = []; combo = null; dark = flash = shake = zoom = 0; }
+  function toMenu() { saveArc(); if (myHero) [hero, lv] = myHero; myHero = null; trans = null; mode = 'menu'; document.body.classList.remove('two'); resize(); arc = null; setStage('forest'); sync(); paused = false; g = new Game(hero, other(hero)); ['over', 'pause', 'how', 'train', 'vs', 'foeS'].forEach(i => show(i, false)); show('menu', true); document.querySelectorAll('.play').forEach(e => e.classList.add('hidden')); banner = null; cut = null; parts = []; rings = []; texts = []; ghosts = []; stuck = []; bolts = []; combo = null; dark = flash = shake = zoom = 0; }
   function pause(on) { if (mode === 'menu' || !$('over').classList.contains('hidden')) return; paused = on; show('pause', on); clearIn(); }
   function say(t, n, col) { banner = { t, n, m: n, col: col || '#ffc53d' }; }
   /* ---------- Arcade ---------- */
   // Boss akan masuk sendiri bila HEROES.boss & META.boss wujud (watak khas, bukan hero sedia ada).
-  let arc = null; const BOSS = 'boss', hasBoss = () => !!(HEROES[BOSS] && META[BOSS]);
+  let arc = null, trans = null; const BOSS = 'boss', hasBoss = () => !!(HEROES[BOSS] && META[BOSS]);
   const arcLevel = () => arc.foes[arc.i] === BOSS ? Math.min(2, lv + 0.5) : Math.max(0, lv - 0.6 + arc.i * 0.45);
   const clock = t => { const s = Math.floor(t / 60); return Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0'); };
   let recs = {}; try { recs = JSON.parse(store('cf_rec') || '{}') || {}; } catch (e) {}
   const rec = h => recs[h] || (recs[h] = {}), saveRec = () => store('cf_rec', JSON.stringify(recs)), rk = () => (hasBoss() ? 'c' : 't') + lv; // rekod dengan boss diasingkan
+  // Simpan Arcade: boleh tutup app dan sambung. Kalau lawan ni dah menang, simpan dari lawan seterusnya.
+  function saveArc() { if (!arc) return; if (arc.done) return store('cf_arc', ''); const n = arc.won ? 1 : 0; store('cf_arc', JSON.stringify({ hero, lv, foes: arc.foes, stages: arc.stages, i: arc.i + n, t: arc.t, retry: arc.retry, best: arc.best, w: n ? null : arc.w })); }
+  function savedArc() {
+    try { const a = JSON.parse(store('cf_arc') || 'null'); return a && IDS.includes(a.hero) && Array.isArray(a.foes) && a.i < a.foes.length && a.foes.every(h => HEROES[h]) && a.stages.every(k => STAGES[k]) && (a.i > 0 || a.t > 0) ? a : null; } catch (e) { return null; }
+  }
+  let myHero = null;
+  function arcadeBtn() { const a = savedArc(); if (!ready) return; if (!a) return startArcade(); myHero = [hero, lv]; hero = a.hero; lv = a.lv; arc = { foes: a.foes, stages: a.stages, i: a.i, t: a.t, retry: a.retry, best: a.best, w: a.w }; if (hasBoss()) loadBoss(); audio(); showVs(); }
+  function newArcade() { if (myHero) [hero, lv] = myHero; myHero = null; store('cf_arc', ''); startArcade(); }
   function startArcade() {
     if (!ready) return; const l = IDS.filter(h => h !== hero && h !== BOSS); for (let i = l.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [l[i], l[j]] = [l[j], l[i]]; }
     l.length = Math.min(l.length, 4); // 4 lawan rawak, lepas tu boss
@@ -208,14 +216,14 @@
     $('vsN').textContent = f === BOSS ? 'BOSS' : `LAWAN ${arc.i + 1} / ${arc.foes.length}`; $('vsS').textContent = stage.n;
     $('vsA').src = P(hero); $('vsB').src = P(f); $('vsAn').textContent = HEROES[hero].name; $('vsBn').textContent = HEROES[f].name;
     $('ladder').innerHTML = arc.foes.map((h, i) => `<li class="${i < arc.i ? 'done' : i === arc.i ? 'now' : ''}"><img src="${P(h)}" alt="${HEROES[h].name}"></li>`).join('') + (hasBoss() ? '' : '<li class="lock" aria-label="Boss akan datang">?</li>');
-    show('vs', true);
+    $('vsW').textContent = arc.w ? `Kedudukan ${arc.w[0]} – ${arc.w[1]}` : ''; show('vsNew', arc.i > 0 || arc.t > 0); arc.won = false; saveArc(); show('vs', true);
   }
   function arcadeOver(w) {
-    if (!w) { arc.retry++; $('again').textContent = 'Cuba lagi'; $('ovP').textContent += ` · Lawan ${arc.i + 1} / ${arc.foes.length}`; return; }
-    if (arc.i + 1 < arc.foes.length) { $('again').textContent = 'Lawan seterusnya'; return; }
+    arc.w = null; arc.won = w; if (!w) { arc.retry++; saveArc(); $('again').textContent = 'Cuba lagi'; $('ovP').textContent += ` · Lawan ${arc.i + 1} / ${arc.foes.length}`; return; }
+    if (arc.i + 1 < arc.foes.length) { saveArc(); $('again').textContent = 'Lawan seterusnya'; return; }
     const r = rec(hero), k = rk(), nw = !r[k] || arc.t < r[k]; if (nw) { r[k] = arc.t; saveRec(); }
     $('ovT').textContent = 'JUARA!'; $('ovP').innerHTML = `${HEROES[hero].name} tamat Arcade (${['Mudah', 'Sedang', 'Susah'][lv]})<br>Masa ${clock(arc.t)}${nw ? ' — <b>rekod baru!</b>' : ' · rekod ' + clock(r[k])}<br>Combo terpanjang ${arc.best} hit · Cuba semula ${arc.retry} kali${hasBoss() ? '' : '<br><br>Ada sesuatu bergerak dalam kawah… boss akan datang.'}`;
-    arc.done = true; $('again').textContent = 'Main Arcade lagi';
+    arc.done = true; saveArc(); $('again').textContent = 'Main Arcade lagi';
   }
   function nextMatch() { if (mode !== 'arcade') return begin(mode === 'two' ? 'two' : 'fight'); if (arc.done) return startArcade(); if (g.wins[0] > g.wins[1]) { arc.i++; showVs(); } else begin('arcade'); }
   function roundOver() {
@@ -225,7 +233,7 @@
       if (!w && a === 0) $('ovT').textContent = 'KENA BELASAH';
       if (mode === 'two') $('ovT').textContent = HEROES[g.ids[w ? 0 : 1]].name + ' menang!'; $('again').textContent = 'Lawan lagi'; if (mode === 'arcade') arcadeOver(w);
       w || mode === 'two' ? S.win() : S.lose(); show('over', true); document.querySelectorAll('.play').forEach(e => e.classList.add('hidden')); clearIn();
-    } else { if (a >= g.need && b >= g.need) g.wins = [g.need - 1, g.need - 1]; round++; g.reset(); ai = mkAI(); fresh(); }
+    } else { if (a >= g.need && b >= g.need) g.wins = [g.need - 1, g.need - 1]; if (arc && mode === 'arcade') { arc.w = g.wins.slice(); saveArc(); } trans = { n: 0, go() { round++; g.reset(); ai = mkAI(); fresh(); } }; }
   }
 
   /* ---------- Kesan ---------- */
@@ -543,6 +551,9 @@
     c.restore();
     if (flash > 0.02) { c.fillStyle = `rgba(255,250,230,${calm ? flash * 0.25 : flash * 0.75})`; c.fillRect(0, 0, VW, VH); }
     if (mode !== 'menu') hud();
+    if (trans) { // iris tutup-buka antara pusingan
+      const q = trans.n < 18 ? 1 - trans.n / 17 : (trans.n - 18) / 17, R = Math.hypot(VW, VH) * 0.62 * Math.max(0, q); c.fillStyle = '#120a12'; c.beginPath(); c.rect(0, 0, VW, VH); c.arc(VW / 2, floorY - 80, R, 0, 6.2832, true); c.fill('evenodd');
+    }
   }
   function glow(x, y, r, col) { const gr = c.createRadialGradient(x, y, 0, x, y, r); gr.addColorStop(0, col); gr.addColorStop(1, col + '00'); c.fillStyle = gr; c.beginPath(); c.arc(x, y, r, 0, 7); c.fill(); }
   // Suasana setiap gelanggang: kunang-kunang, debu pasir, salji, bara. Tiada state, kedudukan dikira dari masa. near = depan hero.
@@ -628,6 +639,7 @@
   function tick() {
     if (mode === 'two' && port) return; // tunggu phone dipusingkan
     fx(); if (mode === 'menu') { g.f.forEach(f => { f.t++; }); return; } if (!$('over').classList.contains('hidden')) { g.f.forEach(f => f.t++); return; }
+    if (trans) { if (++trans.n === 18) trans.go(); if (trans.n >= 36) trans = null; else if (trans.n < 18) return; }
     // K.O. jadi slow motion
     if (g.phase === 'ko' && g.pt < 32) { slowAcc += 0.3; if (slowAcc < 1) return; slowAcc -= 1; }
     if (arc && mode === 'arcade' && g.phase === 'fight') arc.t++;
@@ -644,7 +656,7 @@
   $('foes').innerHTML = ['?', ...IDS].map(h => `<button data-f="${h}" type="button" aria-label="${h === '?' ? 'Rawak' : HEROES[h].name}">${h === '?' ? '?' : `<img src="../assets/ui/portrait_${h}.webp" alt="">`}</button>`).join('');
   function sync() {
     if (foe === hero) { foe = '?'; store('cf_foe', foe); }
-    $('desc').textContent = META[hero].desc; const r = rec(hero), bt = r[rk()]; $('rec').textContent = [bt && 'Arcade ' + clock(bt), r.combo && 'Combo ' + r.combo + ' hit'].filter(Boolean).join(' · ') || '4 lawan, lepas tu boss'; $('foeN').textContent = foe === '?' ? 'Rawak: lawan & gelanggang kejutan' : HEROES[foe].name;
+    $('desc').textContent = META[hero].desc; const r = rec(hero), bt = r[rk()]; const sv = savedArc(); $('arcN').textContent = sv ? 'Sambung Arcade' : 'Arcade'; $('rec').textContent = sv ? `${HEROES[sv.hero].name}, ${sv.foes[sv.i] === BOSS ? 'boss' : `lawan ${sv.i + 1} dari ${sv.foes.length}`}` : [bt && 'Arcade ' + clock(bt), r.combo && 'Combo ' + r.combo + ' hit'].filter(Boolean).join(' · ') || '4 lawan, lepas tu boss'; $('foeN').textContent = foe === '?' ? 'Rawak: lawan & gelanggang kejutan' : HEROES[foe].name;
     const im = `../assets/heroes/opt/${hero}_${['archer', 'mage', 'knight', 'healer'].includes(hero) ? 'victory' : 'idle'}.webp`; if (!$('big').src.endsWith(im.slice(2))) { $('big').src = im; $('big').classList.remove('in'); void $('big').offsetWidth; $('big').classList.add('in'); }
     $('hn').textContent = HEROES[hero].name; $('stage').style.setProperty('--c', COL[hero]);
     $('stats').innerHTML = ['Laju', 'Kuat', 'Jarak'].map((n, i) => `<div><dt>${n}</dt><dd aria-label="${META[hero].st[i]} daripada 5">${[1, 2, 3, 4, 5].map(k => `<i class="${k <= META[hero].st[i] ? 'f' : ''}"></i>`).join('')}</dd></div>`).join('');
@@ -653,12 +665,12 @@
   document.querySelectorAll('#heroes button').forEach(b => b.onclick = () => { hero = b.dataset.h; store('cf_hero', hero); sync(); g = new Game(hero, other(hero)); });
   document.querySelectorAll('#foes button').forEach(b => b.onclick = () => { foe = b.dataset.f; store('cf_foe', foe); sync(); g = new Game(hero, other(hero)); });
   document.querySelectorAll('#lv button').forEach(b => b.onclick = () => { lv = +b.dataset.v; store('cf_lv', lv); sync(); });
-  $('go').onclick = () => begin('fight'); $('go2').onclick = () => begin('two'); $('goArc').onclick = startArcade; $('goVs').onclick = () => { show('menu', false); show('foeS', true); }; $('vsGo').onclick = async () => { if (arc.foes[arc.i] === BOSS) { $('vsGo').textContent = 'Kejap…'; await loadBoss(); $('vsGo').textContent = 'Mula'; if (!arc) return; } begin('arcade'); }; $('goTrain').onclick = () => begin('train'); $('goHow').onclick = () => { show('menu', false); show('how', true); };
+  $('go').onclick = () => begin('fight'); $('go2').onclick = () => begin('two'); $('goArc').onclick = arcadeBtn; $('vsNew').onclick = newArcade; $('goVs').onclick = () => { show('menu', false); show('foeS', true); }; $('vsGo').onclick = async () => { if (arc.foes[arc.i] === BOSS) { $('vsGo').textContent = 'Kejap…'; await loadBoss(); $('vsGo').textContent = 'Mula'; if (!arc) return; } begin('arcade'); }; $('goTrain').onclick = () => begin('train'); $('goHow').onclick = () => { show('menu', false); show('how', true); };
   document.querySelector('.back').onclick = () => { show('how', false); show('menu', true); }; $('again').onclick = nextMatch; document.querySelectorAll('.menuBtn').forEach(b => b.onclick = toMenu);
   $('bPause').onclick = () => pause(true); $('resume').onclick = () => pause(false);
   $('snd').onclick = () => { mute = !mute; store('cf_mute', mute ? '1' : '0'); if (out) out.gain.value = mute ? 0 : 0.8; sync(); };
   $('tMode').onclick = () => { tMode = (tMode + 1) % 3; $('tMode').textContent = 'Lawan: ' + ['Diam', 'Block', 'Melawan'][tMode]; ai = new AI(lv); };
-  document.addEventListener('visibilitychange', () => { if (document.hidden) pause(true); }); addEventListener('blur', clearIn);
+  document.addEventListener('visibilitychange', () => { if (document.hidden) { saveArc(); pause(true); } }); addEventListener('blur', clearIn);
   sync(); loadAll().then(() => { toMenu(); }); requestAnimationFrame(frame);
   window.__cf = { get arc() { return arc; }, get g() { return g; }, press, press2: P2.press, key, tick, draw, get mode() { return mode; } };
 })();
