@@ -30,6 +30,19 @@
       },
     },
   };
+  // Bramble: pemanah. proj = gerakan yang lepaskan panah (kena ikut panah, bukan ikut badan).
+  HEROES.archer = {
+    name: 'Bramble', hp: 940, walk: 3.4, back: 3.3, jump: 14.8, jx: 5, dash: 11.5, w: 44, h: 148, reach: 118, zoner: 1,
+    moves: {
+      L1: { s: 4, a: 3, r: 9, dmg: 32, hs: 16, bs: 11, kb: 5, stop: 5, gd: 7, box: [8, 104, 30, 125], step: 2 },
+      L2: { s: 5, a: 3, r: 11, dmg: 36, hs: 18, bs: 12, kb: 6, stop: 5, gd: 8, box: [8, 108, 30, 125], step: 4 },
+      L3: { s: 7, a: 4, r: 17, dmg: 50, hs: 25, bs: 15, kb: 13, stop: 8, gd: 12, box: [8, 122, 30, 125], step: 5 },
+      H: { s: 14, a: 3, r: 21, dmg: 71, hs: 32, bs: 16, kb: 7, stop: 8, gd: 16, box: [0, 60, 40, 110], step: 0, proj: 1 },
+      A: { s: 7, a: 4, r: 14, dmg: 50, hs: 20, bs: 12, kb: 4, stop: 6, gd: 10, box: [0, 60, -40, 80], air: 1, proj: 1 },
+      S: { s: 11, a: 14, r: 18, dmg: 56, hs: 26, bs: 16, kb: 6, stop: 6, gd: 12, box: [0, 260, 20, 120], hop: 7, step: 0, proj: 1, special: 1 },
+      U: { s: 20, a: 26, r: 22, dmg: 27, hs: 22, bs: 14, kb: 1, stop: 3, gd: 5, box: [0, 320, 0, 200], step: 0, proj: 1, special: 1, ulti: 1 },
+    },
+  };
   const COST = 50;
   for (const h in HEROES) for (const k in HEROES[h].moves) HEROES[h].moves[k].id = k;
 
@@ -45,7 +58,7 @@
       const m = this.f ? this.f.map(f => f.meter) : [0, 0];
       this.f = [fighter(this.ids[0], W / 2 - 150, 1), fighter(this.ids[1], W / 2 + 150, -1)];
       this.f.forEach((f, i) => f.meter = Math.min(50, m[i]));
-      this.stop = 0; this.time = 60 * 60; this.tick = 0; this.ev = []; this.phase = 'intro'; this.pt = 0; this.winner = -1; this.trainT = 0;
+      this.stop = 0; this.time = 60 * 60; this.tick = 0; this.ev = []; this.phase = 'intro'; this.pt = 0; this.winner = -1; this.trainT = 0; this.pr = [];
     }
     emit(t, o) { this.ev.push(Object.assign({ t }, o)); }
     set(f, st) { f.st = st; f.t = 0; if (st !== 'atk') { f.mv = null; f.mvId = ''; } }
@@ -82,6 +95,7 @@
       for (let i = 0; i < 2; i++) this.control(this.f[i], this.f[1 - i], live ? inp[i] : none, live);
       for (let i = 0; i < 2; i++) this.move(this.f[i], this.f[1 - i]);
       this.push();
+      this.arrows(live);
       if (live) {
         // Kira dua-dua serangan dulu, baru apply: kalau serentak, dua-dua kena (adil).
         const hits = [0, 1].map(i => this.touch(this.f[i], this.f[1 - i]));
@@ -101,11 +115,49 @@
       this.f.forEach(f => { if (f.hp < 1) f.hp = 1; });
     }
 
+    /* ---- Panah ---- */
+    fire(f, m, o) { // o: {vx, vy, dx, dy, x, y, delay, launch, dmg, big}
+      this.pr.push(Object.assign({ i: this.f.indexOf(f), x: f.x + f.face * 62, y: f.y + 90, vy: 0, g: 0, delay: 0, age: 0, ser: f.serial, m: o.over ? Object.assign({}, m, o.over) : m }, o));
+      if (!o.delay) this.emit('shoot', { i: this.f.indexOf(f), x: f.x + f.face * 70, y: f.y + 90 });
+    }
+    shootMove(f, o) {
+      const m = f.mv, k = f.t - m.s;
+      if (f.mvId === 'H' && k === 0) this.fire(f, m, { vx: f.face * 14 });
+      if (f.mvId === 'A' && k === 0) this.fire(f, m, { vx: f.face * 11, vy: -8.5, y: f.y + 55 });
+      if (f.mvId === 'S' && k >= 0 && k <= 12 && k % 6 === 0) this.fire(f, m, { vx: f.face * 16, vy: [0, 0.5, 0][k / 6], over: k === 12 ? { launch: 9.5, kb: 11, dmg: 72, stop: 12, hs: 30 } : null });
+      if (f.mvId === 'U' && k === 0) {
+        for (let n = 0; n < 14; n++) this.fire(f, m, { x: o.x + (n * 67) % 170 - 85 - f.face * 45, y: 440, vx: f.face * 2.2, vy: -20, delay: 1 + n * 5, rain: 1 });
+        this.fire(f, m, { x: 0, y: 470, vx: 0, vy: -24, delay: 84, rain: 1, big: 1, track: 1, over: { launch: 14, kb: 9, dmg: 150, stop: 20, heavy: 1, gd: 25 } });
+        this.emit('volley', { x: f.x, y: 120, i: this.f.indexOf(f) });
+      }
+    }
+    arrows(live) {
+      const keep = [];
+      for (const p of this.pr) {
+        const f = this.f[p.i], o = this.f[1 - p.i], m = p.m;
+        if (p.delay > 0) { if (--p.delay === 0) { if (p.track) p.x = o.x; if (p.x < 0) p.x = 5; if (p.x > W) p.x = W - 5; } keep.push(p); continue; }
+        p.age++; p.x += p.vx; p.y += p.vy;
+        if (p.y <= 4) { this.emit('stick', { x: p.x, y: 4, vx: p.vx, vy: p.vy, big: p.big }); continue; }
+        if (p.x < 0 || p.x > W) continue;
+        if (!live) { keep.push(p); continue; }
+        // Pukulan boleh tepis panah biasa (bukan hujan panah).
+        const om = o.st === 'atk' && !o.mv.proj && o.mv;
+        if (om && !p.rain && !o.seqT && o.t >= om.s - 1 && o.t < om.s + om.a) {
+          const a = o.x + o.face * om.box[0], b = o.x + o.face * om.box[1];
+          if (p.x > Math.min(a, b) - 14 && p.x < Math.max(a, b) + 14 && p.y > o.y + om.box[2] - 10 && p.y < o.y + om.box[3] + 10) { this.emit('deflect', { x: p.x, y: p.y, i: 1 - p.i }); continue; }
+        }
+        const lie = o.st === 'air' ? 20 : 0, dead = o.inv > 0 || o.st === 'down' || o.st === 'getup' || (o.st === 'air' && o.juggle >= 3 && !m.ulti) || (om && om.pass && o.t >= om.s && o.t < om.s + om.a) || this.f.some(q => q.seqT > 0);
+        if (!dead && Math.abs(p.x - o.x) < o.d.w + 10 + lie && p.y > o.y - 5 && p.y < o.y + o.d.h) { this.apply(f, o, p.i, m, p); continue; }
+        keep.push(p);
+      }
+      this.pr = keep;
+    }
+
     finish(timeup) {
       const [a, b] = this.f, ra = a.hp / a.d.hp, rb = b.hp / b.d.hp;
       this.winner = Math.abs(ra - rb) < 1e-6 ? -1 : ra > rb ? 0 : 1;
       if (this.winner < 0) { this.wins[0]++; this.wins[1]++; } else this.wins[this.winner]++;
-      this.phase = 'ko'; this.pt = 0; this.emit('ko', { timeup, w: this.winner });
+      this.phase = 'ko'; this.pt = 0; this.pr = []; this.emit('ko', { timeup, w: this.winner });
       if (!timeup) this.f.forEach(f => { if (f.hp <= 0 && f.st !== 'air') { this.set(f, 'air'); f.vy = 9; f.vx = -f.face * 5; f.y = 1; } });
     }
 
@@ -163,6 +215,8 @@
 
     attack(f, o, n) {
       const m = f.mv, t = f.t, end = m.s + m.a + m.r;
+      if (m.proj && !m.air) { f.vx = m.hop && t < m.s ? -f.face * m.hop * Math.min(1, t / 3) : f.vx * 0.75; }
+      if (m.proj) this.shootMove(f, o);
       if (m.air) { if (t >= end && f.y > 0) { this.set(f, 'jump'); f.t = 99; } return; }
       if (f.seqT > 0) { this.sequence(f, o); return; }
       if (m.leap) {
@@ -173,7 +227,7 @@
         if (t < m.s) f.vx = -f.face * 0.6;
         else if (t < m.s + m.a && !(f.conn && !m.pass)) f.vx = f.face * m.rush;
         else f.vx *= 0.7;
-      } else f.vx = t < m.s + m.a ? f.face * m.step * (t < m.s * 0.5 ? 0.35 : 1) : f.vx * 0.7;
+      } else if (!m.proj) f.vx = t < m.s + m.a ? f.face * m.step * (t < m.s * 0.5 ? 0.35 : 1) : f.vx * 0.7;
       // Combo: lepas kena / kena block, boleh terus sambung.
       if (f.conn && t >= m.s + 1) {
         if (!m.special && f.buf.s && this.trySpecial(f)) return;
@@ -242,7 +296,7 @@
     }
 
     touch(f, o) {
-      if (f.st !== 'atk' || f.hit || f.seqT > 0) return false;
+      if (f.st !== 'atk' || f.hit || f.seqT > 0 || f.mv.proj) return false;
       const m = f.mv, t = f.t;
       if (t < m.s || t >= m.s + m.a) return false;
       if (o.inv > 0 || o.st === 'down' || o.st === 'getup') return false;
@@ -252,19 +306,20 @@
       return hi > o.x - o.d.w - lie && lo < o.x + o.d.w + lie && f.y + m.box[3] > o.y && f.y + m.box[2] < o.y + o.d.h;
     }
 
-    damage(f, o, base, counter) {
+    damage(f, o, base, counter, m) {
       o.combo++; const scale = Math.max(0.35, 1 - 0.09 * (o.combo - 1));
       const dmg = Math.max(1, Math.round(base * scale * (counter ? 1.25 : 1)));
       o.hp = Math.max(0, o.hp - dmg); o.comboDmg += dmg;
-      f.meter = Math.min(100, f.meter + (f.mv && f.mv.special ? 0 : dmg * 0.13)); o.meter = Math.min(100, o.meter + dmg * 0.075);
+      f.meter = Math.min(100, f.meter + ((m || f.mv) && (m || f.mv).special ? 0 : dmg * 0.13)); o.meter = Math.min(100, o.meter + dmg * 0.075);
       return dmg;
     }
     endCombo(o) { if (o.combo > 1) this.emit('comboEnd', { i: this.f.indexOf(o), n: o.combo, dmg: o.comboDmg }); o.combo = 0; o.comboDmg = 0; o.juggle = 0; }
 
-    apply(f, o, i, m) {
-      f.hit = true; f.conn = true; f.hitClean = false;
-      const x = Math.max(o.x - 30, Math.min(o.x + 30, f.x + f.face * m.box[1] * 0.75)), y = Math.max(o.y + 30, Math.min(o.y + o.d.h, f.y + (m.box[2] + m.box[3]) / 2 + 15));
-      const dir = m.leap ? (Math.sign(o.x - f.x) || f.face) : f.face;
+    apply(f, o, i, m, p) {
+      if (!p) f.hit = true;
+      if (!p || (f.st === 'atk' && f.serial === p.ser)) { f.conn = true; f.hitClean = false; }
+      const x = p ? p.x + Math.sign(p.vx) * 8 : Math.max(o.x - 30, Math.min(o.x + 30, f.x + f.face * m.box[1] * 0.75)), y = p ? p.y : Math.max(o.y + 30, Math.min(o.y + o.d.h, f.y + (m.box[2] + m.box[3]) / 2 + 15));
+      const dir = p ? (p.big ? f.face : Math.sign(p.vx) || f.face) : m.leap ? (Math.sign(o.x - f.x) || f.face) : f.face;
       const canBlock = this.grounded(o) && ((['idle', 'walk'].includes(o.st) && (o.dirX === -o.face || o.autoBlock)) || o.st === 'block');
       if (canBlock) {
         o.face = f.x >= o.x ? 1 : -1;
@@ -272,11 +327,11 @@
         this.stop = parry ? 14 : Math.min(9, m.stop);
         if (parry) {
           o.meter = Math.min(100, o.meter + 15); this.set(o, 'idle'); o.inv = 8;
-          if (!m.pass) { this.set(f, 'hurt'); f.stun = 30; f.vx = -dir * 7; if (f.y > 0) { f.y = 0; f.vy = 0; } }
+          if (!m.pass && !p) { this.set(f, 'hurt'); f.stun = 30; f.vx = -dir * 7; if (f.y > 0) { f.y = 0; f.vy = 0; } }
           this.emit('parry', { x, y, i: 1 - i }); return;
         }
         o.hp = Math.max(1, o.hp - (m.special ? Math.round(m.dmg * 0.1) : 0));
-        o.guard -= m.gd; o.guardT = 70; o.vx = dir * m.kb * 1.1; this.wall(f, o, dir, m.kb, m);
+        o.guard -= m.gd; o.guardT = 70; o.vx = dir * m.kb * 1.1; if (!p) this.wall(f, o, dir, m.kb, m);
         if (o.guard <= 0) { o.guard = 0; this.set(o, 'dizzy'); this.stop = 18; this.emit('crush', { x, y, i: 1 - i }); return; }
         this.set(o, 'block'); o.stun = m.bs; f.meter = Math.min(100, f.meter + 2);
         this.emit('hit', { x, y, heavy: m.heavy ? 1 : 0, i, id: m.id, blocked: 1 }); return;
@@ -289,11 +344,11 @@
       }
       const counter = !!(om && o.t < om.s + om.a && !o.combo);
       const wasAir = o.y > 0 || o.st === 'air';
-      f.hitClean = true;
-      const dmg = this.damage(f, o, m.dmg, counter);
+      if (!p || f.conn) f.hitClean = true;
+      const dmg = this.damage(f, o, m.dmg, counter, m);
       this.stop = m.stop + (counter ? 4 : 0);
       o.face = dir > 0 ? -1 : 1; o.seqT = 0;
-      this.emit('hit', { x, y, heavy: m.ulti ? 2 : m.heavy ? 1 : 0, i, id: m.id, blocked: 0, dmg, counter });
+      this.emit('hit', { x, y, heavy: p && p.rain && !p.big ? 0 : m.ulti ? 2 : m.heavy ? 1 : 0, i, id: m.id, blocked: 0, dmg, counter });
       if (m.seq) { f.seqT = 1; this.set(o, 'hurt'); o.stun = 40; o.vx = 0; o.vy = 0; return; }
       if (m.launch || wasAir) {
         if (wasAir) o.juggle++;
@@ -304,7 +359,7 @@
         this.set(o, 'hurt'); o.stun = Math.max(10, m.hs - Math.max(0, o.combo - 4)) + (counter ? 6 : 0); o.vx = dir * m.kb;
         o.big = m.dmg > 60;
       }
-      this.wall(f, o, dir, m.kb, m);
+      if (!p) this.wall(f, o, dir, m.kb, m);
     }
     wall(f, o, dir, kb, m) { if ((o.x <= WALL + 4 && dir < 0) || (o.x >= W - WALL - 4 && dir > 0)) if (!m.special && !m.air) f.vx = -dir * kb * 0.8; }
   }
@@ -315,6 +370,7 @@
     bear: { far: { walk: 6, dash: 1.5, jump: 0.8, wait: 1.5, back: 0.3 }, near: { L: 4, H: 3.4, back: 0.8, block: 1.4, jump: 0.3 } },
     assassin: { far: { walk: 3, dash: 3.4, jump: 2.2, wait: 1.3, back: 1 }, near: { L: 5.5, H: 1.6, back: 2.6, block: 0.8, jump: 0.9 } },
   };
+  STYLE.archer = { far: { walk: 1.1, H: 4.6, dash: 0.3, jump: 1, wait: 1.6, back: 2.2 }, near: { L: 5, H: 0.4, back: 3, block: 1.2, jump: 0.9 } };
   class AI {
     constructor(lv, rnd) { this.p = LV[lv]; this.rnd = rnd || Math.random; this.h = []; this.plan = 'wait'; this.pt = 20; this.judged = -1; this.blockT = 0; this.cs = -1; this.seq = []; }
     pick(o) { let s = 0; for (const k in o) s += o[k]; let r = this.rnd() * s; for (const k in o) { r -= o[k]; if (r <= 0) return k; } }
@@ -336,21 +392,24 @@
         }
         return out;
       }
-      if (f.st === 'jump') { if (dist < 130 && f.vy < 2 && !this.aired) { this.aired = 1; out.l = 1; } return out; } this.aired = 0;
+      if (f.st === 'jump') { if (dist < (f.d.zoner ? 300 : 130) && f.vy < 2 && !this.aired) { this.aired = 1; out.l = 1; } return out; } this.aired = 0;
       if (f.st === 'block') { if (this.blockT > 0) out.x = -f.face; }
       const threat = v.st === 'atk' && v.mv && v.t < v.mv.s + v.mv.a && dist < v.mv.box[1] + 90 + (v.mv.rush || 0) * 12;
       if (threat && this.judged !== v.ser) { this.judged = v.ser; if (R() < p.block) this.blockT = 26; }
+      // Panah datang: block atau lompat (lepas masa "nampak" ikut tahap).
+      const ar = g.pr.find(q => q.i !== i && !q.delay && !q.seen && q.age > p.d * 0.55 && Math.abs(q.x - f.x) < 190);
+      if (ar) { ar.seen = 1; const r = R(); if (r < p.block * 0.6) this.blockT = 16; else if (r < p.block && !ar.rain) { out.up = 1; out.x = face; return out; } }
       if (this.blockT > 0) { this.blockT--; out.x = -f.face; return out; }
       const reach = f.d.reach + 8;
       if (v.st === 'dizzy' || (v.st === 'atk' && v.mv && !v.conn && v.t > v.mv.s + v.mv.a && v.mv.r > 16)) {
-        if (dist > reach) { out.x = face; return out; }
+        if (dist > reach) { if (f.d.zoner && v.st !== 'dizzy') { if (R() < p.combo * 0.2) out.h = 1; } else out.x = face; return out; }
         if (R() < p.combo * 0.4) { if (v.st === 'dizzy' && R() < 0.4) out.h = 1; else out.l = 1; this.pt = 6; return out; }
       }
       if (--this.pt <= 0) {
         const st = STYLE[f.id], can = !['down', 'getup', 'air'].includes(v.st);
         if (f.meter >= 50 && dist < 230 && dist > 60 && can && R() < p.sp * 0.22) { out.s = 1; this.pt = 25; this.plan = 'wait'; return out; }
         if (!can) { this.plan = dist < 160 && R() < 0.6 ? 'back' : 'wait'; this.pt = 10 + R() * 12; }
-        else if (dist > reach) { this.plan = this.pick(st.far); this.pt = { walk: 14, dash: 12, jump: 24, wait: 12 * p.wait, back: 14 }[this.plan] * (0.7 + R() * 0.7); }
+        else if (dist > reach) { this.plan = this.pick(st.far); this.pt = { walk: 14, dash: 12, jump: 24, wait: 12 * p.wait, back: 14, H: 34 }[this.plan] * (0.7 + R() * 0.7); }
         else { this.plan = this.pick(st.near); this.pt = { L: 12, H: 26, back: 16, block: 18, jump: 24 }[this.plan] * (0.7 + R() * 0.6) * Math.max(0.8, p.wait); }
         this.first = 1;
       }
