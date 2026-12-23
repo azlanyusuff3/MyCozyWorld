@@ -33,10 +33,10 @@ h1{font-size:44px;color:#fff8e6;text-shadow:0 4px 0 #14263c}h1 span{font-size:62
 h2{font-size:42px;color:#ffc53d;text-shadow:0 4px 0 #8c3a12}
 .hub{position:absolute;left:calc(14px + env(safe-area-inset-left));top:calc(14px + env(safe-area-inset-top));color:#fff8e6;text-decoration:none;font-size:13px;padding:10px;background:#0b1622a8;border-radius:10px}
 .who{width:100%;max-width:440px;display:flex;flex-direction:column;gap:10px}
-.pick{display:flex;gap:8px}
+.pick{display:flex;gap:7px}
 .pick button{flex:1;min-width:0;display:flex;flex-direction:column;align-items:center;background:#17304a;border:3px solid #2b4c6c;border-radius:18px;padding:4px 4px 10px;overflow:hidden}
 .pick img{width:165%;max-width:190px;margin:-20px 0 -32px;opacity:.6;pointer-events:none}
-.pick b{font:400 21px "Lilita One",sans-serif;position:relative}
+.pick b{font:400 18px "Lilita One",sans-serif;position:relative}
 .pick .on{border-color:#ffc53d;background:#234a5c}.pick .on img{opacity:1}
 #desc{margin:0;text-align:center;font-size:13px;line-height:1.4;min-height:2.8em;color:#dbe5ee}
 .foe{display:flex;align-items:center;justify-content:space-between;gap:10px;font-size:14px}.foe b{color:#ffc53d}
