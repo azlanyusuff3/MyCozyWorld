@@ -109,3 +109,11 @@ h1{line-height:0}h1 img{width:196px;filter:drop-shadow(0 6px 6px #0008)}
 @media(max-width:350px){#heroes button{width:50px;height:50px}}
 #heroes{gap:7px;max-width:none}#heroes button{width:51px;height:51px;border-radius:15px}#heroes img{border-radius:11px}#ladder{gap:9px}#ladder li{width:46px;height:46px}@media(min-width:700px){#heroes button{width:56px;height:56px}}
 #heroes{gap:6px}#heroes button{width:45px;height:45px;border-radius:14px;padding:3px}@media(min-width:700px){#heroes button{width:50px;height:50px}}#ladder{gap:8px}#ladder li{width:42px;height:42px;padding:3px}
+/* 8 hero */
+#heroes{display:grid;grid-template-columns:repeat(4,52px);gap:8px 12px}#heroes button{width:52px;height:52px}
+#ladder{gap:6px}#ladder li{width:38px;height:38px;border-radius:12px}#ladder img{border-radius:9px}
+@media(orientation:portrait){#stage{height:192px}#big{width:252px;height:252px;margin-left:-126px;bottom:-24px}#desc{margin-bottom:5px;min-height:0}#menu{gap:6px}h1 img{width:172px}}
+@media(orientation:portrait) and (max-height:805px){#heroes{grid-template-columns:repeat(8,1fr);gap:4px;width:100%}#heroes button{width:100%;height:auto;aspect-ratio:1;border-radius:12px}h1 img{width:118px}#stage{height:150px}#big{width:190px;height:190px;margin-left:-95px;bottom:-20px}}
+@media(orientation:landscape){#heroes{grid-template-columns:repeat(8,46px);gap:8px}#heroes button{width:46px;height:46px}}
+@media(orientation:landscape) and (max-width:800px){#heroes{grid-template-columns:repeat(8,40px);gap:6px}#heroes button{width:40px;height:40px}#foes button{width:58px;height:58px}#foes{gap:8px}}
+@media(orientation:landscape) and (max-height:385px){.versus{margin-top:0}.versus figure>img{width:66px;height:66px}.versus figcaption{margin-top:5px}#vs{gap:4px}#vs h2{font-size:28px}#vs .big,#vs .alt{border-width:12px}}

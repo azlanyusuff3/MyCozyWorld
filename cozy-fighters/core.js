@@ -72,6 +72,20 @@
       U: { s: 40, a: 6, r: 32, dmg: 315, hs: 40, bs: 26, kb: 11, stop: 22, gd: 60, box: [-20, 345, -10, 250], step: 0, launch: 15, heavy: 1, special: 1, ulti: 1, light: 1 },
     },
   };
+  // Willow: curi nyawa. heal = bahagian damage yang jadi nyawa, vine = akar dari bawah kaki, flower = bunga perawat (boleh dimusnahkan).
+  HEROES.healer = {
+    name: 'Willow', hp: 970, walk: 3.5, back: 3.2, jump: 14.6, jx: 4.7, dash: 11.5, w: 42, h: 148, reach: 134, zoner: 1,
+    moves: {
+      L1: { s: 5, a: 3, r: 9, dmg: 35, hs: 17, bs: 11, kb: 4, stop: 5, gd: 7, box: [8, 126, 40, 130], step: 2, heal: 0.26 },
+      L2: { s: 6, a: 3, r: 10, dmg: 39, hs: 19, bs: 12, kb: 4, stop: 5, gd: 7, box: [8, 130, 40, 130], step: 3, heal: 0.26 },
+      L3: { s: 8, a: 4, r: 17, dmg: 53, hs: 27, bs: 14, kb: 6, stop: 7, gd: 11, box: [8, 152, 35, 135], step: 4, heal: 0.26 },
+      H: { s: 13, a: 3, r: 24, dmg: 96, hs: 30, bs: 17, kb: 5, stop: 10, gd: 22, box: [0, 280, 0, 60], step: 0, proj: 1, launch: 11, heal: 0.26 },
+      A: { s: 5, a: 14, r: 6, dmg: 63, hs: 20, bs: 13, kb: 4, stop: 7, gd: 11, box: [-10, 108, -20, 90], air: 1, heal: 0.26 },
+      S: { s: 16, a: 3, r: 16, dmg: 0, hs: 0, bs: 0, kb: 0, stop: 0, gd: 0, box: [0, 40, 0, 60], step: 0, proj: 1, special: 1 },
+      R: { s: 9, a: 5, r: 24, dmg: 125, hs: 32, bs: 18, kb: 7, stop: 14, gd: 30, box: [0, 205, 10, 160], step: 2, launch: 10.5, heavy: 1, special: 1, heal: 0.6 },
+      U: { s: 30, a: 6, r: 24, dmg: 270, hs: 40, bs: 25, kb: 8, stop: 20, gd: 50, box: [0, 300, 0, 200], step: 0, proj: 1, special: 1, ulti: 1, heavy: 1, launch: 14, heal: 0.6 },
+    },
+  };
   // Ember: penyerbu. burn = tambah bara (maks 5) yang makan nyawa, blast = letupkan semua bara, trail = tinggal api atas lantai.
   HEROES.pyro = {
     name: 'Ember', hp: 880, walk: 3.9, back: 3.1, jump: 14.8, jx: 5.4, dash: 13, w: 42, h: 148, reach: 126,
@@ -193,6 +207,13 @@
     }
     shootMove(f, o) {
       const m = f.mv, k = f.t - m.s;
+      if (f.id === 'healer') {
+        if (k !== 0) return; const me = this.f.indexOf(f), rng = (o.x - f.x) * f.face, tx = f.x + f.face * Math.max(60, Math.min(330, rng));
+        if (f.mvId === 'H') this.fire(f, m, { x: tx, y: 40, vx: 0, zap: 1, vine: 1, rain: 1, warn: o.combo ? 1 : 15 });
+        if (f.mvId === 'S') { this.pr = this.pr.filter(p => !(p.flower && p.i === me)); this.fire(f, m, { x: Math.max(80, Math.min(W - 80, f.x - f.face * 48)), y: 0, vx: 0, flower: 1 }); }
+        if (f.mvId === 'U') this.fire(f, m, { x: o.x, y: 60, vx: 0, delay: 1, zap: 1, vine: 1, rain: 1, big: 1, warn: 30 });
+        return;
+      }
       if (f.id === 'gunner') {
         if (k !== 0) return; const me = this.f.indexOf(f), mine = this.pr.filter(p => p.mine && p.i === me);
         if (f.mvId === 'H') { if (mine.length > 1) { this.pr = this.pr.filter(p => p !== mine[0]); this.emit('fizz', { x: mine[0].x, y: 12 }); } this.fire(f, m, { x: Math.max(70, Math.min(W - 70, o.combo ? o.x - f.face * 20 : f.x + f.face * Math.max(100, Math.min(290, Math.abs(o.x - f.x))))), y: 10, vx: 0, mine: 1, sx: f.x + f.face * 75, fly: o.combo ? 1 : 18, arm: o.combo ? 1 : 32 }); }
@@ -231,15 +252,16 @@
         const ghost = o.inv > 0 || o.st === 'down' || o.st === 'getup' || this.f.some(q => q.seqT > 0);
         if (p.zap) { // bulatan amaran dulu, lepas tu kilat jatuh tepat kat situ
           p.age++; if (--p.warn > 0) { keep.push(p); continue; }
-          this.emit('zap', { x: p.x, big: p.big, lava: p.lava });
-          if (live && !ghost && !(o.st === 'air' && o.juggle >= 9) && Math.abs(p.x - o.x) < o.d.w + (p.big ? 42 : 22)) { p.y = o.y + 80; this.apply(f, o, p.i, m, p); }
+          this.emit('zap', { x: p.x, big: p.big, lava: p.lava, vine: p.vine });
+          if (live && !ghost && !(o.st === 'air' && o.juggle >= 9) && Math.abs(p.x - o.x) < o.d.w + (p.vine && p.big ? 62 : p.big ? 42 : 22) && !(p.vine && !p.big && o.y > 110)) { p.y = o.y + 80; this.apply(f, o, p.i, m, p); }
           continue;
         }
-        if (p.mine || p.turret) { // atas lantai: boleh dimusnahkan dengan pukulan
+        if (p.mine || p.turret || p.flower) { // atas lantai: boleh dimusnahkan dengan pukulan
           p.age++; const am = o.st === 'atk' && !o.mv.proj && o.mv, hitIt = am && !o.seqT && o.y < 70 && o.t >= am.s && o.t < am.s + am.a && (p.x - o.x) * o.face > am.box[0] - 25 && (p.x - o.x) * o.face < am.box[1] + 15;
-          if (p.turret) { const sh = this.pr.find(q => q.i !== p.i && !q.delay && !q.rain && !q.zap && !q.wave && !q.trail && !q.mine && !q.turret && !q.rocket && !q.gone && Math.abs(q.x - p.x) < 28 && q.y < 100); if (sh) { sh.gone = 1; this.emit('deflect', { x: sh.x, y: sh.y, i: p.i }); p.hp = (p.hp || 3) - (sh.m.heavy || sh.home || sh.rock ? 3 : 1); if (p.hp <= 0) { this.emit('smash', { x: p.x, y: 20 }); continue; } } }
-          if (hitIt || p.age > (p.mine ? 780 : 430)) { this.emit(hitIt ? 'smash' : 'fizz', { x: p.x, y: 20 }); continue; }
-          if (p.turret) {
+          if (p.turret) { const sh = this.pr.find(q => q.i !== p.i && !q.delay && !q.rain && !q.zap && !q.wave && !q.trail && !q.mine && !q.turret && !q.flower && !q.rocket && !q.gone && Math.abs(q.x - p.x) < 28 && q.y < 100); if (sh) { sh.gone = 1; this.emit('deflect', { x: sh.x, y: sh.y, i: p.i }); p.hp = (p.hp || 3) - (sh.m.heavy || sh.home || sh.rock ? 3 : 1); if (p.hp <= 0) { this.emit('smash', { x: p.x, y: 20 }); continue; } } }
+          if (hitIt || p.age > (p.mine ? 780 : p.flower ? 330 : 430)) { this.emit(hitIt ? 'smash' : 'fizz', { x: p.x, y: 20 }); continue; }
+          if (p.flower) { if (live && p.age % 12 === 0 && f.hp > 0) { f.hp = Math.min(f.d.hp, f.hp + 5); if (p.age % 48 === 0) this.emit('heal', { i: p.i, n: 20, x: p.x }); } }
+          else if (p.turret) {
             p.dir = o.x >= p.x ? 1 : -1;
             if (live && p.age % 38 === 24 && !['down', 'getup', 'air'].includes(o.st) && Math.abs(o.x - p.x) > 30) { fresh.push({ i: p.i, x: p.x + p.dir * 34, y: 64, vx: p.dir * 11, vy: 0, g: 0, delay: 0, age: 0, ser: -1, m: BULLET, bullet: 1 }); this.emit('pew', { x: p.x + p.dir * 38, y: 64, i: p.i, d: p.dir }); }
           } else if (live && p.age > p.arm && !ghost && !(o.st === 'air' && (o.juggle >= 3 || o.y > 95)) && Math.abs(p.x - o.x) < o.d.w + 24 && (o.y < 34 || o.combo)) { this.emit('boom', { x: p.x, y: 25 }); p.y = o.y + 45; this.apply(f, o, p.i, m, p); continue; }
@@ -473,6 +495,7 @@
       o.combo++; const scale = Math.max(0.35, 1 - 0.09 * (o.combo - 1));
       const dmg = Math.max(1, Math.round(base * scale * (counter ? 1.25 : 1)));
       o.hp = Math.max(0, o.hp - dmg); o.comboDmg += dmg;
+      if (m && m.heal && f.hp > 0) { const h = Math.round(dmg * m.heal * (o.d.guardK ? 0.25 : 1)); f.hp = Math.min(f.d.hp, f.hp + h); this.emit('heal', { i: this.f.indexOf(f), n: h }); }
       f.meter = Math.min(100, f.meter + ((m || f.mv) && (m || f.mv).special ? 0 : dmg * 0.13)); o.meter = Math.min(100, o.meter + dmg * 0.075);
       return dmg;
     }
@@ -558,6 +581,7 @@
     assassin: { far: { walk: 3, dash: 3.4, jump: 2.2, wait: 1.3, back: 1 }, near: { L: 5.5, H: 1.6, back: 2.6, block: 0.8, jump: 0.9 } },
   };
   STYLE.archer = { far: { walk: 1.1, H: 2.6, L: 2.8, dash: 0.3, jump: 1, wait: 1.6, back: 2.2 }, near: { L: 5, H: 0.4, back: 3, block: 1.2, jump: 0.9 } };
+  STYLE.healer = { far: { walk: 3.4, H: 3.4, dash: 1.6, jump: 0.9, wait: 0.8, back: 0.7 }, near: { L: 5.4, H: 1, back: 1.5, block: 1.4, jump: 0.4 } };
   STYLE.pyro = { far: { walk: 4.6, dash: 4, jump: 1.8, wait: 0.8, back: 0.4 }, near: { L: 6, H: 1.1, back: 0.8, block: 0.7, jump: 0.5 } };
   STYLE.gunner = { far: { walk: 1.5, H: 2.8, L: 0.6, dash: 0.3, jump: 0.8, wait: 1.5, back: 2 }, near: { L: 5, H: 1.6, back: 2.2, block: 1.2, jump: 0.6 } };
   STYLE.knight = { far: { walk: 4.6, dash: 1.6, jump: 0.7, wait: 1.5, back: 0.4 }, near: { L: 4.6, H: 2.4, back: 0.7, block: 2.2, jump: 0.3 } };
@@ -588,7 +612,7 @@
       const threat = v.st === 'atk' && v.mv && v.t < v.mv.s + v.mv.a && dist < v.mv.box[1] + 90 + (v.mv.rush || 0) * 12;
       if (threat && this.judged !== v.ser) { this.judged = v.ser; if (f.id === 'knight' && f.meter >= 50 && f.meter < 100 && ['idle', 'walk'].includes(f.st) && R() < p.sp * 0.4) { out.s = 1; return out; } if (R() < p.block) this.blockT = 26; }
       // Panah datang: block atau lompat (lepas masa "nampak" ikut tahap).
-      const ar = g.pr.find(q => q.i !== i && !q.delay && !q.seen && !q.turret && !q.trail && q.age > p.d * 0.55 && Math.abs(q.x - f.x) < 190);
+      const ar = g.pr.find(q => q.i !== i && !q.delay && !q.seen && !q.turret && !q.flower && !q.trail && q.age > p.d * 0.55 && Math.abs(q.x - f.x) < 190);
       if (ar) { ar.seen = 1; const r = R(); if (f.id === 'knight' && !ar.rain && !ar.wave && r < p.block * 0.55) { out.h = 1; return out; } if (r < p.block * 0.6) this.blockT = 16; else if (r < p.block && !ar.rain) { out.up = 1; out.x = face; return out; } }
       if (this.blockT > 0) { this.blockT--; out.x = -f.face; return out; }
       const reach = f.d.reach + 8;
@@ -596,6 +620,7 @@
         if (dist > reach) { if (f.d.zoner && v.st !== 'dizzy') { if (R() < p.combo * 0.2 && !g.pr.some(q => q.home && q.i === i)) out.h = 1; } else out.x = face; return out; }
         if (R() < p.combo * 0.4) { if (v.st === 'dizzy' && R() < 0.4) out.h = 1; else out.l = 1; this.pt = 6; return out; }
       }
+      if (f.id === 'healer' && f.meter >= 50 && f.meter < 100 && dist > 200 && f.hp < f.d.hp * 0.8 && R() < p.sp * 0.05 && !g.pr.some(q => q.flower && q.i === i)) { out.s = 1; this.pt = 20; return out; }
       if (--this.pt <= 0) {
         const st = f.d.thick && o.id === 'archer' ? { far: { walk: 2, dash: 6, jump: 1.4, wait: 0.6, back: 0.1 }, near: STYLE.bear.near } : STYLE[f.id], can = !['down', 'getup', 'air'].includes(v.st);
         if (f.meter >= 50 && dist < 230 && dist > 60 && can && R() < p.sp * 0.22) { out.s = 1; this.pt = 25; this.plan = 'wait'; return out; }
