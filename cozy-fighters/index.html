@@ -10,19 +10,22 @@
 <link rel="icon" href="../assets/icons/icon-192.png">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Lilita+One&family=Nunito:wght@800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="style.css?v=10">
+<link rel="stylesheet" href="style.css?v=11">
 </head>
 <body>
 <canvas id="cv"></canvas>
 <div id="safe"></div>
 
-<div id="pad" class="play hidden" aria-label="Gerak"><i class="ar l">◀</i><i class="ar u">▲</i><i class="ar r">▶</i><b id="nub"></b></div>
-<div id="btns" class="play hidden">
-  <button id="bU" type="button"><img src="ui/i_boot.webp" alt=""><span>Lompat</span></button>
-  <button id="bS" type="button"><img id="sp" alt=""><span>Special</span></button>
-  <button id="bH" type="button">HENTAM</button>
-  <button id="bL" type="button">PUKUL</button>
+<div id="ctl1" class="ctl play hidden">
+  <div class="pad" aria-label="Gerak"><i class="ar l">◀</i><i class="ar u">▲</i><i class="ar r">▶</i><b class="nub"></b></div>
+  <div class="btns">
+    <button class="bU" type="button"><img src="ui/i_boot.webp" alt=""><span>Lompat</span></button>
+    <button class="bS" type="button"><img class="sp" alt=""><span>Special</span></button>
+    <button class="bH" type="button"></button>
+    <button class="bL" type="button"></button>
+  </div>
 </div>
+<div id="rot"><p>Pusingkan phone ke sisi untuk main berdua</p><button class="alt menuBtn" type="button">Keluar ke menu</button></div>
 <button id="bPause" class="play hidden" type="button" aria-label="Pause">II</button>
 <div id="train" class="hidden">
   <button id="tMode" type="button">Lawan: Diam</button>
@@ -46,14 +49,15 @@
   <h2>Pilih lawan</h2>
   <div id="foes" role="group" aria-label="Pilih lawan"></div>
   <p id="foeN"></p>
-  <button id="go" class="big" type="button">Lawan!</button>
+  <button id="go" class="big" type="button">Lawan komputer</button>
+  <button id="go2" class="big gold" type="button">2 pemain, satu skrin</button>
   <button class="alt menuBtn" type="button">Kembali</button>
 </section>
 
 <section id="how" class="sheet hidden">
   <h2>Cara main</h2>
   <dl>
-    <dt>Arcade</dt><dd>Lawan semua hero satu demi satu, makin lama makin susah. Kalah pun boleh cuba lagi, tapi masa terus dikira.</dd>
+    <dt>Arcade</dt><dd>Empat lawan rawak, makin lama makin susah, lepas tu boss Obsidor. Kalah pun boleh cuba lagi, tapi masa terus dikira.</dd>
     <dt>Gerak</dt><dd>Tekan ◀ ▶. Tekan dua kali laju untuk pecut.</dd>
     <dt>Block</dt><dd>Tahan arah menjauhi lawan. Jangan block lama sangat, guard boleh pecah.</dd>
     <dt>Block tepat</dt><dd>Tekan arah block betul-betul sebelum kena. Lawan terpinga, kau balas.</dd>
@@ -72,6 +76,7 @@
     <dt>Lawan Willow</dt><dd>Block, sebab pukulan yang kena block tak pulangkan nyawa. Bila bunga keluar, musnahkan cepat.</dd>
     <dt>Boss Obsidor</dt><dd>Bar jingga ialah perisai batu dia. Pecahkan dulu, baru combo masuk. ULTI terus pecahkan. Lompat gelombang api, dan pukul balik batu yang dia lontar.</dd>
     <dt>Special</dt><dd>Guna separuh bar. Kalau bar penuh, keluar ULTI.</dd>
+    <dt>2 pemain</dt><dd>Pilih 1 lawan 1, pilih hero lawan, lepas tu 2 pemain. Pegang phone melintang: pemain 1 di kiri, pemain 2 di kanan. Keyboard: WASD + F G H lawan anak panah + J K L.</dd>
     <dt>Keyboard</dt><dd>Anak panah atau WASD, J pukul, K hentam, L special, Esc pause.</dd>
   </dl>
   <button class="big back" type="button">OK, faham</button>
@@ -97,7 +102,7 @@
   <button id="snd" class="alt" type="button">Bunyi: ON</button>
   <button class="alt menuBtn" type="button">Keluar ke menu</button>
 </section>
-<script src="core.js?v=18"></script>
-<script src="game.js?v=18"></script>
+<script src="core.js?v=19"></script>
+<script src="game.js?v=19"></script>
 </body>
 </html>

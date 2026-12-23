@@ -9,29 +9,29 @@ button:focus-visible,a:focus-visible{outline:3px solid #fff;outline-offset:3px}
 /* Bingkai kayu & plat emas (dikongsi dengan Cozy Arena) */
 :root{--gold:linear-gradient(#ffe48a,#d18a1f 50%,#8a4d0c);--ink:#2a1608;--cream:#fff3d6;--disp:"Lilita One",system-ui,sans-serif}
 
-#pad{position:fixed;left:calc(10px + env(safe-area-inset-left));bottom:calc(16px + env(safe-area-inset-bottom));width:180px;height:154px;border-radius:44px;background:radial-gradient(circle at 50% 62%,#4a2f1ab0,#1d1009a8);box-shadow:inset 0 0 0 3px #d18a1f8c,inset 0 0 0 6px #2a160899,0 5px 0 #0006;touch-action:none}
-#pad .ar{position:absolute;font-style:normal;font-size:28px;line-height:1;color:#ffe0a0;opacity:.8;pointer-events:none;transform:translate(-50%,-50%);text-shadow:0 2px 0 #2a1608}
-#pad .l{left:18%;top:62%}#pad .r{left:82%;top:62%}#pad .u{left:50%;top:19%}
-#pad .on{opacity:1;color:#fff;transform:translate(-50%,-50%) scale(1.25)}
-#nub{position:absolute;left:50%;top:62%;width:54px;height:54px;margin:-27px;border-radius:50%;background:radial-gradient(circle at 38% 28%,#ffe9a8,#d18a1f 55%,#8a4d0c);box-shadow:0 4px 0 #2a1608,0 0 0 2px #2a1608;opacity:.9;pointer-events:none}
+.pad{position:fixed;left:calc(10px + env(safe-area-inset-left));bottom:calc(16px + env(safe-area-inset-bottom));width:180px;height:154px;border-radius:44px;background:radial-gradient(circle at 50% 62%,#4a2f1ab0,#1d1009a8);box-shadow:inset 0 0 0 3px #d18a1f8c,inset 0 0 0 6px #2a160899,0 5px 0 #0006;touch-action:none}
+.pad .ar{position:absolute;font-style:normal;font-size:28px;line-height:1;color:#ffe0a0;opacity:.8;pointer-events:none;transform:translate(-50%,-50%);text-shadow:0 2px 0 #2a1608}
+.pad .l{left:18%;top:62%}.pad .r{left:82%;top:62%}.pad .u{left:50%;top:19%}
+.pad .on{opacity:1;color:#fff;transform:translate(-50%,-50%) scale(1.25)}
+.nub{position:absolute;left:50%;top:62%;width:54px;height:54px;margin:-27px;border-radius:50%;background:radial-gradient(circle at 38% 28%,#ffe9a8,#d18a1f 55%,#8a4d0c);box-shadow:0 4px 0 #2a1608,0 0 0 2px #2a1608;opacity:.9;pointer-events:none}
 
 /* Butang serangan = medal: rim emas, permata berwarna di tengah */
-#btns{position:fixed;right:calc(8px + env(safe-area-inset-right));bottom:calc(14px + env(safe-area-inset-bottom));width:200px;height:190px;pointer-events:none}
-#btns button{--a:#ffcf5c;--b:#b8660b;position:absolute;padding:0;pointer-events:auto;border-radius:50%;background:var(--gold);box-shadow:0 0 0 3px var(--ink),0 7px 0 2px var(--ink);display:grid;place-items:center;font:400 14px/1 var(--disp);color:#fff}
-#btns button::before{content:"";position:absolute;inset:6px;border-radius:50%;background:radial-gradient(circle at 50% 18%,#fff9 0 8%,transparent 42%),radial-gradient(circle at 50% 35%,var(--a),var(--b) 78%);box-shadow:inset 0 0 0 2px #2a1608b0,inset 0 -6px 9px #0004}
-#btns button>*{position:relative}
-#btns span,#bU{text-shadow:0 2px 0 #2a1608,0 0 3px #2a1608,0 0 3px #2a1608}
-#btns button.on{transform:translateY(5px) scale(.96);box-shadow:0 0 0 3px var(--ink),0 2px 0 2px var(--ink);filter:brightness(1.18)}
-#bL{right:84px;bottom:0;width:96px;height:96px;font-size:20px!important}
-#bH{--a:#ff7d5c!important;--b:#9c1f14!important;right:0;bottom:48px;width:86px;height:86px;font-size:16px!important}
-#bS{--m:0%;--a:#8d63d6!important;--b:#2f1a5c!important;right:98px;bottom:105px;width:80px;height:80px;background:conic-gradient(#c9a0ff var(--m),#2a1b45 0)!important}
-#bS::before{inset:8px!important}
-#bS img{position:absolute!important;inset:9px;width:calc(100% - 18px);height:calc(100% - 18px);border-radius:50%;object-fit:cover;opacity:.32;filter:saturate(.3)}
-#bS span{align-self:end;padding-bottom:12px;font-size:14px}
-#bS.rdy img{opacity:.9;filter:none}#bS.max{background:var(--gold)!important;box-shadow:0 0 0 3px var(--ink),0 7px 0 2px var(--ink),0 0 24px 6px #ffc53d!important}
-#bS.max img{opacity:1;filter:none}#bS.max span{font-size:20px;color:#ffe48a}
-#bU{--a:#74bbdf!important;--b:#235a80!important;right:6px;bottom:144px;width:68px;height:42px;border-radius:21px!important;font-size:13px!important;isolation:isolate}
-#bU::before{border-radius:16px!important;inset:4px!important;z-index:-1}
+.btns{position:fixed;right:calc(8px + env(safe-area-inset-right));bottom:calc(14px + env(safe-area-inset-bottom));width:200px;height:190px;pointer-events:none}
+.btns button{--a:#ffcf5c;--b:#b8660b;position:absolute;padding:0;pointer-events:auto;border-radius:50%;background:var(--gold);box-shadow:0 0 0 3px var(--ink),0 7px 0 2px var(--ink);display:grid;place-items:center;font:400 14px/1 var(--disp);color:#fff}
+.btns button::before{content:"";position:absolute;inset:6px;border-radius:50%;background:radial-gradient(circle at 50% 18%,#fff9 0 8%,transparent 42%),radial-gradient(circle at 50% 35%,var(--a),var(--b) 78%);box-shadow:inset 0 0 0 2px #2a1608b0,inset 0 -6px 9px #0004}
+.btns button>*{position:relative}
+.btns span,.bU{text-shadow:0 2px 0 #2a1608,0 0 3px #2a1608,0 0 3px #2a1608}
+.btns button.on{transform:translateY(5px) scale(.96);box-shadow:0 0 0 3px var(--ink),0 2px 0 2px var(--ink);filter:brightness(1.18)}
+.bL{right:84px;bottom:0;width:96px;height:96px;font-size:20px!important}
+.bH{--a:#ff7d5c!important;--b:#9c1f14!important;right:0;bottom:48px;width:86px;height:86px;font-size:16px!important}
+.bS{--m:0%;--a:#8d63d6!important;--b:#2f1a5c!important;right:98px;bottom:105px;width:80px;height:80px;background:conic-gradient(#c9a0ff var(--m),#2a1b45 0)!important}
+.bS::before{inset:8px!important}
+.bS img{position:absolute!important;inset:9px;width:calc(100% - 18px);height:calc(100% - 18px);border-radius:50%;object-fit:cover;opacity:.32;filter:saturate(.3)}
+.bS span{align-self:end;padding-bottom:12px;font-size:14px}
+.bS.rdy img{opacity:.9;filter:none}.bS.max{background:var(--gold)!important;box-shadow:0 0 0 3px var(--ink),0 7px 0 2px var(--ink),0 0 24px 6px #ffc53d!important}
+.bS.max img{opacity:1;filter:none}.bS.max span{font-size:20px;color:#ffe48a}
+.bU{--a:#74bbdf!important;--b:#235a80!important;right:6px;bottom:144px;width:68px;height:42px;border-radius:21px!important;font-size:13px!important;isolation:isolate}
+.bU::before{border-radius:16px!important;inset:4px!important;z-index:-1}
 #bPause{position:fixed;left:50%;transform:translateX(-50%);top:calc(62px + env(safe-area-inset-top));width:44px;height:36px;border-radius:12px;background:#2a1608d0;box-shadow:inset 0 0 0 2px #d18a1f;color:#ffe0a0;font-size:13px}
 #train{position:fixed;left:50%;transform:translateX(-50%);top:calc(142px + env(safe-area-inset-top));text-align:center;white-space:nowrap}
 #train button{background:#2a1608e0;box-shadow:inset 0 0 0 2px #d18a1f;border-radius:12px;padding:12px 16px;font-size:13px}
@@ -84,18 +84,18 @@ h1{font-size:54px}h2{font-size:44px}
  #bPause{top:calc(60px + env(safe-area-inset-top))}#train{left:calc(50% + 100px);top:calc(56px + env(safe-area-inset-top))}#train p{display:none}
  #how dl{max-width:680px;columns:2}#how dt{break-after:avoid}
 }
-@media(prefers-reduced-motion:no-preference){#big.in{animation:drop .28s cubic-bezier(.2,1.5,.4,1)}@keyframes drop{from{transform:translateY(-26px) scale(.94,1.08);opacity:0}}#bS.max{animation:pl .7s ease-in-out infinite alternate}@keyframes pl{to{filter:brightness(1.2)}}}
+@media(prefers-reduced-motion:no-preference){#big.in{animation:drop .28s cubic-bezier(.2,1.5,.4,1)}@keyframes drop{from{transform:translateY(-26px) scale(.94,1.08);opacity:0}}.bS.max{animation:pl .7s ease-in-out infinite alternate}@keyframes pl{to{filter:brightness(1.2)}}}
 
 /* ---- Art ChatGPT: logo, ikon, latar menu ---- */
 h1{line-height:0}h1 img{width:196px;filter:drop-shadow(0 6px 6px #0008)}
 #menu,#foeS,#how{background:linear-gradient(#0000 40%,#060d14b3 72%),url(ui/menu_portrait.webp) 50% 100%/auto 107% #060d14}
 #foeS{background:linear-gradient(#060d1499,#060d1499),url(ui/menu_portrait.webp) 50% 100%/auto 107% #060d14}
 #how{background:linear-gradient(#060d14e0,#060d14e0),url(ui/menu_portrait.webp) 50% 100%/auto 107% #060d14}
-#btns button>img{pointer-events:none}
-#bL{--a:#86d35f!important;--b:#2a6420!important}
-#bL,#bH{align-content:center;gap:1px}#bL img{width:54px;height:54px;margin-top:-4px}#bH img{width:46px;height:46px;margin-top:-4px}
-#bL span{font-size:16px}#bH span{font-size:13px}#bL span,#bH span{margin-top:-7px;white-space:nowrap}
-#bU{width:74px!important;height:46px!important;border-radius:23px!important;grid-auto-flow:column;gap:1px;font-size:12px!important}#bU img{width:25px;height:25px}
+.btns button>img{pointer-events:none}
+.bL{--a:#86d35f!important;--b:#2a6420!important}
+.bL,.bH{align-content:center;gap:1px}.bL img{width:54px;height:54px;margin-top:-4px}.bH img{width:46px;height:46px;margin-top:-4px}
+.bL span{font-size:16px}.bH span{font-size:13px}.bL span,.bH span{margin-top:-7px;white-space:nowrap}
+.bU{width:74px!important;height:46px!important;border-radius:23px!important;grid-auto-flow:column;gap:1px;font-size:12px!important}.bU img{width:25px;height:25px}
 #goArc{grid-template-columns:auto auto;justify-content:center;align-items:center;column-gap:12px}#goArc img{grid-row:1/3;width:58px;height:58px;margin:-6px 0}#goArc span{align-self:end}#rec{align-self:start}
 .two .alt{display:grid;justify-items:center;gap:3px;font-size:15px;padding:0 0 3px}.two .alt img{width:38px;height:38px;margin-top:-5px}
 @media(orientation:portrait) and (max-height:805px){h1 img{width:118px}#menu h1{padding-left:0}#menu,#foeS,#how{background-size:auto 124%}#menu{gap:7px}.two .alt img{width:28px;height:28px}#desc{font-size:13px;margin-bottom:6px}#goArc img{width:46px;height:46px}.acts{gap:7px}}
@@ -117,3 +117,17 @@ h1{line-height:0}h1 img{width:196px;filter:drop-shadow(0 6px 6px #0008)}
 @media(orientation:landscape){#heroes{grid-template-columns:repeat(8,46px);gap:8px}#heroes button{width:46px;height:46px}}
 @media(orientation:landscape) and (max-width:800px){#heroes{grid-template-columns:repeat(8,40px);gap:6px}#heroes button{width:40px;height:40px}#foes button{width:58px;height:58px}#foes{gap:8px}}
 @media(orientation:landscape) and (max-height:385px){.versus{margin-top:0}.versus figure>img{width:66px;height:66px}.versus figcaption{margin-top:5px}#vs{gap:4px}#vs h2{font-size:28px}#vs .big,#vs .alt{border-width:12px}}
+/* 2 pemain: dua set kawalan, setiap satu separuh skrin */
+#ctl2,#rot{display:none}
+body.two #ctl2{display:block}
+body.two .pad{transform:scale(.74);transform-origin:0 100%;bottom:calc(6px + env(safe-area-inset-bottom))}body.two .btns{transform:scale(.74);transform-origin:0 100%;bottom:calc(8px + env(safe-area-inset-bottom));right:auto}
+body.two #ctl1 .btns{left:calc(154px + env(safe-area-inset-left))}
+body.two #ctl2 .btns{transform-origin:100% 100%;right:calc(8px + env(safe-area-inset-right));left:auto}
+body.two #ctl2 .pad{transform-origin:100% 100%;left:auto;right:calc(168px + env(safe-area-inset-right))}
+body.two #ctl2 .nub{filter:hue-rotate(-28deg) saturate(1.5)}
+@media(min-width:1000px) and (min-height:600px){body.two .pad,body.two .btns{transform:none}body.two #ctl1 .btns{left:204px}body.two #ctl2 .pad{right:224px}}
+@media(orientation:portrait){body.two #rot{display:grid;place-items:center;position:fixed;inset:0;z-index:5;background:#120a12f2;padding:30px;text-align:center;font:400 28px/1.25 var(--disp);color:#ffe0a0}body.two .ctl{display:none!important}}
+#foeS{gap:10px}
+@media(orientation:landscape) and (max-height:560px){#foeS .big{font-size:21px;padding:0}#foeS #go,#foeS #go2{max-width:360px}#foeS{gap:7px}}
+@media(orientation:landscape) and (max-height:385px){#foeS h2{font-size:26px}#foeS .big{border-width:12px;font-size:19px}}
+body.two #rot{align-content:center;gap:22px}#rot p{margin:0}#rot .alt{max-width:280px}
