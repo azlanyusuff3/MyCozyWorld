@@ -11,7 +11,8 @@ NAMES = ['air', 'hop', 'guard', 'fly', 'down', 'getup']
 # scale = saiz webp hero / saiz sheet; anchor = (x tengah badan, y tapak) dalam sel 512
 CFG = {'archer': (0.872, [(245, 427), (248, 428), (240, 461), (230, 396), (232, 462), (240, 461)]),
        'bear': (0.823, [(250, 444), (255, 401), (250, 461), (240, 382), (240, 461), (255, 461)]),
-       'assassin': (0.892, [(250, 462), (270, 414), (288, 461), (250, 400), (265, 461), (275, 461)])}
+       'assassin': (0.892, [(250, 462), (270, 414), (288, 461), (250, 400), (265, 461), (275, 461)]),
+       'mage': (0.869, [(215, 446), (230, 424), (215, 461), (250, 406), (250, 462), (230, 461)])}
 hero = sys.argv[1]; sc, anc = CFG[hero]
 sheet = Image.open(os.path.join(H, 'sheets', hero + '_fight_sheet.png'))
 for i, n in enumerate(NAMES):

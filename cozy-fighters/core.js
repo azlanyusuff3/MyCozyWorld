@@ -139,7 +139,7 @@
       const m = f.mv, k = f.t - m.s;
       if (f.id === 'mage') {
         if (f.mvId === 'H' && k === 0) { this.pr = this.pr.filter(p => !(p.home && p.i === this.f.indexOf(f))); this.fire(f, m, { x: f.x + f.face * 72, vx: f.face * 12, home: 1, mg: 1, hp: 1 }); }
-        if (f.mvId === 'A' && k === 0) this.fire(f, m, { vx: f.face * 7.5, vy: -9, y: f.y + 45, mg: 1 });
+        if (f.mvId === 'A' && k === 0) this.fire(f, m, { vx: f.face * 7.5, vy: -9, x: f.x + f.face * 88, y: f.y + 28, mg: 1 });
         if (f.mvId === 'U' && k === 0) for (let n = 0; n < 7; n++) this.fire(f, m, { x: o.x, y: 80, vx: 0, delay: 1 + n * 14, zap: 1, mg: 1, rain: 1, warn: 20, big: n === 6 ? 1 : 0, over: n === 6 ? { launch: 14, kb: 9, dmg: 135, stop: 20, heavy: 1, gd: 25 } : null });
         return;
       }
