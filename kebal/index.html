@@ -16,20 +16,17 @@
 <div id="app">
 <canvas id="cv"></canvas>
 <div id="hud" class="hidden">
-  <div id="topbar">
-    <div class="side s0"><b id="n0"></b><div class="bar"><i id="h0"></i></div><span id="w0">0</span></div>
-    <div id="clock"></div>
-    <div class="side s1"><span id="w1">0</span><div class="bar"><i id="h1"></i></div><b id="n1"></b></div>
-  </div>
+  <div id="topbar"></div>
   <div id="wind"></div>
   <button id="bPause" type="button" aria-label="Pause">II</button>
   <div id="move">
     <div class="fuel"><i id="fuel"></i></div>
     <button id="bL" type="button" aria-label="Gerak kiri">◀</button><button id="bR" type="button" aria-label="Gerak kanan">▶</button><button id="bJ" type="button">Lompat</button>
   </div>
-  <div id="weps" role="group" aria-label="Senjata"></div>
+  <button id="bWep" type="button" aria-label="Tukar senjata"></button>
   <button id="bPlant" class="hidden" type="button">Tanam</button>
   <div id="hint"></div>
+  <div id="arsenal" class="hidden"><div id="grid" role="group" aria-label="Senjata"></div></div>
 </div>
 <div id="banner"></div>
 
@@ -38,18 +35,31 @@
   <button class="mute" type="button" aria-label="Bunyi"></button>
   <h1>Kebal!</h1>
   <p class="tag">Tarik, lepas, letupkan.</p>
-  <div class="seg" id="lv" role="group" aria-label="Tahap AI"><button data-v="0" type="button">Mudah</button><button data-v="1" type="button">Sedang</button><button data-v="2" type="button">Susah</button></div>
-  <div class="acts"><button id="goAI" class="big" type="button">Lawan AI</button><button id="go2P" class="big blue" type="button">2 Pemain</button></div>
+  <div class="acts"><button id="goAI" class="big" type="button">Lawan AI</button><button id="go2P" class="big blue" type="button">Main ramai</button></div>
   <button id="goHow" class="link" type="button">Cara main</button>
 </main>
+<section id="setup" class="sheet hidden">
+  <header><button id="sBack" type="button">‹ Balik</button><h2>Pilih pasukan</h2><button id="sGo" class="big" type="button">Mula</button></header>
+  <div class="cols">
+    <div class="left">
+      <div class="row"><span>Pasukan</span><div class="seg" id="sN" role="group" aria-label="Bilangan pasukan"><button data-v="2" type="button">2</button><button data-v="3" type="button">3</button><button data-v="4" type="button">4</button></div></div>
+      <div id="sWho" role="group" aria-label="Orang atau AI"></div>
+      <div class="row"><span>Unit sepasukan</span><div class="step"><button data-d="-1" type="button" aria-label="Kurang">−</button><b id="sSize"></b><button data-d="1" type="button" aria-label="Tambah">+</button></div></div>
+      <div class="seg" id="lv" role="group" aria-label="Tahap AI"><button data-v="0" type="button">Mudah</button><button data-v="1" type="button">Sedang</button><button data-v="2" type="button">Susah</button></div>
+    </div>
+    <div class="right"><div id="sTabs"></div><div id="sSlots"></div><div id="sPal"></div><p id="sInfo"></p></div>
+  </div>
+</section>
 <section id="how" class="sheet hidden">
   <h2>Cara main</h2>
   <ul>
     <li><b>Tembak:</b> tarik jari ke belakang macam lastik, lepas untuk tembak. Lagi jauh tarik, lagi kuat. Tarik balik ke titik mula untuk batal.</li>
     <li><b>Gerak:</b> guna anak panah selagi ada minyak. Askar boleh lompat.</li>
     <li><b>Tukar unit:</b> tap tank atau askar kau sebelum bergerak.</li>
+    <li><b>Senjata:</b> tekan butang senjata kat kanan bawah. Nombor +2 maksudnya terbuka lagi 2 pusingan.</li>
+    <li><b>Dinamit dan periuk api:</b> letak, lepas tu ada 3 saat lebih untuk lari.</li>
     <li><b>Tanah boleh hancur:</b> korek bawah lawan sampai dia jatuh ke air.</li>
-    <li><b>Menang:</b> habiskan 1 tank dan 2 askar lawan. Kalau game lama sangat, air naik.</li>
+    <li><b>Menang:</b> jadi pasukan terakhir yang masih hidup. Kalau game lama sangat, air naik.</li>
   </ul>
   <button id="howX" class="big" type="button">Faham</button>
 </section>
