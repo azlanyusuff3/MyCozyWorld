@@ -86,7 +86,7 @@ function create(opt) {
   const S = {
     teams: NT, swing: 0, reel: 0, hooks: 0, grudge: [], persona: squads.map(() => PERSONA[Math.floor(rnd() * 4)]), fires: [], crates: [], cars: [],
     W, H, rnd, units: [], proj: [], mines: [], events: [], ammo: squads.map(() => ({})), turn: 0, team: opt.first || 0, phase: 'aim', t: 0,
-    timer: TURN_TIME, wind: 0, water: H - 20, winner: null, jet: null, weapon: 'shell', idx: squads.map(() => -1), cur: null, wait: 0,
+    timer: TURN_TIME, wind: 0, water: H - 38, winner: null, jet: null, weapon: 'shell', idx: squads.map(() => -1), cur: null, wait: 0,
   };
   const ev = (type, o) => S.events.push(Object.assign({ type }, o));
 
