@@ -66,3 +66,7 @@ h1{font-size:0;-webkit-text-stroke:0}h1 img{width:min(48vw,390px);max-height:52v
 #grid{background:#2a3850;border:4px solid var(--ink);box-shadow:inset 0 3px 0 #ffffff26}
 #setup,#how{background:linear-gradient(#2c3f5c,#1b2738)}#sSlots button,#sPal button{background:linear-gradient(#bfe6ef,#8cc6d8);box-shadow:inset 0 2px 0 #ffffff90}
 .bar{box-shadow:inset 0 3px 0 #0003}.bar i{box-shadow:inset 0 3px 0 #ffffff55}
+#bRide{grid-area:2/4;background:var(--yel)!important;font-size:14px!important}
+#sPal button{padding:6px 4px;min-height:112px;display:flex;flex-direction:column;align-items:center;justify-content:center}#setup #sPal img{max-width:72px}#sPal span{font-size:14px;margin-top:3px}#sPal small{color:#2c4a5c;font-size:11px;line-height:1.15;min-height:26px}
+#how ul{max-width:720px;font-size:13px}
+@media (max-width:360px) and (orientation:portrait),(max-height:360px){#sPal button{min-height:92px}#setup #sPal img{max-width:56px}#sPal small{font-size:10.5px}#how ul{font-size:12px}#how h2{font-size:22px}}
