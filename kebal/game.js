@@ -79,6 +79,8 @@ function handle(e) {
   else if (e.type === 'flood') banner('Air makin naik!');
   else if (e.type === 'turn') { drag = null; strikeX = null; lastTick = 0; if (!quiet) { banner('Giliran ' + nameOf(S.team).replace('Kau', 'kau')); hud(); } }
   else if (e.type === 'over') { overT = 1.3; if (e.winner >= 0) wins[e.winner]++; first++; }
+  else if (e.type === 'crate') { if (!quiet) { tone(660, 880, 0.12, 'triangle', 0.2); tone(880, 1100, 0.14, 'triangle', 0.2, 0.12); } }
+  else if (e.type === 'loot') { const t = e.heal ? '+' + e.heal + ' darah' : '+' + e.n + ' ' + K.WEAPONS[e.wep].name; nums.push({ x: e.x, y: e.y - 26, t: -0.8, s: t, c: e.heal ? '#7dff9a' : '#ffc531' }); puff(e.x, e.y + 14, 14, 130, ['#ffc531', '#fff'], 5, 100, 0.7); wepKey = ''; if (!quiet) [660, 880, 1175].forEach((f, i) => tone(f, f, 0.12, 'triangle', 0.22, i * 0.08)); }
   else if (e.type === 'retreat') { if (!quiet && !isAI(S.team)) banner('Lari!'); }
   else if (e.type === 'heal') { nums.push({ x: e.x, y: e.y - 14, t: 0, s: '+' + e.d, c: '#7dff9a' }); puff(e.x, e.y + 14, 12, 90, ['#7dff9a', '#fff'], 5, -120, 0.8); if (!quiet) { tone(520, 780, 0.15, 'triangle', 0.25); tone(780, 1040, 0.2, 'triangle', 0.25, 0.13); } }
   else if (e.type === 'tele') { puff(e.x, e.y, 16, 150, ['#8ff0ff', '#fff'], 6, 0, 0.5); puff(e.x2, e.y2, 16, 150, ['#8ff0ff', '#fff'], 6, 0, 0.5); if (!quiet) tone(300, 1500, 0.3, 'sine', 0.25); }
@@ -186,8 +188,8 @@ function setupUI() {
   $('#sSize').textContent = save.size; $('#lv').classList.toggle('off', humans() === save.n); lvUI();
   $('#sTabs').innerHTML = none ? '<span>Semua AI: duduk tengok je</span>' : Array.from({ length: save.n }, (_, t) => save.ai[t] ? '' : `<button type="button" data-t="${t}" class="${t === tab ? 'on' : ''}" style="--c:${TC[t]}">${TN[t]}</button>`).join('') + '<button type="button" data-r="1">Rawak</button>';
   $('#sSlots').innerHTML = none ? '' : save.squads[tab].slice(0, save.size).map((k, i) => `<button type="button" data-i="${i}" class="${i === slot ? 'on' : ''}" aria-label="Tempat ${i + 1}: ${K.UNITS[k].name}"><img src="${icon(k, tab)}" alt=""></button>`).join('');
-  const cur = save.squads[tab][slot]; $('#sPal').innerHTML = none ? '' : K.TYPES.map(k => `<button type="button" data-k="${k}" class="${k === cur ? 'on' : ''}"><img src="${icon(k, tab)}" alt=""><span>${K.UNITS[k].name}</span></button>`).join('');
-  $('#sInfo').textContent = none ? '' : `${K.UNITS[cur].name}: ${K.UNITS[cur].info}. Darah ${K.UNITS[cur].hp}.`;
+  const cur = save.squads[tab][slot]; $('#sPal').innerHTML = none ? '' : K.TYPES.map(k => `<button type="button" data-k="${k}" class="${k === cur ? 'on' : ''}"><img src="${icon(k, tab)}" alt=""><span>${K.UNITS[k].name}</span><small>♥ ${K.UNITS[k].hp}</small></button>`).join('');
+  $('#sInfo').textContent = none ? '' : `${K.UNITS[cur].name}: ${K.UNITS[cur].info}.`;
 }
 $('#setup').addEventListener('click', e => {
   const b = e.target.closest('button'); if (!b) return; const d = b.dataset, box = b.parentElement.id;
@@ -245,9 +247,18 @@ function drawBody(u, on) {
 }
 function drawUnit(u) {
   const col = TC[u.team], tank = u.def.cls === 'tank', on = u === S.cur && (S.phase === 'aim' || S.phase === 'retreat'); drawBody(u, on);
-  const w = tank ? 50 : 32, y = u.y - u.def.h - (tank ? u.type === 'berat' ? 31 : 27 : 17); u.shown = u.shown == null ? u.hp : u.shown + (u.hp - u.shown) * 0.08;
-  rr(u.x - w / 2, y, w, 6, 3, '#0007', 4); if (u.shown > 0.5) { c.fillStyle = '#fff'; c.fillRect(u.x - w / 2, y, w * u.shown / u.max, 6); c.fillStyle = col; c.fillRect(u.x - w / 2, y, w * u.hp / u.max, 6); }
-  if (on) { const b = Math.sin(clock * 6) * 4; poly([[u.x - 9, y - 24 + b], [u.x + 9, y - 24 + b], [u.x, y - 11 + b]], '#ffc531', 4); }
+  // panjang bar ikut darah penuh, jadi tank memang nampak lagi tebal daripada askar
+  const w = 14 + u.max * 0.33, y = u.y - u.def.h - (tank ? u.type === 'berat' ? 31 : 27 : 17); u.shown = u.shown == null ? u.hp : u.shown + (u.hp - u.shown) * 0.08;
+  rr(u.x - w / 2, y, w, 7, 3, '#0007', 4); if (u.shown > 0.5) { c.fillStyle = '#fff'; c.fillRect(u.x - w / 2, y, w * Math.min(1, u.shown / u.max), 7); c.fillStyle = col; c.fillRect(u.x - w / 2, y, w * u.hp / u.max, 7); }
+  c.textAlign = 'center'; c.font = '17px "Lilita One",sans-serif'; c.lineWidth = 4.5; c.strokeStyle = INK; c.strokeText(u.hp, u.x, y - 5); c.fillStyle = '#fff'; c.fillText(u.hp, u.x, y - 5);
+  if (on) { const b = Math.sin(clock * 6) * 4 - 17; poly([[u.x - 9, y - 24 + b], [u.x + 9, y - 24 + b], [u.x, y - 11 + b]], '#ffc531', 4); }
+}
+function drawCrate(k) {
+  c.save(); c.translate(k.x, k.y + 1);
+  if (!k.land) { c.rotate(Math.sin(clock * 2.5 + k.x) * 0.08); c.strokeStyle = INK; c.lineWidth = 2; c.beginPath(); for (const x of [-22, 0, 22]) { c.moveTo(x, -52); c.lineTo(x * 0.4, -24); } c.stroke(); c.beginPath(); c.arc(0, -52, 25, Math.PI, 0); c.quadraticCurveTo(12, -58, 0, -52); c.quadraticCurveTo(-12, -58, -25, -52); ink(k.kind === 'darah' ? '#ff8f8f' : '#ffc531', 4); }
+  if (k.kind === 'darah') { rr(-13, -24, 26, 24, 5, '#fff', 4.5); c.fillStyle = '#ff3b30'; c.fillRect(-2.5, -20, 5, 16); c.fillRect(-8, -14.5, 16, 5); }
+  else { rr(-13, -24, 26, 24, 4, '#d9a066', 4.5); c.fillStyle = '#a86f3c'; c.fillRect(-13, -20, 26, 3); c.fillRect(-13, -7, 26, 3); c.textAlign = 'center'; c.font = '15px "Lilita One",sans-serif'; c.fillStyle = INK; c.fillText('?', 0, -7); }
+  c.restore();
 }
 function drawProj(p) {
   if (p.y < -oy / sc + 10) { const y = -oy / sc + 16; poly([[p.x, y], [p.x - 9, y + 14], [p.x + 9, y + 14]], '#ffc531', 4); return; }
@@ -268,6 +279,7 @@ function draw(dt) {
   for (const [col, b, a, f, k] of [[th.far, 330, 50, 150, 0], [th.near, 400, 36, 95, 2]]) { c.fillStyle = col; c.beginPath(); c.moveTo(L, H + 30); for (let x = L; x <= R + 20; x += 20) c.lineTo(x, b + a * Math.sin(x / f + k) + a * 0.4 * Math.sin(x / f * 2.3)); c.lineTo(R, H + 30); c.fill(); }
   c.drawImage(land, 0, 0, W, H);
   for (const m of S.mines) { const l = m.fuse ? clock * 20 % 2 < 1 : clock * 1.5 % 2 < 0.3; c.beginPath(); c.arc(m.x, m.y + 1, 8, Math.PI, 0); c.closePath(); ink('#8c97a8', 4); circ(m.x, m.y - 6, 2.6, l ? '#ff5a4f' : TC[m.team], 0); }
+  for (const k of S.crates) drawCrate(k);
   for (const u of S.units) if (!u.dead) drawUnit(u);
   for (const f of S.fires) { const k = Math.min(1, Math.max(0, 1.8 - f.t) * 3), h = (17 + Math.sin(clock * 17 + f.x) * 5) * k; c.fillStyle = '#ff7a3d'; c.beginPath(); c.moveTo(f.x - 9, f.y + 3); c.quadraticCurveTo(f.x - 8, f.y - h * 0.6, f.x, f.y - h); c.quadraticCurveTo(f.x + 8, f.y - h * 0.6, f.x + 9, f.y + 3); c.fill(); c.fillStyle = '#ffc531'; c.beginPath(); c.arc(f.x, f.y - 2, 4.5 * k, 0, 7); c.fill(); }
   if (S.jet) { c.save(); c.translate(S.jet.x, S.jet.y); c.scale(S.jet.d, 1); poly([[-46, -16], [-34, -16], [-24, -4], [30, -5], [50, 2], [28, 9], [-40, 8]], '#dfe5ee'); poly([[-14, 2], [10, 2], [-18, 18], [-28, 18]], '#aab4c4', 4); c.restore(); }
@@ -275,7 +287,7 @@ function draw(dt) {
   const w = S.water; c.fillStyle = th.water; c.beginPath(); c.moveTo(L, H + 40); for (let x = L; x <= R + 16; x += 16) c.lineTo(x, w + Math.sin(x / 34 + clock * 2) * 3); c.lineTo(R, H + 40); c.fill();
   for (const r of rings) { r.t += dt; const k = r.t / 0.28; if (k < 1) { circ(r.x, r.y, r.r * (0.5 + 0.6 * k), k < 0.35 ? '#fff' : '#ffc531', 0); circ(r.x, r.y, r.r * 0.75 * (1 - k), '#ff7a3d', 0); } } rings = rings.filter(r => r.t < 0.28);
   for (const p of parts) { p.t += dt; p.vy += p.g * dt; p.x += p.vx * dt; p.y += p.vy * dt; const k = 1 - p.t / p.l; if (k <= 0) continue; if (p.helm) { c.save(); c.translate(p.x, p.y); c.rotate(p.t * 9); c.beginPath(); c.arc(0, 4, p.r, Math.PI, 0); c.closePath(); ink(TD[p.team], 4); c.restore(); } else circ(p.x, p.y, p.r * k, p.c, 0); } parts = parts.filter(p => p.t < p.l);
-  c.textAlign = 'center'; c.font = '24px "Lilita One",sans-serif'; for (const n of nums) { n.t += dt; const y = n.y - 34 * Math.min(1, n.t * 2.5); c.globalAlpha = Math.min(1, (1.3 - n.t) * 3); c.lineWidth = 6; c.strokeStyle = INK; c.strokeText(n.s, n.x, y); c.fillStyle = n.c || '#fff'; c.fillText(n.s, n.x, y); } c.globalAlpha = 1; nums = nums.filter(n => n.t < 1.25);
+  c.textAlign = 'center'; c.font = '24px "Lilita One",sans-serif'; for (const n of nums) { n.t += dt; const y = n.y - 34 * Math.min(1, Math.max(0, n.t) * 2.5); c.globalAlpha = Math.min(1, (1.3 - n.t) * 3); c.lineWidth = 6; c.strokeStyle = INK; c.strokeText(n.s, n.x, y); c.fillStyle = n.c || '#fff'; c.fillText(n.s, n.x, y); } c.globalAlpha = 1; nums = nums.filter(n => n.t < 1.25);
   if (S.phase === 'aim' && mode !== 'demo') {
     const u = S.cur, pow = drag ? drag.pow : isAI(S.team) ? u.power : 0;
     if (drag && pow >= 0.1) S.preview(u, S.weapon, drag.ang, pow, humans() < S.teams ? [0.95, 0.6, 0.38][save.lv] : 0.6).forEach(([x, y], i, a) => circ(x, y, 4.5 - 2.5 * i / a.length, '#fff', 3));

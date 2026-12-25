@@ -5,10 +5,10 @@ const W = 1280, H = 600, G = 520, DT = 1 / 60;
 // cls = kelas (tank/askar), main = senjata mula, sr/sd = jejari & damage tembakan utama
 const T = { cls: 'tank', climb: 2, h: 32, rad: 20, main: 'shell' }, A = { cls: 'askar', climb: 3, hw: 9, h: 32, rad: 13, barrel: 22, main: 'shell' };
 const UNITS = {
-  tank:     { ...T, name: 'Tank', info: 'Seimbang serba serbi', hp: 100, hw: 27, speed: 60, fuel: 120, vmax: 900, barrel: 34, sr: 48, sd: 48 },
-  berat:    { ...T, name: 'Tank Berat', info: 'Darah paling tebal, tapi lembab', hp: 115, hw: 31, h: 36, rad: 21, speed: 38, fuel: 75, vmax: 800, barrel: 36, sr: 46, sd: 44 },
-  laju:     { ...T, name: 'Tank Laju', info: 'Gerak jauh, darah nipis', hp: 90, hw: 23, h: 27, rad: 17, speed: 115, fuel: 270, climb: 3, vmax: 900, barrel: 30, sr: 44, sd: 46 },
-  artileri: { ...T, name: 'Artileri', info: 'Tembakan paling jauh dan kuat, jalan lembab', hp: 90, hw: 26, speed: 42, fuel: 65, vmax: 1080, barrel: 46, sr: 58, sd: 56 },
+  tank:     { ...T, name: 'Tank', info: 'Seimbang serba serbi', hp: 150, hw: 27, speed: 60, fuel: 120, vmax: 900, barrel: 34, sr: 48, sd: 48 },
+  berat:    { ...T, name: 'Tank Berat', info: 'Darah paling tebal, tapi lembab', hp: 190, hw: 31, h: 36, rad: 21, speed: 38, fuel: 75, vmax: 800, barrel: 36, sr: 46, sd: 44 },
+  laju:     { ...T, name: 'Tank Laju', info: 'Gerak jauh, darah nipis', hp: 135, hw: 23, h: 27, rad: 17, speed: 115, fuel: 270, climb: 3, vmax: 900, barrel: 30, sr: 44, sd: 46 },
+  artileri: { ...T, name: 'Artileri', info: 'Tembakan paling jauh dan kuat, jalan lembab', hp: 130, hw: 26, speed: 42, fuel: 65, vmax: 1080, barrel: 46, sr: 58, sd: 56 },
   askar:    { ...A, name: 'Askar', info: 'Bazuka dan bom tangan', hp: 50, speed: 95, fuel: 190, vmax: 720, sr: 36, sd: 34 },
   sniper:   { ...A, name: 'Sniper', info: 'Tembak lurus, angin tak kacau', hp: 45, speed: 90, fuel: 170, vmax: 720, barrel: 28, main: 'snipe', sr: 36, sd: 34 },
   jurubom:  { ...A, name: 'Jurubom', info: 'Dinamit tak habis, bom tangan lagi kuat', hp: 52, speed: 85, fuel: 210, vmax: 720, main: 'grenade', sr: 36, sd: 34 },
@@ -48,7 +48,7 @@ function create(opt) {
   const rnd = rngOf(opt.seed == null ? Math.random() * 2 ** 32 : opt.seed);
   const squads = opt.squads || [['askar', 'tank', 'askar'], ['askar', 'tank', 'askar']], NT = squads.length, FLOOD_TURN = Math.max(20, 4 * squads.flat().length);
   const S = {
-    teams: NT, fires: [],
+    teams: NT, fires: [], crates: [],
     W, H, rnd, units: [], proj: [], mines: [], events: [], ammo: squads.map(() => ({})), turn: 0, team: opt.first || 0, phase: 'aim', t: 0,
     timer: TURN_TIME, wind: 0, water: H - 20, winner: null, jet: null, weapon: 'shell', idx: squads.map(() => -1), cur: null, wait: 0,
   };
@@ -115,6 +115,7 @@ function create(opt) {
       const m = mid(u), dx = m.x - x, dy = m.y - y - 8, l = Math.hypot(dx, dy) || 1, k = (u.def.cls === 'tank' ? 3.2 : 6.5) * Math.min(d, 60);
       u.vx += dx / l * k; u.vy += Math.min(dy / l * k, 0) - k * 0.45; u.air = true; hurt(u, d);
     }
+    for (const k of S.crates) if (!k.fuse && Math.hypot(k.x - x, k.y - 12 - y) < r * 1.1 + 8) k.fuse = 0.18;
     for (const m of S.mines) if (!m.fuse && Math.hypot(m.x - x, m.y - y) < r * 1.2) m.fuse = 0.15;
   }
   function land(u) {
@@ -181,6 +182,17 @@ function create(opt) {
   S.has = (u, k) => { const w = WEAPONS[k].who; return typeof w === 'function' ? w(u.type) : w === 'both' || w === u.def.cls; };
   S.count = (u, k) => WEAPONS[k].free === u.type ? Infinity : S.ammo[u.team][k];
   S.lock = k => Math.max(0, (WEAPONS[k].delay || 0) - Math.floor((S.turn - 1) / NT));   // senjata besar kunci dulu beberapa pusingan
+  // peti: jatuh guna payung terjun, siapa sentuh dia dapat, kena bom dia meletup
+  function dropCrate() {
+    if (S.turn <= NT || S.crates.length >= 3 || rnd() > 0.5) return;
+    for (let i = 0; i < 20; i++) { const x = Math.round(80 + rnd() * (W - 160)); if (top(x, 0) > S.water - 20 || S.units.some(u => !u.dead && Math.abs(u.x - x) < 45)) continue; S.crates.push({ x, y: -20, kind: rnd() < 0.4 ? 'darah' : 'senjata', fuse: 0, land: false }); ev('crate', {}); return; }
+  }
+  const LOOT = ORDER.filter(k => WEAPONS[k].ammo !== Infinity);
+  function open(k, u) {
+    k.gone = true;
+    if (k.kind === 'darah') { const h = Math.round(u.def.cls === 'tank' ? 60 : 35); u.hp += h; u.max = Math.max(u.max, u.hp); u.dying = null; return ev('loot', { u, x: u.x, y: u.y - u.def.h, heal: h }); }
+    const q = LOOT.filter(w => S.has(u, w) && WEAPONS[w].free !== u.type), w = q[Math.floor(rnd() * q.length)], n = WEAPONS[w].ammo > 1 ? 2 : 1; S.ammo[u.team][w] += n; ev('loot', { u, x: u.x, y: u.y - u.def.h, wep: w, n });
+  }
   S.canUse = (u, k) => S.has(u, k) && S.count(u, k) > 0 && !S.lock(k);
   S.setWeapon = k => { if (S.phase === 'aim' && S.canUse(S.cur, k)) { S.weapon = k; S.cur.wep = k; return true; } return false; };
   function focus(u) { S.cur = u; u.fuel = u.def.fuel; S.weapon = S.canUse(u, u.wep) ? u.wep : u.def.main; }
@@ -191,7 +203,7 @@ function create(opt) {
     const q = S.units.filter(u => u.team === S.team); for (let i = 0; i < q.length; i++) { S.idx[S.team] = (S.idx[S.team] + 1) % q.length; const u = q[S.idx[S.team]]; if (!u.dead) { focus(u); break; } }
     ev('turn', { team: S.team });
   }
-  function nextTeam() { do S.team = (S.team + 1) % NT; while (!alive(S.team).length); startTurn(); }
+  function nextTeam() { do S.team = (S.team + 1) % NT; while (!alive(S.team).length); startTurn(); dropCrate(); }
   function retreat() { S.phase = 'retreat'; S.timer = RETREAT; S.cur.fuel = Math.max(S.cur.fuel, 160); ev('retreat', {}); }
   function endAct() { if (live()) { S.phase = 'act'; S.wait = 0; } }
   const spend = k => { if (WEAPONS[k].free !== S.cur.type) S.ammo[S.team][k]--; };
@@ -244,6 +256,13 @@ function create(opt) {
       if (m.y > S.water) m.gone = true;
     }
     S.mines = S.mines.filter(m => !m.gone);
+    for (const k of S.crates) {
+      if (k.fuse && (k.fuse -= DT) <= 0) { k.gone = true; blast(k.x, k.y - 10, 40, 26); continue; }
+      if (!solid(k.x, k.y + 1)) { let n = k.land ? 4 : 2; while (n-- > 0 && !solid(k.x, k.y + 1)) k.y++; } else k.land = true;
+      if (k.y > S.water + 6) { k.gone = true; ev('splash', { x: k.x, y: S.water }); continue; }
+      if (!k.fuse) for (const u of S.units) if (!u.dead && Math.abs(u.x - k.x) < u.def.hw + 12 && k.y > u.y - u.def.h - 4 && k.y - 24 < u.y) { open(k, u); break; }
+    }
+    S.crates = S.crates.filter(k => !k.gone);
     for (const f of S.fires) {
       f.t += DT; if (!solid(f.x, f.y + 1)) f.y += 3; f.tick -= DT;
       if (f.y > S.water) f.t = 9;
@@ -272,7 +291,7 @@ function create(opt) {
     }
     if (live()) { S.timer -= DT; if (S.timer <= 0) { if (S.phase === 'aim') ev('timeout', {}); endAct(); } }
     else if (S.phase === 'act') {
-      const busy = S.proj.length || S.jet || S.fires.length || S.mines.some(m => m.fuse) || S.units.some(u => !u.dead && (u.air || u.dying != null));
+      const busy = S.proj.length || S.jet || S.fires.length || S.mines.some(m => m.fuse) || S.crates.some(k => k.fuse) || S.units.some(u => !u.dead && (u.air || u.dying != null));
       S.busy = (S.busy || 0) + DT; if (S.busy > 20) { S.proj = []; S.jet = null; S.fires = []; }   // pengaman: giliran mesti habis
       S.wait = busy ? 0 : S.wait + DT;
       if (S.wait > 0.9) {
@@ -318,9 +337,18 @@ function create(opt) {
   const gauss = () => (rnd() + rnd() + rnd() - 1.5) * 1.4;
   S.aiStep = lv => {
     if (S.phase === 'retreat') { const m = S.proj[0] || S.mines[S.mines.length - 1]; if (m && !S.cur.air) { ai.run = ai.run || (S.cur.x > W - 200 ? -1 : S.cur.x < 200 ? 1 : foes(S.team).some(e => Math.abs(e.x - S.cur.x - 60) < 70) ? -1 : 1); const ahead = top(S.cur.x + ai.run * 22, S.cur.y - 40); if (Math.abs(S.cur.x - m.x) < 170 && ahead < S.water - 10) { const x = S.cur.x; S.walk(ai.run); if (S.cur.x === x) S.jump(); } } return; }
-    if (S.phase !== 'aim') { ai.st = 'think'; ai.t = 0; ai.gen = null; ai.run = 0; return; }
+    if (S.phase !== 'aim') { ai.st = 'think'; ai.t = 0; ai.gen = ai.done = null; ai.run = 0; ai.sought = false; return; }
     const L = AI_LV[lv], u = S.cur; ai.t += DT;
     if (u.air) return;
+    if (ai.st === 'think' && !ai.sought && ai.t > 0.4) {   // kejar peti yang sempat dicapai
+      ai.sought = true; const g = S.crates.filter(k => Math.abs(k.x - u.x) < Math.min(u.fuel - 15, 190) && Math.abs((k.land ? k.y : top(k.x, 0)) - u.y) < 90).sort((a, b) => Math.abs(a.x - u.x) - Math.abs(b.x - u.x))[0];
+      if (g) { ai.st = 'peti'; ai.goal = g; ai.t = 0; ai.gen = ai.done = null; }
+    }
+    if (ai.st === 'peti') {
+      const g = ai.goal, d = Math.sign(g.x - u.x) || 1, ahead = top(u.x + d * 22, u.y - 40), near = Math.abs(g.x - u.x) < 4;
+      if (g.gone || ai.t > 5 || u.fuel <= 0 || !near && ahead > Math.min(u.y + 75, S.water - 10) || S.mines.some(m => m.team !== u.team && Math.abs(m.x - (u.x + d * 25)) < 35)) { ai.st = 'think'; ai.t = 0; return; }
+      if (!near) { const x = u.x; S.walk(d); if (u.x === x && !S.jump()) ai.t = 9; } return;
+    }
     if (ai.st === 'think') {
       ai.gen = ai.gen || plan(u); if (!ai.done) { const r = ai.gen.next(); if (r.done) ai.done = r.value; return; }
       if (ai.t < L.think) return;

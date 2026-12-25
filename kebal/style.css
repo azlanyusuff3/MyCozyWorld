@@ -56,3 +56,4 @@ h1,h2{margin:0;font-family:"Lilita One",sans-serif;font-weight:400;line-height:1
 #sSlots{display:flex;gap:6px}#sSlots button{flex:0 1 74px;min-width:0;padding:2px;border-radius:14px;background:#8fc7da;border:3px solid transparent}#sSlots .on{border-color:var(--yel)}#setup img{width:100%;max-width:64px;height:auto;display:block;margin:0 auto}
 #sPal{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}#sPal button{border-radius:13px;background:#8fc7da;color:var(--ink);padding:2px 2px 4px;font-size:12px;border:3px solid transparent;line-height:1}#sPal .on{border-color:var(--yel)}#sPal img{max-width:52px}#setup p{font-size:13px;text-align:left}
 @media (max-width:360px) and (orientation:portrait),(max-height:360px){#sPal img{max-width:40px}#setup{gap:2px}.left,.right{gap:6px}#sSlots img{max-width:48px}#how li{margin:1px 0}#how ul{font-size:13px}#how{gap:4px}}
+#sPal small{font-size:11px;color:#8a2430;display:block;margin-top:2px}#how{gap:6px}#how li{margin:2px 0}
