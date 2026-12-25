@@ -123,7 +123,7 @@ function snd(type) {
     const t = AC.currentTime, o = AC.createOscillator(), g = AC.createGain();
     const S = { hit: [180, 60, 'square', 0.05, 0.06], shoot: [900, 300, 'triangle', 0.04, 0.08], die: [300, 50, 'sawtooth', 0.06, 0.22],
       spawn: [440, 660, 'sine', 0.06, 0.1], ult: [120, 900, 'sawtooth', 0.12, 0.6], up: [520, 1040, 'triangle', 0.08, 0.18],
-      boom: [90, 30, 'square', 0.14, 0.4], pick: [700, 1400, 'sine', 0.07, 0.12] }[type];
+      boom: [90, 30, 'square', 0.14, 0.4], swing: [420, 160, 'triangle', 0.03, 0.09], clash: [1900, 700, 'square', 0.05, 0.12], splash: [500, 70, 'sine', 0.13, 0.45], pick: [700, 1400, 'sine', 0.07, 0.12] }[type];
     if (!S) return;
     o.type = S[2]; o.frequency.setValueAtTime(S[0], t); o.frequency.exponentialRampToValueAtTime(S[1], t + S[4]);
     g.gain.setValueAtTime(S[3], t); g.gain.exponentialRampToValueAtTime(0.0001, t + S[4]);
@@ -169,7 +169,7 @@ function applyArt() {
   if (img('logo')) document.querySelector('#menu .logo').innerHTML = `<img src="${IMG.logo.src}" alt="Perang Lidi">`;
   if (img('bg_menu')) ['menu', 'bracket'].forEach(id => { $(id).style.background = `linear-gradient(#07060f99,#07060fcc 60%,#07060f), url(${IMG.bg_menu.src}) center top/cover no-repeat, #07060f`; });
   if (img('frame_modal')) document.querySelector('.modal .box').style.background = `url(${IMG.frame_modal.src}) center/100% 100% no-repeat, #100d20`;
-  buildTribeGrid();
+  buildTribeGrid(); if (window.PL.arena) window.PL.arena.refresh();
   if (G) buildPanel();
   if (tour && !$('bracket').classList.contains('hidden')) renderBracket();
 }
@@ -183,9 +183,10 @@ function segInit(id, val, cb) {
   set(val);
   el.onclick = e => { const b = e.target.closest('button'); if (!b) return; set(b.dataset.v); cb(b.dataset.v); };
 }
-segInit('modeSeg', mode, v => { mode = v; store.mode = v; save(); $('diffBox').classList.toggle('hidden', v === 'tour'); });
+segInit('modeSeg', mode, v => { mode = v; store.mode = v; save(); modeUI(); });
 segInit('diffSeg', diff, v => { diff = +v; store.diff = diff; save(); });
-$('diffBox').classList.toggle('hidden', mode === 'tour');
+function modeUI() { $('diffBox').classList.toggle('hidden', mode === 'tour'); $('arenaBox').classList.toggle('hidden', mode !== 'arena'); $('startBtn').textContent = mode === 'arena' ? 'MASUK GELANGGANG ▶' : 'MULA PERANG ▶'; }
+modeUI();
 
 function miniStick(tribe, type, w = 44, h = 50, opt) {
   const c = document.createElement('canvas'), dpr = Math.min(2, devicePixelRatio || 1);
@@ -206,11 +207,12 @@ function buildTribeGrid() {
     b.onclick = () => { myTribe = t.id; store.tribe = t.id; save(); [...g.children].forEach(x => x.classList.remove('on')); b.classList.add('on'); };
     g.appendChild(b);
   });
-  $('trophies').textContent = `🏆 Juara kejohanan: ${store.cups || 0} kali · Menang: ${store.wins || 0}`;
+  $('trophies').textContent = `🏆 Juara kejohanan: ${store.cups || 0} kali · Menang: ${store.wins || 0} · Gelanggang: ${store.arenaWins || 0}`;
 }
 $('startBtn').onclick = () => {
   snd('spawn');
   if (mode === 'tour') { startTour(); return; }
+  if (mode === 'arena') { window.PL.arena.start(myTribe, diff); return; }
   const foe = pick(TRIBES.filter(t => t.id !== myTribe)).id;
   startBattle(myTribe, foe, diff);
 };
@@ -1658,6 +1660,8 @@ function loop(now) {
   requestAnimationFrame(loop);
 }
 buildTribeGrid();
+// dikongsi dengan mod Gelanggang (arena.js)
+window.PL = { TRIBES, THEME, SHAPE_LEN, store, save, snd, img, modal, chiefImg, drawWeapon, blob, buildTribeGrid, muted: () => muted, toggleMute: () => { muted = !muted; } };
 window.__pl = () => G; window.__mini = miniStick;
 requestAnimationFrame(loop);
 })();

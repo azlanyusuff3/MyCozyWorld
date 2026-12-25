@@ -10,7 +10,7 @@
 <link rel="icon" href="../assets/icons/icon-192.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Teko:wght@500;700&family=Nunito:wght@700;800;900&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="style.css?v=4">
+<link rel="stylesheet" href="style.css?v=5">
 </head>
 <body>
 
@@ -25,6 +25,17 @@
     <div class="seg" id="modeSeg">
       <button data-v="quick" type="button">⚔️ Lawan Cepat</button>
       <button data-v="tour" type="button">🏆 Kejohanan 8 Puak</button>
+      <button data-v="arena" type="button">🤺 Gelanggang</button>
+    </div>
+    <div id="arenaBox" class="hidden">
+      <p class="hint">Kawal sendiri seorang petarung! Lompat, hayun, rampas senjata dan tolak lawan jatuh.</p>
+      <h3>Pemain</h3>
+      <div class="seg" id="arHumans"><button data-v="1" type="button">1 Pemain</button><button data-v="2" type="button">2 Pemain (satu skrin)</button></div>
+      <h3>Cara Lawan</h3>
+      <div class="seg" id="arFmt"><button data-v="1v1" type="button">1 lawan 1</button><button data-v="ffa" type="button">4 orang bebas</button><button data-v="2v2" type="button">2 lawan 2</button></div>
+      <h3>Menang Berapa Pusingan</h3>
+      <div class="seg" id="arGoal"><button data-v="2" type="button">2</button><button data-v="3" type="button">3</button><button data-v="5" type="button">5</button></div>
+      <div id="arP2" class="hidden"><h3>Puak Pemain 2</h3><div id="arP2Grid"></div></div>
     </div>
     <div id="diffBox">
       <h3>Kesukaran AI</h3>
@@ -75,6 +86,13 @@
   <div id="toast"></div>
 </div>
 
+<!-- GELANGGANG -->
+<div id="arena" class="hidden">
+  <canvas id="acv"></canvas>
+  <div class="arhud"><button id="arPause" type="button" aria-label="Pause">⏸</button><div id="arScore"></div></div>
+  <div id="arRound"></div>
+</div>
+
 <!-- PAUSE / END -->
 <div id="modal" class="modal hidden">
   <div class="box">
@@ -84,6 +102,7 @@
   </div>
 </div>
 
-<script src="game.js?v=19"></script>
+<script src="game.js?v=20"></script>
+<script src="arena.js?v=1"></script>
 </body>
 </html>
