@@ -18,6 +18,11 @@ def tint(a, t):
     w = np.clip((16 - d) / 4, 0, 1) * np.clip((hsv[..., 1] - 95) / 40, 0, 1); n = hsv.copy(); n[..., 0] = h * 255 / 360; n[..., 1] = np.clip(hsv[..., 1] * s * 1.25, 0, 255); n[..., 2] *= v
     rgb = np.asarray(Image.fromarray(n.astype(np.uint8), 'HSV').convert('RGB')).astype(np.float32); o = a.copy(); o[..., :3] = (a[..., :3] * (1 - w[..., None]) + rgb * w[..., None]).astype(np.uint8); return o
 
+def patch(f, r, c, rgb):   # magenta DALAM objek (topi sihir, permata) bukan latar: tukar jadi warna rgb sebelum potong
+    a = np.asarray(Image.open(S + f).convert('RGB')).astype(np.float32)[r * 512:r * 512 + 512, c * 512:c * 512 + 512]; m = np.clip((np.minimum(a[..., 0], a[..., 2]) - a[..., 1]) / 255, 0, 1)
+    l, _ = ndi.label(m > .5); inside = ndi.binary_fill_holes(l != l[0, 0]); inside = ndi.binary_erosion(inside, iterations=3); k = m[..., None]
+    fix = np.clip(a - k * np.array([255, 0, 255]) + k * np.array(rgb), 0, 255); o = key(Image.fromarray(a.astype(np.uint8))); o[inside, :3] = fix[inside]; o[inside, 3] = 255; return o
+
 def cells(f):
     a = key(Image.open(S + f)); return [a[r * 512:r * 512 + 512, c * 512:c * 512 + 512] for r in range(2) for c in range(3)]
 def biggest(a): l, n = ndi.label(a[..., 3] > 60); k = np.argmax(ndi.sum(np.ones_like(l), l, range(1, n + 1))) + 1; o = a.copy(); o[~ndi.binary_dilation(l == k, iterations=2)] = 0; return o
@@ -41,7 +46,8 @@ add('w_bomblet', biggest(p[1]), .24)
 for i, n in enumerate(['mine', 'medkit', 'teleport', 'air', 'jet']): add('w_' + n, w[i], .3 if n != 'jet' else .45)
 
 if os.path.exists(S + 'hat.png'):   # topi ganjaran + pistol tali
-    for n, e in zip(['h_koboi', 'h_chef', 'h_ayam', 'h_sihir', 'h_mahkota', 'w_tali'], cells('hat.png')): add(n, e, .3)
+    ht = cells('hat.png'); ht[3] = patch('hat.png', 1, 0, (124, 76, 214)); ht[4] = patch('hat.png', 1, 1, (214, 60, 190))
+    for n, e in zip(['h_koboi', 'h_chef', 'h_ayam', 'h_sihir', 'h_mahkota', 'w_tali'], ht): add(n, e, .3)
 
 out.sort(key=lambda o: -o[1].height); W = 1024; x = y = rh = 2; m = {}; pos = []
 rh = 0

@@ -297,7 +297,7 @@ const HOLD = { snipe: [36, 0.36], shotgun: [27, 0.35], bat: [27, 0.1], grenade: 
 // Topi: guna sprite h_<nama> kalau ada dalam atlas, kalau tak lukis sendiri. Titik (0, -27) = garis dahi.
 function drawHat(i) {
   if (!i) return; const n = HATS[i][0]; c.save(); c.translate(0, -27);
-  if (AT['h_' + n]) { spr('h_' + n, n === 'koboi' ? 42 : n === 'mahkota' ? 31 : 35, 0.5, 0.94); c.restore(); return; }
+  if (AT['h_' + n]) { c.translate(-1, -4.5); spr('h_' + n, n === 'koboi' ? 42 : n === 'mahkota' ? 31 : 35, 0.5, 0.94); c.restore(); return; }
   const p = (d, f, lw) => { c.beginPath(); d(); ink(f, lw || 3.5); };
   if (n === 'koboi') { p(() => { c.moveTo(-10, -2); c.bezierCurveTo(-13, -22, -5, -20, 0, -16); c.bezierCurveTo(5, -20, 13, -22, 10, -2); c.closePath(); }, '#b8743a'); p(() => { c.moveTo(-21, -6); c.quadraticCurveTo(0, 8, 21, -6); c.quadraticCurveTo(14, 5, 0, 5); c.quadraticCurveTo(-14, 5, -21, -6); }, '#b8743a'); c.fillStyle = '#5f3a1c'; c.fillRect(-10, -6, 20, 3.5); }
   else if (n === 'chef') { p(() => { c.arc(-8, -16, 8, 0, 7); }, '#fff'); p(() => { c.arc(8, -16, 8, 0, 7); }, '#fff'); p(() => { c.arc(0, -20, 9, 0, 7); }, '#fff'); c.fillStyle = '#fff'; c.fillRect(-9, -18, 18, 9); rr(-13, -10, 26, 12, 3, '#fff', 3.5); }
@@ -339,7 +339,7 @@ function drawTalk(t) {
 }
 function drawUnit(u) {
   const col = TC[u.team], tank = u.def.cls === 'tank', on = u === S.cur && (S.phase === 'aim' || S.phase === 'retreat'); drawBody(u, on);
-  const w = 42, ride = u.armor > 0, y = u.y - u.def.h - (tank ? 30 : 15); u.shown = u.shown == null ? u.hp : u.shown + (u.hp - u.shown) * 0.08;
+  const w = 42, ride = u.armor > 0, y = u.y - u.def.h - (tank ? 30 : 15) - (u.hat ? 9 : 0); u.shown = u.shown == null ? u.hp : u.shown + (u.hp - u.shown) * 0.08;
   rr(u.x - w / 2, y, w, 7, 3, '#0007', 4); if (u.shown > 0.5) { c.fillStyle = '#fff'; c.fillRect(u.x - w / 2, y, w * Math.min(1, u.shown / u.max), 7); c.fillStyle = col; c.fillRect(u.x - w / 2, y, w * u.hp / u.max, 7); }
   if (ride) armorBar(u, y + 10);
   c.textAlign = 'center'; c.font = '17px "Lilita One",sans-serif'; c.lineWidth = 4.5; c.strokeStyle = INK; c.strokeText(u.hp, u.x, y - 5); c.fillStyle = '#fff'; c.fillText(u.hp, u.x, y - 5);
