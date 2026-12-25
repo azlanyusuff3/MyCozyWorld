@@ -57,3 +57,12 @@ h1,h2{margin:0;font-family:"Lilita One",sans-serif;font-weight:400;line-height:1
 #sPal{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}#sPal button{border-radius:13px;background:#8fc7da;color:var(--ink);padding:2px 2px 4px;font-size:12px;border:3px solid transparent;line-height:1}#sPal .on{border-color:var(--yel)}#sPal img{max-width:52px}#setup p{font-size:13px;text-align:left}
 @media (max-width:360px) and (orientation:portrait),(max-height:360px){#sPal img{max-width:40px}#setup{gap:2px}.left,.right{gap:6px}#sSlots img{max-width:48px}#how li{margin:1px 0}#how ul{font-size:13px}#how{gap:4px}}
 #sPal small{font-size:11px;color:#8a2430;display:block;margin-top:2px}#how{gap:6px}#how li{margin:2px 0}
+/* gaya butang: tebal, berkilat, ikut art */
+h1{font-size:0;-webkit-text-stroke:0}h1 img{width:min(48vw,390px);max-height:52vh;object-fit:contain;filter:drop-shadow(0 8px 0 #1d243355)}
+.big,#bWep,#grid button,#move button,#bPause,#bPlant,.hub,.step button,#sWho button,#clock{box-shadow:inset 0 3px 0 #ffffff80,inset 0 -5px 0 #00000026,0 4px 0 #1d2433aa}
+.big:active,#move button:active,#bWep:active,#bPlant:active{box-shadow:inset 0 3px 0 #ffffff80,0 1px 0 #1d2433aa}
+.big{background:#ff6a4d;text-shadow:0 2px 0 #1d243366}.big.blue{background:#2f9bff}.big.grey{background:#6b7688}
+#bWep img{width:52px;height:38px;object-fit:contain}#grid img{width:46px;height:34px;object-fit:contain}#setup #sPal img,#setup #sSlots img{object-fit:contain}
+#grid{background:#2a3850;border:4px solid var(--ink);box-shadow:inset 0 3px 0 #ffffff26}
+#setup,#how{background:linear-gradient(#2c3f5c,#1b2738)}#sSlots button,#sPal button{background:linear-gradient(#bfe6ef,#8cc6d8);box-shadow:inset 0 2px 0 #ffffff90}
+.bar{box-shadow:inset 0 3px 0 #0003}.bar i{box-shadow:inset 0 3px 0 #ffffff55}

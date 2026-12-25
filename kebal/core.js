@@ -3,12 +3,12 @@
 'use strict';
 const W = 1280, H = 600, G = 520, DT = 1 / 60;
 // cls = kelas (tank/askar), main = senjata mula, sr/sd = jejari & damage tembakan utama
-const T = { cls: 'tank', climb: 2, h: 32, rad: 20, main: 'shell' }, A = { cls: 'askar', climb: 3, hw: 9, h: 32, rad: 13, barrel: 22, main: 'shell' };
+const T = { cls: 'tank', climb: 2, h: 36, rad: 20, main: 'shell', pv: 27 }, A = { cls: 'askar', climb: 3, hw: 10, h: 38, pv: 16, rad: 13, barrel: 22, main: 'shell' };
 const UNITS = {
   tank:     { ...T, name: 'Tank', info: 'Seimbang serba serbi', hp: 150, hw: 27, speed: 60, fuel: 120, vmax: 900, barrel: 34, sr: 48, sd: 48 },
-  berat:    { ...T, name: 'Tank Berat', info: 'Darah paling tebal, tapi lembab', hp: 190, hw: 31, h: 36, rad: 21, speed: 38, fuel: 75, vmax: 800, barrel: 36, sr: 46, sd: 44 },
-  laju:     { ...T, name: 'Tank Laju', info: 'Gerak jauh, darah nipis', hp: 135, hw: 23, h: 27, rad: 17, speed: 115, fuel: 270, climb: 3, vmax: 900, barrel: 30, sr: 44, sd: 46 },
-  artileri: { ...T, name: 'Artileri', info: 'Tembakan paling jauh dan kuat, jalan lembab', hp: 130, hw: 26, speed: 42, fuel: 65, vmax: 1080, barrel: 46, sr: 58, sd: 56 },
+  berat:    { ...T, name: 'Tank Berat', info: 'Darah paling tebal, tapi lembab', hp: 190, hw: 31, h: 42, pv: 31, rad: 21, speed: 38, fuel: 75, vmax: 800, barrel: 36, sr: 46, sd: 44 },
+  laju:     { ...T, name: 'Tank Laju', info: 'Gerak jauh, darah nipis', hp: 135, hw: 25, h: 30, pv: 23, rad: 17, speed: 115, fuel: 270, climb: 3, vmax: 900, barrel: 30, sr: 44, sd: 46 },
+  artileri: { ...T, name: 'Artileri', info: 'Tembakan paling jauh dan kuat, jalan lembab', hp: 130, hw: 28, pv: 33, speed: 42, fuel: 65, vmax: 1080, barrel: 46, sr: 58, sd: 56 },
   askar:    { ...A, name: 'Askar', info: 'Bazuka dan bom tangan', hp: 50, speed: 95, fuel: 190, vmax: 720, sr: 36, sd: 34 },
   sniper:   { ...A, name: 'Sniper', info: 'Tembak lurus, angin tak kacau', hp: 45, speed: 90, fuel: 170, vmax: 720, barrel: 28, main: 'snipe', sr: 36, sd: 34 },
   jurubom:  { ...A, name: 'Jurubom', info: 'Dinamit tak habis, bom tangan lagi kuat', hp: 52, speed: 85, fuel: 210, vmax: 720, main: 'grenade', sr: 36, sd: 34 },
@@ -168,13 +168,13 @@ function create(opt) {
     return null;
   }
   function shot(u, wep, ang, pow) {
-    const w = WEAPONS[wep], v = w.flat || Math.min(w.vmax || 1e9, u.def.vmax) * (0.12 + 0.88 * pow), cx = u.x, cy = u.y - u.def.h * 0.68;
+    const w = WEAPONS[wep], v = w.flat || Math.min(w.vmax || 1e9, u.def.vmax) * (0.12 + 0.88 * pow), cx = u.x, cy = u.y - u.def.pv;
     let x = cx + Math.cos(ang) * u.def.barrel, y = cy + Math.sin(ang) * u.def.barrel; if (solid(x, y)) { x = cx; y = cy; }
     const boost = wep === 'grenade' && u.type === 'jurubom' ? 1.2 : 1;
     return { kind: wep, x, y, vx: Math.cos(ang) * v, vy: Math.sin(ang) * v, t: 0, r: wep === 'shell' ? u.def.sr : w.r * boost, dmg: wep === 'shell' ? u.def.sd : w.dmg * boost, fuse: w.fuse, bouncy: w.bouncy, flat: !!w.flat, life: w.life, drill: w.drill, hops: w.hops, wind: S.wind * 14 * (w.wind || 0), owner: u };
   }
   S.preview = (u, wep, ang, pow, secs) => {
-    const w = WEAPONS[wep], out = []; if (w.flat || wep === 'bat') { const m = wep === 'bat' ? 55 : 200; for (let d = u.def.barrel + 8; d < m; d += 17) out.push([u.x + Math.cos(ang) * d, u.y - u.def.h * 0.68 + Math.sin(ang) * d]); return out; }
+    const w = WEAPONS[wep], out = []; if (w.flat || wep === 'bat') { const m = wep === 'bat' ? 55 : 200; for (let d = u.def.barrel + 8; d < m; d += 17) out.push([u.x + Math.cos(ang) * d, u.y - u.def.pv + Math.sin(ang) * d]); return out; }
     const p = shot(u, wep, ang, pow); for (let i = 0; i < secs * 60; i++) { if (stepProj(p, [])) break; if (i % 4 === 3) out.push([p.x, p.y]); } return out;
   };
 
@@ -230,7 +230,7 @@ function create(opt) {
       for (const e of batHits(u, ang)) { e.vx = Math.cos(ang) * (e.def.cls === 'tank' ? 190 : 430); e.vy = Math.min(Math.sin(ang), -0.25) * (e.def.cls === 'tank' ? 190 : 430); e.air = true; hurt(e, w.dmg); }
     } else if (k === 'shotgun') for (let i = -2; i <= 2; i++) S.proj.push(shot(u, k, ang + i * 0.06, 1));
     else { const p = shot(u, k, ang, clamp(pow, 0, 1)); if (p.drill) p.holes = []; S.proj.push(p); }
-    if (k !== 'bat') ev('fire', { x: u.x + Math.cos(ang) * u.def.barrel, y: u.y - u.def.h * 0.68 + Math.sin(ang) * u.def.barrel, ang, kind: k, u });
+    if (k !== 'bat') ev('fire', { x: u.x + Math.cos(ang) * u.def.barrel, y: u.y - u.def.pv + Math.sin(ang) * u.def.barrel, ang, kind: k, u });
     endAct(); return true;
   };
   function batHits(u, ang) { const x = u.x + Math.cos(ang) * 24, y = u.y - 18 + Math.sin(ang) * 24; return S.units.filter(e => !e.dead && e !== u && Math.abs(e.x - x) < e.def.hw + 14 && Math.abs(e.y - 16 - y) < 32); }
@@ -324,7 +324,7 @@ function create(opt) {
     const tryIt = (k, a, p) => { const s = evalShot(u, k, a, p); if (s > best.s) best = { s, k, a, p }; };
     for (const k of ORDER) {
       const w = WEAPONS[k]; if (w.mode !== 'aim' || k === 'bat' || !S.canUse(u, k)) continue;
-      if (w.flat) { for (const e of foes(u.team)) for (const o of [0.3, 0.5, 0.8]) { tryIt(k, Math.atan2(e.y - e.def.h * o - (u.y - u.def.h * 0.68), e.x - u.x), 1); } yield; continue; }
+      if (w.flat) { for (const e of foes(u.team)) for (const o of [0.3, 0.5, 0.8]) { tryIt(k, Math.atan2(e.y - e.def.h * o - (u.y - u.def.pv), e.x - u.x), 1); } yield; continue; }
       for (let i = 0; i <= 28; i++) for (let j = 2; j <= 12; j++) { tryIt(k, -Math.PI + 0.12 + i * (Math.PI - 0.24) / 28, j / 12); if (++n % 45 === 0) yield; }
     }
     if (!WEAPONS[best.k].flat) for (let st = 0.05; st > 0.004; st /= 2) { for (const [da, dp] of [[st, 0], [-st, 0], [0, st], [0, -st]]) tryIt(best.k, best.a + da, clamp(best.p + dp, 0, 1)); yield; }
