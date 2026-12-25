@@ -83,7 +83,7 @@ function puff(x, y, n, sp, cols, sz, g, life) { for (let i = 0; i < n && parts.l
 function handle(e) {
   const quiet = mode === 'demo';
   if (e.type === 'dig') carve(e);
-  else if (e.type === 'boom') { rings.push({ x: e.x, y: e.y, r: e.r, t: 0 }); puff(e.x, e.y, 16, 190, ['#ffc531', '#ff7a3d', '#fff6e3'], 7, 200, 0.6); puff(e.x, e.y, 10, 230, [th.land, th.top, th.dirt], 5, 700, 0.9); shake = Math.min(16, shake + e.r * 0.2); if (!quiet) { noise(1500, 70, 0.55, 0.9); tone(130, 34, 0.4, 'sine', 0.7); if (navigator.vibrate && e.r > 40) try { navigator.vibrate(35); } catch (x) {} } }
+  else if (e.type === 'boom') { rings.push({ x: e.x, y: e.y, r: e.r, t: 0 }); puff(e.x, e.y, 8, 210, ['#ffc531', '#ff7a3d', '#fff6e3'], 7, 200, 0.6); puff(e.x, e.y, 10, 230, [th.land, th.top, th.dirt], 5, 700, 0.9); shake = Math.min(16, shake + e.r * 0.2); if (!quiet) { noise(1500, 70, 0.55, 0.9); tone(130, 34, 0.4, 'sine', 0.7); if (navigator.vibrate && e.r > 40) try { navigator.vibrate(35); } catch (x) {} } }
   else if (e.type === 'hurt') nums.push({ x: e.x, y: e.y - 14, t: 0, s: '-' + e.d });
   else if (e.type === 'die') { if (!quiet) { slow = 0.75; stop = 0.07; } if (e.how === 'water') { puff(e.x, S.water, 18, 170, ['#fff', '#bfe8ff'], 5, 500, 0.8); if (!quiet) noise(900, 300, 0.4, 0.4); } else { puff(e.x, e.y - 14, 18, 260, [TC[e.u.team], TD[e.u.team], INK], 7, 600, 1.1); parts.push({ x: e.x, y: e.y - 26, vx: (Math.random() - 0.5) * 160, vy: -330, r: e.u.def.cls === 'tank' ? 15 : 8, c: TC[e.u.team], t: 0, l: 1.8, g: 520, helm: 1, a: 0, team: e.u.team }); } }
   else if (e.type === 'fire') { puff(e.x, e.y, 7, 90, ['#fff6e3', '#ffc531'], 5, 0, 0.3); if (!quiet) { e.kind === 'grenade' ? tone(300, 700, 0.12, 'triangle', 0.25) : e.kind === 'snipe' || e.kind === 'shotgun' ? (noise(5000, 600, 0.16, 0.7), tone(700, 80, 0.09, 'square', 0.25)) : (noise(2600, 300, 0.18, 0.5), tone(300, 60, 0.18, 'square', 0.25)); } shake += e.kind === 'grenade' ? 0 : 3; }
@@ -217,10 +217,9 @@ function drawBody(u, on) {
     c.save(); c.scale(f, 1); if (on && held) c.translate(0, Math.sin(u.walk * 0.8) * 0.8); spr('b_' + ty + t, A.w, 0.5, 1); c.restore();
     if (ty === 'artileri') gun();
   } else {
-    const moving = on && held && !u.air, W0 = on ? S.weapon : u.def.main, st = Math.sin(u.walk * 0.33); let n = ty;
-    if (ty === 'askar') n = u.air && !u.icon ? 'lompat' : moving && st > 0 ? 'jalan' : 'askar';
-    c.save(); c.scale(f, 1); if (moving) { c.translate(0, -Math.abs(st) * 2.5); if (ty !== 'askar') c.rotate(st * 0.09); } else if (u.air && !u.icon && ty !== 'askar') c.rotate(-0.12);
-    const q = AT['s_' + n + t]; spr('s_' + n + t, 42 * q[2] / q[3], 0.5, 1); c.restore();
+    const moving = on && held && !u.air, W0 = on ? S.weapon : u.def.main, st = Math.sin(u.walk * 0.33);
+    const n = (u.air && !u.icon ? 'a_' : moving && st > 0 ? 'j_' : 's_') + ty + t, q = AT[n];
+    c.save(); c.scale(f, 1); if (moving) c.translate(0, -Math.abs(st) * 2.5); spr(n, 42 * q[2] / q[3], 0.5, 1); c.restore();
     const H0 = HOLD[W0] || [30, 0.42], k = W0 === 'shell' || !HOLD[W0] ? 'bazuka' : W0;
     c.save(); c.translate(2 * f, -u.def.pv + 2); c.rotate(u.aim); if (f < 0) c.scale(1, -1); if (H0[1] <= 0.25 && k !== 'bat') { c.translate(9, 0); c.rotate(f < 0 ? u.aim - Math.PI : -u.aim); } spr('w_' + k, H0[0], H0[1], 0.5); c.restore();
   }
@@ -265,7 +264,7 @@ function draw(dt) {
   if (S.jet) { c.save(); c.translate(S.jet.x, S.jet.y); c.scale(S.jet.d, 1); spr('w_jet', 110, 0.5, 0.5); c.restore(); }
   for (const p of S.proj) { if (dt && !p.bouncy && parts.length < 200) parts.push({ x: p.x, y: p.y, vx: 0, vy: 0, r: 4, c: '#fff6e3', t: 0, l: 0.35, g: 0 }); drawProj(p); }
   const w = S.water; c.fillStyle = th.water; c.beginPath(); c.moveTo(L, H + 40); for (let x = L; x <= R + 16; x += 16) c.lineTo(x, w + Math.sin(x / 34 + clock * 2) * 3); c.lineTo(R, H + 40); c.fill();
-  for (const r of rings) { r.t += dt; const k = r.t / 0.28; if (k < 1) { circ(r.x, r.y, r.r * (0.5 + 0.6 * k), k < 0.35 ? '#fff' : '#ffc531', 0); circ(r.x, r.y, r.r * 0.75 * (1 - k), '#ff7a3d', 0); } } rings = rings.filter(r => r.t < 0.28);
+  for (const r of rings) { r.t += dt; const k = Math.min(5, r.t / 0.5 * 6 | 0); if (r.t < 0.1) { c.globalAlpha = 0.55; circ(r.x, r.y, r.r * 1.15, '#fff', 0); c.globalAlpha = 1; } c.save(); c.translate(r.x, r.y - (k > 3 ? (r.t - 0.33) * 60 : 0)); c.rotate(r.x % 1.2 - 0.6); spr('x_' + k, r.r * 2.7, 0.5, 0.5); c.restore(); } rings = rings.filter(r => r.t < 0.5);
   for (const p of parts) { p.t += dt; p.vy += p.g * dt; p.x += p.vx * dt; p.y += p.vy * dt; const k = 1 - p.t / p.l; if (k <= 0) continue; if (p.helm) { c.save(); c.translate(p.x, p.y); c.rotate(p.t * 9); spr('helmet' + p.team, p.r * 2.4, 0.5, 0.5); c.restore(); } else circ(p.x, p.y, p.r * k, p.c, 0); } parts = parts.filter(p => p.t < p.l);
   c.textAlign = 'center'; c.font = '24px "Lilita One",sans-serif'; for (const n of nums) { n.t += dt; const y = n.y - 34 * Math.min(1, Math.max(0, n.t) * 2.5); c.globalAlpha = Math.min(1, (1.3 - n.t) * 3); c.lineWidth = 6; c.strokeStyle = INK; c.strokeText(n.s, n.x, y); c.fillStyle = n.c || '#fff'; c.fillText(n.s, n.x, y); } c.globalAlpha = 1; nums = nums.filter(n => n.t < 1.25);
   if (S.phase === 'aim' && mode !== 'demo') {

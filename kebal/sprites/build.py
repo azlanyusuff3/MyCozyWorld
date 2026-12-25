@@ -23,13 +23,17 @@ def cells(f):
 def biggest(a): l, n = ndi.label(a[..., 3] > 60); k = np.argmax(ndi.sum(np.ones_like(l), l, range(1, n + 1))) + 1; o = a.copy(); o[~ndi.binary_dilation(l == k, iterations=2)] = 0; return o
 
 out = []
-def add(name, a, scale, teams=False):
-    ys, xs = np.where(a[..., 3] > 20); a = a[ys.min():ys.max() + 1, xs.min():xs.max() + 1]
+def add(name, a, scale, teams=False, box=0):
+    if box: a = a[256 - box:256 + box, 256 - box:256 + box]
+    else: ys, xs = np.where(a[..., 3] > 20); a = a[ys.min():ys.max() + 1, xs.min():xs.max() + 1]
     for t in range(4 if teams else 1):
         p = Image.fromarray(tint(a, t)); im = p.convert('RGBa').resize((round(p.width * scale), round(p.height * scale)), Image.LANCZOS).convert('RGBA'); out.append((name + (str(t) if teams else ''), im))
 b, r, s, h, p, w = map(cells, ['tank_body.png', 'tank_barrel.png', 'soldier.png', 'weapon_hand.png', 'weapon_shell.png', 'weapon_tool.png'])
 for i, n in enumerate(['tank', 'berat', 'laju', 'artileri']): add('b_' + n, b[i], .46, True); add('l_' + n, r[i], .27, True)
-for i, n in enumerate(['askar', 'sniper', 'jurubom', 'medik', 'jalan', 'lompat']): add('s_' + n, s[i], .34, True)
+for i, n in enumerate(['askar', 'sniper', 'jurubom', 'medik']): add('s_' + n, s[i], .34, True)
+q = cells('soldier_pose.png')   # j_ = jalan, a_ = di udara
+for n, j, a in [('askar', s[4], s[5]), ('sniper', q[0], q[3]), ('jurubom', q[1], q[4]), ('medik', q[2], q[5])]: add('j_' + n, j, .34, True); add('a_' + n, a, .34, True)
+for i, e in enumerate(cells('explosion.png')): add('x_' + str(i), e, 1, False, 112)   # kotak tetap supaya pusat tak lari
 add('helmet', r[5], .2, True); add('payung', r[4], .4); add('peti', b[4], .4); add('darah', b[5], .4)
 for i, n in enumerate(['bazuka', 'snipe', 'shotgun', 'bat', 'grenade', 'dinamit']): add('w_' + n, h[i], .3)
 for i, n in enumerate(['shell', 'cluster', 'lantun', 'drill', 'napalm', 'mega']): add('w_' + n, p[i], .3)
