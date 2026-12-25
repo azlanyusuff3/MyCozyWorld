@@ -9,7 +9,7 @@ const HATS = [['tiada', 'Asal'], ['koboi', 'Koboi'], ['chef', 'Chef'], ['ayam', 
 const REWARDS = [[1, 'topi', 1], [3, 'warna', 4], [5, 'topi', 2], [8, 'warna', 5], [11, 'topi', 3], [15, 'warna', 6], [20, 'topi', 4], [26, 'warna', 7], [33, 'topi', 5]];   // [bintang, jenis, nombor]
 let c = main;
 const KEY = 'mycozyworld_kebal_v1';
-let save = { lv: 0, mute: false, shot: false, n: 2, size: 3, ai: [false, true, true, true], map: -1, stars: 0, cam: true, music: true, colors: [0, 1, 2, 3], names: [0, 1, 2, 3].map(() => ['', '', '', '', '', '']), hats: [0, 1, 2, 3].map(() => [0, 0, 0, 0, 0, 0]), squads: [0, 1, 2, 3].map(() => ['askar', 'sniper', 'jurubom', 'medik', 'askar', 'sniper']) }; try { Object.assign(save, JSON.parse(localStorage.getItem(KEY)) || {}); } catch (e) {}
+let save = { lv: 0, mute: false, shot: false, n: 2, size: 3, ai: [false, true, true, true], map: -1, stars: 0, music: true, colors: [0, 1, 2, 3], names: [0, 1, 2, 3].map(() => ['', '', '', '', '', '']), hats: [0, 1, 2, 3].map(() => [0, 0, 0, 0, 0, 0]), squads: [0, 1, 2, 3].map(() => ['askar', 'sniper', 'jurubom', 'medik', 'askar', 'sniper']) }; try { Object.assign(save, JSON.parse(localStorage.getItem(KEY)) || {}); } catch (e) {}
 save.squads = save.squads.map(q => q.map(k => K.TYPES.includes(k) ? k : 'askar'));   // simpanan lama ada tank dalam pasukan
 const need = (kind, i) => { const r = REWARDS.find(r => r[1] === kind && r[2] === i); return r ? r[0] : 0; }, unlocked = (kind, i) => save.stars >= need(kind, i);
 function setColors() { save.colors.forEach((k, t) => { [TN[t], TC[t], TD[t]] = COLORS[k]; }); }
@@ -17,34 +17,13 @@ setColors();
 const store = () => { try { localStorage.setItem(KEY, JSON.stringify(save)); } catch (e) {} };
 
 // ---------- skrin ----------
-let vw = 1, vh = 1, dpr = 1, sc = 1, sc0 = 1, ox = 0, oy = 0, rot = false; const cam = { x: W / 2, y: H / 2, z: 1, hold: 0, hx: 0, hy: 0, intro: 0 };
+let vw = 1, vh = 1, dpr = 1, sc = 1, ox = 0, oy = 0, rot = false;
 function fit() {
   const w = innerWidth, h = innerHeight; rot = h > w; app.classList.toggle('rot', rot);
   vw = rot ? h : w; vh = rot ? w : h;
   app.style.width = vw + 'px'; app.style.height = vh + 'px'; app.style.transform = rot ? `translateX(${w}px) rotate(90deg)` : '';
   dpr = Math.min(devicePixelRatio || 1, 2); cv.width = Math.round(vw * dpr); cv.height = Math.round(vh * dpr);
-  sc0 = Math.min(vw / W, vh / 560); place();
-}
-function place() {   // kira sc/ox/oy dari kamera, tak bagi nampak luar map
-  sc = sc0 * cam.z; const w = W * sc, h = H * sc; ox = w <= vw ? (vw - w) / 2 : Math.min(0, Math.max(vw - w, vw / 2 - cam.x * sc));
-  const lo = vh - h; oy = Math.min(Math.max(lo, 0), Math.max(lo, vh * 0.52 - cam.y * sc));
-}
-function moveCam(dt) {
-  let x = W / 2, y = H, z = 1, sp = 3.4; const u = S.cur, P = S.proj.filter(p => p.kind !== 'api'); cam.intro -= dt; cam.hold -= dt;
-  if (save.cam && mode !== 'demo' && S.phase !== 'over') {
-    const mid = K.WEAPONS[S.weapon].mode === 'point';
-    if (slow > 0) { x = cam.hx; y = cam.hy; z = 1.75; sp = 9; }
-    else if (P.length && S.phase !== 'retreat') { x = P.reduce((a, p) => a + p.x, 0) / P.length; y = P.reduce((a, p) => a + p.y, 0) / P.length; z = P.length > 2 ? 1.2 : 1.4; sp = 5; }
-    else if (S.jet) z = 1;
-    else if (cam.hold > 0) { x = cam.hx; y = cam.hy; z = 1.4; sp = 4; }
-    else if (S.phase === 'aim' || S.phase === 'retreat') {
-      if (u.rope || S.phase === 'retreat' || (held || u.air) && !drag && !mid) { x = u.x; y = u.y - 30; z = u.rope ? 1.3 : 1.5; sp = 5; }
-      else if (cam.intro > 0 && !drag && !mid) { x = u.x; y = u.y - 30; z = 1.65; }
-      else if (isAI(S.team)) { x = u.x; y = u.y - 30; z = 1.3; }
-      else if (drag || mid) sp = 7;
-    }
-  }
-  const k = 1 - Math.exp(-dt * sp); cam.x += (x - cam.x) * k; cam.y += (y - cam.y) * k; cam.z += (z - cam.z) * k; if (Math.abs(cam.z - 1) < 0.002) cam.z = z === 1 ? 1 : cam.z; place();
+  sc = Math.min(vw / W, vh / 560); ox = (vw - W * sc) / 2; oy = vh - H * sc;
 }
 addEventListener('resize', fit); fit(); document.addEventListener('pointerdown', () => audio(), { capture: true, once: true });
 const local = e => rot ? { x: e.clientY, y: innerWidth - e.clientX } : { x: e.clientX, y: e.clientY };
@@ -134,7 +113,7 @@ const nextMap = () => { if (!bag.length) bag = K.MAPS.map((_, i) => i).sort(() =
 function begin(m) {
   mode = m; S = K.create(m === 'demo' ? { map: Math.random() * K.MAPS.length | 0, squads: [0, 1].map(() => [randType(), randType(), randType()]) } : { map: save.map < 0 ? nextMap() : save.map, first: first % save.n, squads: squadsFor() }); th = THEMES[Math.random() * 4 | 0]; paintLand();
   { const q = NAMES.slice(); S.units.forEach(u => { const own = m !== 'demo' && !save.ai[u.team], r = q.splice(Math.random() * q.length | 0, 1)[0]; u.name = own && save.names[u.team][u.slot] || r; u.hat = own ? save.hats[u.team][u.slot] : Math.random() < 0.3 ? 1 + (Math.random() * (HATS.length - 1) | 0) : 0; }); } talks = [];
-  Object.assign(cam, { x: W / 2, y: H / 2, z: 1, hold: 0, intro: 1.5 }); introduced = {}; KebalMusic.set(m === 'demo' ? 'menu' : 'perang'); KebalMusic.tempo(1);
+  introduced = {}; KebalMusic.set(m === 'demo' ? 'menu' : 'perang'); KebalMusic.tempo(1);
   stars = Array.from({ length: 22 }, () => [Math.random() * 1.4 - 0.2, Math.random(), 1.5 + Math.random() * 2.5]);
   parts = []; rings = []; nums = []; drag = null; held = 0; slow = stop = shake = acc = 0; overT = 0; paused = false; strikeX = telePt = null; wepKey = '';
   for (const id of ['menu', 'how', 'pause', 'over', 'setup', 'arsenal']) $('#' + id).classList.add('hidden');
@@ -148,15 +127,15 @@ function puff(x, y, n, sp, cols, sz, g, life) { for (let i = 0; i < n && parts.l
 function handle(e) {
   const quiet = mode === 'demo';
   if (e.type === 'dig') carve(e);
-  else if (e.type === 'boom') { rings.push({ x: e.x, y: e.y, r: e.r, t: 0 }); if (S.phase !== 'aim') { cam.hold = 0.75; cam.hx = e.x; cam.hy = e.y; } puff(e.x, e.y, 8, 210, ['#ffc531', '#ff7a3d', '#fff6e3'], 7, 200, 0.6); puff(e.x, e.y, 10, 230, [th.land, th.top, th.dirt], 5, 700, 0.9); shake = Math.min(16, shake + e.r * 0.2); if (!quiet) { noise(1500, 70, 0.55, 0.9); tone(130, 34, 0.4, 'sine', 0.7); if (navigator.vibrate && e.r > 40) try { navigator.vibrate(35); } catch (x) {} } }
+  else if (e.type === 'boom') { rings.push({ x: e.x, y: e.y, r: e.r, t: 0 }); puff(e.x, e.y, 8, 210, ['#ffc531', '#ff7a3d', '#fff6e3'], 7, 200, 0.6); puff(e.x, e.y, 10, 230, [th.land, th.top, th.dirt], 5, 700, 0.9); shake = Math.min(16, shake + e.r * 0.2); if (!quiet) { noise(1500, 70, 0.55, 0.9); tone(130, 34, 0.4, 'sine', 0.7); if (navigator.vibrate && e.r > 40) try { navigator.vibrate(35); } catch (x) {} } }
   else if (e.type === 'hurt') { nums.push({ x: e.x, y: e.y - 14, t: 0, s: '-' + e.d, c: e.armor ? '#cfd8e6' : 0 }); if (e.u.name && e.d > 8) say(e.u, 'hurt', 0.75); if (e.armor && !quiet) tone(900, 500, 0.12, 'square', 0.12); }
-  else if (e.type === 'die') { say(e.u, 'die'); if (!quiet) { slow = 0.75; stop = 0.07; cam.hx = e.x; cam.hy = Math.min(e.y, S.water) - 20; } if (e.how === 'water') { puff(e.x, S.water, 18, 170, ['#fff', '#bfe8ff'], 5, 500, 0.8); if (!quiet) noise(900, 300, 0.4, 0.4); } else { puff(e.x, e.y - 14, 18, 260, [TC[e.u.team], TD[e.u.team], INK], 7, 600, 1.1); parts.push({ x: e.x, y: e.y - 26, vx: (Math.random() - 0.5) * 160, vy: -330, r: e.u.def.cls === 'tank' ? 15 : 9, c: TC[e.u.team], t: 0, l: 1.8, g: 520, helm: 1, a: 0, team: e.u.team }); } }
+  else if (e.type === 'die') { say(e.u, 'die'); if (!quiet) { slow = 0.75; stop = 0.07; } if (e.how === 'water') { puff(e.x, S.water, 18, 170, ['#fff', '#bfe8ff'], 5, 500, 0.8); if (!quiet) noise(900, 300, 0.4, 0.4); } else { puff(e.x, e.y - 14, 18, 260, [TC[e.u.team], TD[e.u.team], INK], 7, 600, 1.1); parts.push({ x: e.x, y: e.y - 26, vx: (Math.random() - 0.5) * 160, vy: -330, r: e.u.def.cls === 'tank' ? 15 : 9, c: TC[e.u.team], t: 0, l: 1.8, g: 520, helm: 1, a: 0, team: e.u.team }); } }
   else if (e.type === 'fire') { say(e.u, 'fire', 0.45); puff(e.x, e.y, 7, 90, ['#fff6e3', '#ffc531'], 5, 0, 0.3); if (!quiet) { e.kind === 'grenade' ? tone(300, 700, 0.12, 'triangle', 0.25) : e.kind === 'snipe' || e.kind === 'shotgun' ? (noise(5000, 600, 0.16, 0.7), tone(700, 80, 0.09, 'square', 0.25)) : (noise(2600, 300, 0.18, 0.5), tone(300, 60, 0.18, 'square', 0.25)); } shake += e.kind === 'grenade' ? 0 : 3; }
   else if (e.type === 'hook') { puff(e.x, e.y, 6, 80, [th.land, '#fff'], 4, 300, 0.4); if (!quiet) { tone(1200, 500, 0.08, 'square', 0.15); noise(3000, 900, 0.06, 0.4); } }
   else if (e.type === 'miss') { if (!quiet) { tone(400, 180, 0.15, 'triangle', 0.2); $('#hint').textContent = ''; nums.push({ x: e.x, y: e.y - 50, t: 0, s: 'Tak sampai!' }); } }
   else if (e.type === 'splash') { if (!quiet) noise(1200, 250, 0.3, 0.35); puff(e.x, e.y, 8, 120, ['#fff', '#bfe8ff'], 4, 500, 0.5); }
   else if (e.type === 'flood') { banner('Air makin naik!'); if (!quiet) KebalMusic.tempo(1.28); }
-  else if (e.type === 'turn') { drag = null; strikeX = null; lastTick = 0; if (!quiet) { cam.intro = 1.2; const ai1 = isAI(S.team) && !introduced[S.team]; introduced[S.team] = 1; banner(ai1 ? TN[S.team] + ': ' + TRAIT[S.persona[S.team]] : 'Giliran ' + nameOf(S.team).replace('Kau', 'kau')); hud(); } }
+  else if (e.type === 'turn') { drag = null; strikeX = null; lastTick = 0; if (!quiet) { const ai1 = isAI(S.team) && !introduced[S.team]; introduced[S.team] = 1; banner(ai1 ? TN[S.team] + ': ' + TRAIT[S.persona[S.team]] : 'Giliran ' + nameOf(S.team).replace('Kau', 'kau')); hud(); } }
   else if (e.type === 'over') { if (e.winner >= 0) { const q = S.alive(e.winner); say(q[Math.random() * q.length | 0], 'over'); } overT = 1.3; if (e.winner >= 0) wins[e.winner]++; first++; gained = null; if (mode !== 'demo') { KebalMusic.set(null); if (e.winner >= 0 && !isAI(e.winner)) { const n = humans() < S.teams ? save.lv + 1 : 1, a = save.stars; save.stars += n; store(); gained = { n, got: REWARDS.filter(r => r[0] > a && r[0] <= save.stars) }; } } }
   else if (e.type === 'board') { say(e.u, 'board'); puff(e.x, e.y - 10, 10, 90, ['#fff', '#cfd8e6'], 5, 0, 0.5); wepKey = ''; if (!quiet) { tone(70, 150, 0.5, 'sawtooth', 0.22); noise(500, 200, 0.4, 0.3); } }
   else if (e.type === 'eject' || e.type === 'carboom') { puff(e.x, e.y - 14, 18, 260, ['#cfd8e6', '#8c97a8', INK], 7, 600, 1.1); wepKey = ''; if (e.u) say(e.u, 'eject'); }
@@ -282,8 +261,8 @@ $('#goHow').onclick = () => { $('#menu').classList.add('hidden'); $('#how').clas
 const lvUI = () => document.querySelectorAll('#lv button').forEach(b => { const on = +b.dataset.v === save.lv; b.classList.toggle('on', on); b.setAttribute('aria-pressed', on); });
 $('#lv').onclick = e => { const b = e.target.closest('button'); if (b) { save.lv = +b.dataset.v; store(); lvUI(); } }; lvUI();
 const muteUI = () => document.querySelectorAll('.mute').forEach(b => b.textContent = save.mute ? 'Bunyi: tutup' : 'Bunyi: buka'); document.querySelectorAll('.mute').forEach(b => b.onclick = () => { save.mute = !save.mute; store(); muteUI(); audio(); KebalMusic.enable(save.music && !save.mute); tone(600, 900, 0.1, 'triangle', 0.2); }); muteUI();
-const optUI = () => { document.querySelectorAll('.mus').forEach(b => b.textContent = save.music ? 'Muzik: buka' : 'Muzik: tutup'); $('#pCam').textContent = save.cam ? 'Kamera: hidup' : 'Kamera: tetap'; };
-document.querySelectorAll('.mus').forEach(b => b.onclick = () => { save.music = !save.music; store(); optUI(); audio(); KebalMusic.enable(save.music && !save.mute); }); $('#pCam').onclick = () => { save.cam = !save.cam; store(); optUI(); }; optUI();
+const optUI = () => { document.querySelectorAll('.mus').forEach(b => b.textContent = save.music ? 'Muzik: buka' : 'Muzik: tutup'); };
+document.querySelectorAll('.mus').forEach(b => b.onclick = () => { save.music = !save.music; store(); optUI(); audio(); KebalMusic.enable(save.music && !save.mute); }); optUI();
 
 // ---------- lukis ----------
 const poly = (p, f, lw) => { c.beginPath(); p.forEach(([x, y], i) => i ? c.lineTo(x, y) : c.moveTo(x, y)); c.closePath(); ink(f, lw); };
@@ -364,7 +343,7 @@ function drawProj(p) {
 }
 function draw(dt) {
   c.setTransform(dpr, 0, 0, dpr, 0, 0); const bg = bgs[THEMES.indexOf(th)];
-  if (bg.complete && bg.naturalWidth) { const k = Math.max(vw / 1536, vh / 1024); const q = 1 + (cam.z - 1) * 0.3, wd = 1536 * k * q, hg = 1024 * k * q, px = sc > sc0 ? (ox + (W * sc - vw) / 2) * 0.12 : 0; c.drawImage(bg, Math.min(0, Math.max(vw - wd, (vw - wd) / 2 + px)), vh - hg, wd, hg); } else { c.fillStyle = th.sky[0]; c.fillRect(0, 0, vw, vh); }
+  if (bg.complete && bg.naturalWidth) { const k = Math.max(vw / 1536, vh / 1024); c.drawImage(bg, (vw - 1536 * k) / 2, vh - 1024 * k, 1536 * k, 1024 * k); } else { c.fillStyle = th.sky[0]; c.fillRect(0, 0, vw, vh); }
   c.fillStyle = th.dot; c.globalAlpha = 0.5; for (const s of stars) { s[0] += dt * 0.012 * (S.wind + (s[2] - 2) * 0.4); if (s[0] > 1.05) s[0] -= 1.1; if (s[0] < -0.05) s[0] += 1.1; c.beginPath(); c.arc(s[0] * vw, s[1] * vh * 0.6, s[2] * 0.8, 0, 7); c.fill(); } c.globalAlpha = 1;
   const sx = shake ? (Math.random() - 0.5) * shake : 0, sy = shake ? (Math.random() - 0.5) * shake : 0;
   c.setTransform(dpr * sc, 0, 0, dpr * sc, dpr * (ox + sx * sc), dpr * (oy + sy * sc));
@@ -402,8 +381,8 @@ function tick(real) {
     S.step(); const ev = S.events.splice(0); ev.forEach(handle);
   }
   if (overT > 0 && (overT -= real) <= 0) mode === 'demo' ? begin('demo') : finish();
-  if (!paused) moveCam(real); if (strikeX != null && strikeP) { telePt = world(strikeP); strikeX = telePt.x; } hud(); draw(dt);
+  if (strikeX != null && strikeP) { telePt = world(strikeP); strikeX = telePt.x; } hud(); draw(dt);
 }
 atlas.onload = () => { begin('demo'); requestAnimationFrame(frame); }; atlas.src = 'sprites/atlas.webp';
-window.KebalUI = { cam, save, recolor, setMap(i) { save.map = i; }, get S() { return S; }, tick, begin, setTheme(i) { th = THEMES[i]; paintLand(); }, set paused(v) { paused = v; } };
+window.KebalUI = { save, recolor, setMap(i) { save.map = i; }, get S() { return S; }, tick, begin, setTheme(i) { th = THEMES[i]; paintLand(); }, set paused(v) { paused = v; } };
 })();
