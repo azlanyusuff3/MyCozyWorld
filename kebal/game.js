@@ -2,38 +2,83 @@
 (() => {
 'use strict';
 const K = window.Kebal, { W, H, DT } = K, $ = s => document.querySelector(s), INK = '#1d2433';
-const app = $('#app'), cv = $('#cv'), main = cv.getContext('2d'), TC = ['#ff5a4f', '#2f9bff', '#3fc46b', '#b673f5'], TD = ['#c93a3a', '#1c6fd0', '#26934a', '#8747c9'], TN = ['Merah', 'Biru', 'Hijau', 'Ungu'];
+const app = $('#app'), cv = $('#cv'), main = cv.getContext('2d'), TC = [], TD = [], TN = [];
+// warna pasukan. s0-3 ada dalam atlas; yang lain diwarnakan masa main dari sprite merah [hue, tepu, terang]
+const COLORS = [['Merah', '#ff5a4f', '#c93a3a'], ['Biru', '#2f9bff', '#1c6fd0'], ['Hijau', '#3fc46b', '#26934a'], ['Ungu', '#b673f5', '#8747c9'], ['Oren', '#ff9a2e', '#d06f12', [32, 0.95, 1]], ['Teal', '#22c7c0', '#138f8a', [177, 0.85, 0.85]], ['Pink', '#ff7fc0', '#d14e93', [327, 0.55, 1]], ['Hitam', '#5b6579', '#343c4d', [220, 0.28, 0.42]]];
+const HATS = [['tiada', 'Asal'], ['koboi', 'Koboi'], ['chef', 'Chef'], ['ayam', 'Ayam'], ['sihir', 'Sihir'], ['mahkota', 'Mahkota']];
+const REWARDS = [[1, 'topi', 1], [3, 'warna', 4], [5, 'topi', 2], [8, 'warna', 5], [11, 'topi', 3], [15, 'warna', 6], [20, 'topi', 4], [26, 'warna', 7], [33, 'topi', 5]];   // [bintang, jenis, nombor]
 let c = main;
 const KEY = 'mycozyworld_kebal_v1';
-let save = { lv: 0, mute: false, shot: false, n: 2, size: 3, ai: [false, true, true, true], map: -1, squads: [0, 1, 2, 3].map(() => ['askar', 'sniper', 'jurubom', 'medik', 'askar', 'sniper']) }; try { Object.assign(save, JSON.parse(localStorage.getItem(KEY)) || {}); } catch (e) {}
+let save = { lv: 0, mute: false, shot: false, n: 2, size: 3, ai: [false, true, true, true], map: -1, stars: 0, cam: true, music: true, colors: [0, 1, 2, 3], names: [0, 1, 2, 3].map(() => ['', '', '', '', '', '']), hats: [0, 1, 2, 3].map(() => [0, 0, 0, 0, 0, 0]), squads: [0, 1, 2, 3].map(() => ['askar', 'sniper', 'jurubom', 'medik', 'askar', 'sniper']) }; try { Object.assign(save, JSON.parse(localStorage.getItem(KEY)) || {}); } catch (e) {}
 save.squads = save.squads.map(q => q.map(k => K.TYPES.includes(k) ? k : 'askar'));   // simpanan lama ada tank dalam pasukan
+const need = (kind, i) => { const r = REWARDS.find(r => r[1] === kind && r[2] === i); return r ? r[0] : 0; }, unlocked = (kind, i) => save.stars >= need(kind, i);
+function setColors() { save.colors.forEach((k, t) => { [TN[t], TC[t], TD[t]] = COLORS[k]; }); }
+setColors();
 const store = () => { try { localStorage.setItem(KEY, JSON.stringify(save)); } catch (e) {} };
 
 // ---------- skrin ----------
-let vw = 1, vh = 1, dpr = 1, sc = 1, ox = 0, oy = 0, rot = false;
+let vw = 1, vh = 1, dpr = 1, sc = 1, sc0 = 1, ox = 0, oy = 0, rot = false; const cam = { x: W / 2, y: H / 2, z: 1, hold: 0, hx: 0, hy: 0, intro: 0 };
 function fit() {
   const w = innerWidth, h = innerHeight; rot = h > w; app.classList.toggle('rot', rot);
   vw = rot ? h : w; vh = rot ? w : h;
   app.style.width = vw + 'px'; app.style.height = vh + 'px'; app.style.transform = rot ? `translateX(${w}px) rotate(90deg)` : '';
   dpr = Math.min(devicePixelRatio || 1, 2); cv.width = Math.round(vw * dpr); cv.height = Math.round(vh * dpr);
-  sc = Math.min(vw / W, vh / 560); ox = (vw - W * sc) / 2; oy = vh - H * sc;
+  sc0 = Math.min(vw / W, vh / 560); place();
 }
-addEventListener('resize', fit); fit();
+function place() {   // kira sc/ox/oy dari kamera, tak bagi nampak luar map
+  sc = sc0 * cam.z; const w = W * sc, h = H * sc; ox = w <= vw ? (vw - w) / 2 : Math.min(0, Math.max(vw - w, vw / 2 - cam.x * sc));
+  const lo = vh - h; oy = Math.min(Math.max(lo, 0), Math.max(lo, vh * 0.52 - cam.y * sc));
+}
+function moveCam(dt) {
+  let x = W / 2, y = H, z = 1, sp = 3.4; const u = S.cur, P = S.proj.filter(p => p.kind !== 'api'); cam.intro -= dt; cam.hold -= dt;
+  if (save.cam && mode !== 'demo' && S.phase !== 'over') {
+    const mid = K.WEAPONS[S.weapon].mode === 'point';
+    if (slow > 0) { x = cam.hx; y = cam.hy; z = 1.75; sp = 9; }
+    else if (P.length && S.phase !== 'retreat') { x = P.reduce((a, p) => a + p.x, 0) / P.length; y = P.reduce((a, p) => a + p.y, 0) / P.length; z = P.length > 2 ? 1.2 : 1.4; sp = 5; }
+    else if (S.jet) z = 1;
+    else if (cam.hold > 0) { x = cam.hx; y = cam.hy; z = 1.4; sp = 4; }
+    else if (S.phase === 'aim' || S.phase === 'retreat') {
+      if (u.rope || S.phase === 'retreat' || (held || u.air) && !drag && !mid) { x = u.x; y = u.y - 30; z = u.rope ? 1.3 : 1.5; sp = 5; }
+      else if (cam.intro > 0 && !drag && !mid) { x = u.x; y = u.y - 30; z = 1.65; }
+      else if (isAI(S.team)) { x = u.x; y = u.y - 30; z = 1.3; }
+      else if (drag || mid) sp = 7;
+    }
+  }
+  const k = 1 - Math.exp(-dt * sp); cam.x += (x - cam.x) * k; cam.y += (y - cam.y) * k; cam.z += (z - cam.z) * k; if (Math.abs(cam.z - 1) < 0.002) cam.z = z === 1 ? 1 : cam.z; place();
+}
+addEventListener('resize', fit); fit(); document.addEventListener('pointerdown', () => audio(), { capture: true, once: true });
 const local = e => rot ? { x: e.clientY, y: innerWidth - e.clientX } : { x: e.clientX, y: e.clientY };
 const world = p => ({ x: (p.x - ox) / sc, y: (p.y - oy) / sc });
 
 // ---------- bunyi ----------
 let ac, out, nbuf;
-function audio() { if (ac) return; try { ac = new (window.AudioContext || window.webkitAudioContext)(); out = ac.createGain(); out.gain.value = 0.5; out.connect(ac.destination); nbuf = ac.createBuffer(1, ac.sampleRate, ac.sampleRate); const d = nbuf.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1; } catch (e) {} }
+function audio() { if (ac) return; try { ac = new (window.AudioContext || window.webkitAudioContext)(); out = ac.createGain(); out.gain.value = 0.5; out.connect(ac.destination); nbuf = ac.createBuffer(1, ac.sampleRate, ac.sampleRate); const d = nbuf.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1; KebalMusic.init(ac, nbuf, ac.destination); KebalMusic.enable(save.music && !save.mute); } catch (e) {} }
 function tone(f0, f1, t, type, v, del) { if (!ac || save.mute) return; const n = ac.currentTime + (del || 0), o = ac.createOscillator(), g = ac.createGain(); o.type = type || 'square'; o.frequency.setValueAtTime(f0, n); o.frequency.exponentialRampToValueAtTime(Math.max(20, f1), n + t); g.gain.setValueAtTime(v || 0.2, n); g.gain.exponentialRampToValueAtTime(0.001, n + t); o.connect(g); g.connect(out); o.start(n); o.stop(n + t); }
 function noise(f0, f1, t, v) { if (!ac || save.mute) return; const n = ac.currentTime, s = ac.createBufferSource(), f = ac.createBiquadFilter(), g = ac.createGain(); s.buffer = nbuf; f.type = 'lowpass'; f.frequency.setValueAtTime(f0, n); f.frequency.exponentialRampToValueAtTime(f1, n + t); g.gain.setValueAtTime(v, n); g.gain.exponentialRampToValueAtTime(0.001, n + t); s.connect(f); f.connect(g); g.connect(out); s.start(n, Math.random() * 0.3, t); }
 
 // ---------- sprite ----------
 const AT = window.KEBAL_ATLAS, atlas = new Image(), bgs = ['sunset', 'green', 'snow', 'night'].map(n => { const i = new Image(); i.src = `sprites/bg_${n}.webp`; return i; });
 // ax, ay = titik sauh (0..1); w = lebar dalam unit dunia
-function spr(n, w, ax, ay) { const q = AT[n], h = w * q[3] / q[2]; c.drawImage(atlas, q[0], q[1], q[2], q[3], -w * ax, -h * ay, w, h); }
+const skins = {}, resolved = {};
+function tint(i) {   // buat salinan sprite merah dalam warna baru, sekali je
+  if (skins[i]) return skins[i]; const [h, st, v] = COLORS[i][3], k = document.createElement('canvas'); k.width = atlas.naturalWidth; k.height = atlas.naturalHeight; const g = k.getContext('2d', { willReadFrequently: true });
+  const hr = h / 60, f = hr % 1, sec = Math.floor(hr);
+  for (const n in AT) { if (!/^([blsja]_[a-z]+|helmet)0$/.test(n)) continue; const [x, y, w, hh] = AT[n]; g.drawImage(atlas, x, y, w, hh, x, y, w, hh); const im = g.getImageData(x, y, w, hh), d = im.data;
+    for (let p = 0; p < d.length; p += 4) { const r = d[p], G = d[p + 1], b = d[p + 2], M = Math.max(r, G, b), m = Math.min(r, G, b), S0 = M ? (M - m) / M : 0; if (r !== M || S0 < 0.37) continue; let hue = M === m ? 0 : 60 * (G - b) / (M - m); const far = Math.abs(hue - 3); if (far > 16) continue;
+      const a = Math.min(1, (16 - far) / 4) * Math.min(1, (S0 - 0.37) * 6), V = M * v, s2 = Math.min(1, S0 * st * 1.25), P = V * (1 - s2), Q = V * (1 - s2 * f), T = V * (1 - s2 * (1 - f)), c3 = [[V, T, P], [Q, V, P], [P, V, T], [P, Q, V], [T, P, V], [V, P, Q]][sec % 6];
+      d[p] = r + (c3[0] - r) * a; d[p + 1] = G + (c3[1] - G) * a; d[p + 2] = b + (c3[2] - b) * a; }
+    g.putImageData(im, x, y); }
+  return skins[i] = k;
+}
+function find(n) { if (resolved[n]) return resolved[n]; const m = /^([blsja]_[a-z]+|helmet)([0-3])$/.exec(n), k = m ? save.colors[+m[2]] : -1; return resolved[n] = m ? k < 4 ? [atlas, AT[m[1] + k]] : [tint(k), AT[m[1] + '0']] : [atlas, AT[n]]; }
+function recolor() { setColors(); for (const k in resolved) delete resolved[k]; for (const k in icons) delete icons[k]; }
+function spr(n, w, ax, ay) { const [im, q] = find(n), h = w * q[3] / q[2]; c.drawImage(im, q[0], q[1], q[2], q[3], -w * ax, -h * ay, w, h); }
 const urls = {};
-function sprURL(n) { if (urls[n]) return urls[n]; const q = AT[n], k = document.createElement('canvas'); k.width = q[2]; k.height = q[3]; k.getContext('2d').drawImage(atlas, q[0], q[1], q[2], q[3], 0, 0, q[2], q[3]); return urls[n] = k.toDataURL(); }
+function sprURL(n) {
+  if (urls[n]) return urls[n]; const k = document.createElement('canvas');
+  if (!AT[n]) { k.width = 150; k.height = 90; c = k.getContext('2d'); c.translate(66, 45); c.scale(3.6, 3.6); try { gunTali(); } finally { c = main; } return urls[n] = k.toDataURL(); }
+  const q = AT[n]; k.width = q[2]; k.height = q[3]; k.getContext('2d').drawImage(atlas, q[0], q[1], q[2], q[3], 0, 0, q[2], q[3]); return urls[n] = k.toDataURL();
+}
 // ---------- tema ----------
 const THEMES = [
   { sky: ['#ffb27a', '#ff8a70'], far: '#e86f68', near: '#c4545f', land: '#6f3b52', top: '#ffd166', dirt: '#5a2e44', stone: '#a8667a', water: '#3d2440', dot: '#ffe0b0' },
@@ -72,7 +117,7 @@ function paintLand() {
 function carve(e) { const g = land.getContext('2d'); g.globalCompositeOperation = 'source-atop'; g.fillStyle = INK; g.globalAlpha = 0.3; g.beginPath(); g.arc(e.x, e.y, e.r + 11, 0, 7); g.fill(); g.globalAlpha = 1; g.beginPath(); g.arc(e.x, e.y, e.r + 3, 0, 7); g.fill(); g.globalCompositeOperation = 'destination-out'; g.beginPath(); g.arc(e.x, e.y, e.r, 0, 7); g.fill(); g.globalCompositeOperation = 'source-over'; }
 
 // ---------- keadaan ----------
-let mode = 'demo', acc = 0, last = 0, clock = 0, slow = 0, stop = 0, shake = 0, parts = [], rings = [], nums = [], drag = null, held = 0, paused = false, wins = [0, 0, 0, 0], first = 0, telePt = null, wepKey = '', strikeX = null, overT = 0, lastTick = 0;
+let mode = 'demo', acc = 0, last = 0, clock = 0, slow = 0, stop = 0, shake = 0, parts = [], rings = [], nums = [], drag = null, held = 0, paused = false, wins = [0, 0, 0, 0], first = 0, telePt = null, strikeP = null, reel = 0, wepKey = '', strikeX = null, overT = 0, lastTick = 0;
 const isAI = t => mode === 'demo' || save.ai[t], myTurn = () => S && mode !== 'demo' && S.phase === 'aim' && !isAI(S.team) && !paused;
 const canMove = () => S && mode !== 'demo' && (S.phase === 'aim' || S.phase === 'retreat') && !isAI(S.team) && !paused;
 const humans = () => save.ai.slice(0, save.n).filter(a => !a).length;
@@ -83,11 +128,13 @@ const SAY = { hurt: ['Aduh!', 'Woi!', 'Sakit la!', 'Eh eh!', 'Adoi!', 'Main kasa
 let talks = [];
 function say(u, k, p) { if (mode === 'demo' || Math.random() > (p || 1) || talks.some(t => t.u === u && t.t < 0.5)) return; const q = SAY[k]; talks = talks.filter(t => t.u !== u).slice(-3); talks.push({ u, s: q[Math.random() * q.length | 0], t: 0, x: u.x, y: u.y }); const f = 330 + (u.id * 67) % 260; for (let i = 0; i < 3; i++) tone(f * (1 + Math.random() * 0.5), f * (0.8 + Math.random() * 0.5), 0.07, 'triangle', 0.16, 0.05 + i * 0.075); }
 function squadsFor() { return Array.from({ length: save.n }, (_, t) => save.ai[t] ? Array.from({ length: save.size }, randType) : save.squads[t].slice(0, save.size)); }
+let introduced = {}, gained = null; const TRAIT = { pendendam: 'Pendendam', pemburu: 'Pemburu tank', gila: 'Gila bom', licik: 'Licik' };
 let bag = [];   // rawak tanpa ulang sampai semua map dah keluar
 const nextMap = () => { if (!bag.length) bag = K.MAPS.map((_, i) => i).sort(() => Math.random() - 0.5); return bag.pop(); };
 function begin(m) {
   mode = m; S = K.create(m === 'demo' ? { map: Math.random() * K.MAPS.length | 0, squads: [0, 1].map(() => [randType(), randType(), randType()]) } : { map: save.map < 0 ? nextMap() : save.map, first: first % save.n, squads: squadsFor() }); th = THEMES[Math.random() * 4 | 0]; paintLand();
-  { const q = NAMES.slice(); S.units.forEach(u => { u.name = q.splice(Math.random() * q.length | 0, 1)[0]; }); } talks = [];
+  { const q = NAMES.slice(); S.units.forEach(u => { const own = m !== 'demo' && !save.ai[u.team], r = q.splice(Math.random() * q.length | 0, 1)[0]; u.name = own && save.names[u.team][u.slot] || r; u.hat = own ? save.hats[u.team][u.slot] : Math.random() < 0.3 ? 1 + (Math.random() * (HATS.length - 1) | 0) : 0; }); } talks = [];
+  Object.assign(cam, { x: W / 2, y: H / 2, z: 1, hold: 0, intro: 1.5 }); introduced = {}; KebalMusic.set(m === 'demo' ? 'menu' : 'perang'); KebalMusic.tempo(1);
   stars = Array.from({ length: 22 }, () => [Math.random() * 1.4 - 0.2, Math.random(), 1.5 + Math.random() * 2.5]);
   parts = []; rings = []; nums = []; drag = null; held = 0; slow = stop = shake = acc = 0; overT = 0; paused = false; strikeX = telePt = null; wepKey = '';
   for (const id of ['menu', 'how', 'pause', 'over', 'setup', 'arsenal']) $('#' + id).classList.add('hidden');
@@ -101,14 +148,16 @@ function puff(x, y, n, sp, cols, sz, g, life) { for (let i = 0; i < n && parts.l
 function handle(e) {
   const quiet = mode === 'demo';
   if (e.type === 'dig') carve(e);
-  else if (e.type === 'boom') { rings.push({ x: e.x, y: e.y, r: e.r, t: 0 }); puff(e.x, e.y, 8, 210, ['#ffc531', '#ff7a3d', '#fff6e3'], 7, 200, 0.6); puff(e.x, e.y, 10, 230, [th.land, th.top, th.dirt], 5, 700, 0.9); shake = Math.min(16, shake + e.r * 0.2); if (!quiet) { noise(1500, 70, 0.55, 0.9); tone(130, 34, 0.4, 'sine', 0.7); if (navigator.vibrate && e.r > 40) try { navigator.vibrate(35); } catch (x) {} } }
+  else if (e.type === 'boom') { rings.push({ x: e.x, y: e.y, r: e.r, t: 0 }); if (S.phase !== 'aim') { cam.hold = 0.75; cam.hx = e.x; cam.hy = e.y; } puff(e.x, e.y, 8, 210, ['#ffc531', '#ff7a3d', '#fff6e3'], 7, 200, 0.6); puff(e.x, e.y, 10, 230, [th.land, th.top, th.dirt], 5, 700, 0.9); shake = Math.min(16, shake + e.r * 0.2); if (!quiet) { noise(1500, 70, 0.55, 0.9); tone(130, 34, 0.4, 'sine', 0.7); if (navigator.vibrate && e.r > 40) try { navigator.vibrate(35); } catch (x) {} } }
   else if (e.type === 'hurt') { nums.push({ x: e.x, y: e.y - 14, t: 0, s: '-' + e.d, c: e.armor ? '#cfd8e6' : 0 }); if (e.u.name && e.d > 8) say(e.u, 'hurt', 0.75); if (e.armor && !quiet) tone(900, 500, 0.12, 'square', 0.12); }
-  else if (e.type === 'die') { say(e.u, 'die'); if (!quiet) { slow = 0.75; stop = 0.07; } if (e.how === 'water') { puff(e.x, S.water, 18, 170, ['#fff', '#bfe8ff'], 5, 500, 0.8); if (!quiet) noise(900, 300, 0.4, 0.4); } else { puff(e.x, e.y - 14, 18, 260, [TC[e.u.team], TD[e.u.team], INK], 7, 600, 1.1); parts.push({ x: e.x, y: e.y - 26, vx: (Math.random() - 0.5) * 160, vy: -330, r: e.u.def.cls === 'tank' ? 15 : 9, c: TC[e.u.team], t: 0, l: 1.8, g: 520, helm: 1, a: 0, team: e.u.team }); } }
+  else if (e.type === 'die') { say(e.u, 'die'); if (!quiet) { slow = 0.75; stop = 0.07; cam.hx = e.x; cam.hy = Math.min(e.y, S.water) - 20; } if (e.how === 'water') { puff(e.x, S.water, 18, 170, ['#fff', '#bfe8ff'], 5, 500, 0.8); if (!quiet) noise(900, 300, 0.4, 0.4); } else { puff(e.x, e.y - 14, 18, 260, [TC[e.u.team], TD[e.u.team], INK], 7, 600, 1.1); parts.push({ x: e.x, y: e.y - 26, vx: (Math.random() - 0.5) * 160, vy: -330, r: e.u.def.cls === 'tank' ? 15 : 9, c: TC[e.u.team], t: 0, l: 1.8, g: 520, helm: 1, a: 0, team: e.u.team }); } }
   else if (e.type === 'fire') { say(e.u, 'fire', 0.45); puff(e.x, e.y, 7, 90, ['#fff6e3', '#ffc531'], 5, 0, 0.3); if (!quiet) { e.kind === 'grenade' ? tone(300, 700, 0.12, 'triangle', 0.25) : e.kind === 'snipe' || e.kind === 'shotgun' ? (noise(5000, 600, 0.16, 0.7), tone(700, 80, 0.09, 'square', 0.25)) : (noise(2600, 300, 0.18, 0.5), tone(300, 60, 0.18, 'square', 0.25)); } shake += e.kind === 'grenade' ? 0 : 3; }
-  else if (e.type === 'splash') { puff(e.x, e.y, 8, 120, ['#fff', '#bfe8ff'], 4, 500, 0.5); }
-  else if (e.type === 'flood') banner('Air makin naik!');
-  else if (e.type === 'turn') { drag = null; strikeX = null; lastTick = 0; if (!quiet) { banner('Giliran ' + nameOf(S.team).replace('Kau', 'kau')); hud(); } }
-  else if (e.type === 'over') { if (e.winner >= 0) { const q = S.alive(e.winner); say(q[Math.random() * q.length | 0], 'over'); } overT = 1.3; if (e.winner >= 0) wins[e.winner]++; first++; }
+  else if (e.type === 'hook') { puff(e.x, e.y, 6, 80, [th.land, '#fff'], 4, 300, 0.4); if (!quiet) { tone(1200, 500, 0.08, 'square', 0.15); noise(3000, 900, 0.06, 0.4); } }
+  else if (e.type === 'miss') { if (!quiet) { tone(400, 180, 0.15, 'triangle', 0.2); $('#hint').textContent = ''; nums.push({ x: e.x, y: e.y - 50, t: 0, s: 'Tak sampai!' }); } }
+  else if (e.type === 'splash') { if (!quiet) noise(1200, 250, 0.3, 0.35); puff(e.x, e.y, 8, 120, ['#fff', '#bfe8ff'], 4, 500, 0.5); }
+  else if (e.type === 'flood') { banner('Air makin naik!'); if (!quiet) KebalMusic.tempo(1.28); }
+  else if (e.type === 'turn') { drag = null; strikeX = null; lastTick = 0; if (!quiet) { cam.intro = 1.2; const ai1 = isAI(S.team) && !introduced[S.team]; introduced[S.team] = 1; banner(ai1 ? TN[S.team] + ': ' + TRAIT[S.persona[S.team]] : 'Giliran ' + nameOf(S.team).replace('Kau', 'kau')); hud(); } }
+  else if (e.type === 'over') { if (e.winner >= 0) { const q = S.alive(e.winner); say(q[Math.random() * q.length | 0], 'over'); } overT = 1.3; if (e.winner >= 0) wins[e.winner]++; first++; gained = null; if (mode !== 'demo') { KebalMusic.set(null); if (e.winner >= 0 && !isAI(e.winner)) { const n = humans() < S.teams ? save.lv + 1 : 1, a = save.stars; save.stars += n; store(); gained = { n, got: REWARDS.filter(r => r[0] > a && r[0] <= save.stars) }; } } }
   else if (e.type === 'board') { say(e.u, 'board'); puff(e.x, e.y - 10, 10, 90, ['#fff', '#cfd8e6'], 5, 0, 0.5); wepKey = ''; if (!quiet) { tone(70, 150, 0.5, 'sawtooth', 0.22); noise(500, 200, 0.4, 0.3); } }
   else if (e.type === 'eject' || e.type === 'carboom') { puff(e.x, e.y - 14, 18, 260, ['#cfd8e6', '#8c97a8', INK], 7, 600, 1.1); wepKey = ''; if (e.u) say(e.u, 'eject'); }
   else if (e.type === 'crate') { if (e.car) banner('Tank jatuh!'); if (!quiet) { tone(660, 880, 0.12, 'triangle', 0.2); tone(880, 1100, 0.14, 'triangle', 0.2, 0.12); } }
@@ -126,6 +175,8 @@ function handle(e) {
 function finish() {
   const w = S.winner, me = humans() === 1; $('#oT').textContent = w < 0 ? 'Seri!' : nameOf(w) + ' menang!';
   $('#oP').textContent = w < 0 ? 'Semua habis serentak.' : `${S.alive(w).length} unit masih hidup selepas ${S.turn} giliran.`;
+  const nx = REWARDS.find(r => r[0] > save.stars), nm = r => (r[1] === 'topi' ? 'Topi ' + HATS[r[2]][1] : 'Warna ' + COLORS[r[2]][0]);
+  $('#oStar').textContent = !gained ? '' : `+${gained.n} ★  ` + (gained.got.length ? 'Terbuka: ' + gained.got.map(nm).join(', ') + '!' : nx ? `${nx[0] - save.stars} ★ lagi untuk ${nm(nx)}` : 'Semua ganjaran dah terbuka!');
   for (let t = 0; t < S.teams; t++) $('#w' + t).textContent = wins[t]; $('#over').classList.remove('hidden');
   if (me && (w < 0 || isAI(w))) [440, 370, 300].forEach((f, i) => tone(f, f * 0.95, 0.25, 'triangle', 0.3, i * 0.2)); else [523, 659, 784, 1046].forEach((f, i) => tone(f, f, 0.22, 'triangle', 0.3, i * 0.13));
 }
@@ -140,7 +191,7 @@ function hud() {
   const s = Math.max(0, Math.ceil(S.timer)), ck = $('#clock'); ck.textContent = S.phase === 'aim' || S.phase === 'retreat' ? s : '···'; ck.classList.toggle('low', S.phase === 'aim' && s <= 8);
   if (myTurn() && s <= 5 && s !== lastTick) { lastTick = s; tone(900, 900, 0.05, 'square', 0.1); }
   const w = S.wind; $('#wind').textContent = w ? (w < 0 ? '◀'.repeat(-w) + ' ' : '') + 'Angin' + (w > 0 ? ' ' + '▶'.repeat(w) : '') : 'Tiada angin';
-  const u = S.cur; $('#fuel').style.width = Math.max(0, u.fuel / u.def.fuel * 100) + '%'; $('#bJ').classList.toggle('hidden', u.def.cls !== 'askar'); { const r = u.armor > 0 ? 'Turun' : S.nearCar(u) ? 'Naik tank' : '', b = $('#bRide'); b.classList.toggle('hidden', !r || S.phase !== 'aim'); if (b.textContent !== r) b.textContent = r; }
+  const u = S.cur; $('#fuel').style.width = Math.max(0, u.fuel / u.def.fuel * 100) + '%'; $('#bJ').classList.toggle('hidden', u.def.cls !== 'askar'); { const r = !!u.rope && canMove(), j = r ? 'Lepas' : 'Lompat'; $('#hud').classList.toggle('rope', r); if ($('#bJ').textContent !== j) $('#bJ').textContent = j; } { const r = u.armor > 0 ? 'Turun' : S.nearCar(u) ? 'Naik tank' : '', b = $('#bRide'); b.classList.toggle('hidden', !r || S.phase !== 'aim'); if (b.textContent !== r) b.textContent = r; }
   const W0 = K.WEAPONS[S.weapon], pat = S.weapon === 'medkit' ? S.patient(u) : null; $('#bPlant').classList.toggle('hidden', W0.mode !== 'place'); if (W0.mode === 'place') { $('#bPlant').textContent = W0.verb; $('#bPlant').disabled = S.weapon === 'medkit' && !pat; }
   const key = u.id + u.type + S.weapon + S.turn + K.ORDER.map(k => S.ammo[S.team][k]).join();
   if (key !== wepKey) {
@@ -149,20 +200,20 @@ function hud() {
     $('#grid').innerHTML = K.ORDER.filter(k => S.has(u, k)).map(k => `<button type="button" data-k="${k}" class="${k === S.weapon ? 'on' : ''}" ${S.canUse(u, k) ? '' : 'disabled'}>${wIcon(k, u)}<span>${wName(k, u)}</span><em>${S.lock(k) ? '+' + S.lock(k) : num(k)}</em></button>`).join('');
   }
   if (!myTurn()) $('#arsenal').classList.add('hidden');
-  $('#hint').textContent = S.phase === 'retreat' && canMove() ? 'Cepat, jauhkan diri!' : !myTurn() ? '' : drag ? (drag.pow < 0.1 ? 'Lepas sekarang untuk batal' : '') : S.weapon === 'air' ? 'Tekan tempat nak bom, lepas untuk panggil jet' : S.weapon === 'teleport' ? 'Tekan tempat nak pergi, lepas untuk teleport' : S.weapon === 'medkit' ? (pat ? '' : 'Tak ada kawan cedera yang dekat') : S.weapon === 'bat' ? 'Tarik untuk pilih arah, lepas untuk pukul' : !save.shot ? 'Tarik jari ke belakang macam lastik, lepas untuk tembak' : '';
+  $('#hint').textContent = S.phase === 'retreat' && canMove() ? 'Cepat, jauhkan diri!' : !myTurn() ? '' : drag ? (drag.pow < 0.1 ? 'Lepas sekarang untuk batal' : '') : S.weapon === 'air' ? 'Tekan tempat nak bom, lepas untuk panggil jet' : S.weapon === 'teleport' ? 'Tekan tempat nak pergi, lepas untuk teleport' : S.weapon === 'medkit' ? (pat ? '' : 'Tak ada kawan cedera yang dekat') : S.weapon === 'tali' ? (u.rope ? 'Ayun ◀ ▶, tekan Lepas untuk terbang' : S.hooks ? `Tarik untuk cangkuk lagi (${S.hooks}), atau tukar senjata` : 'Tarik untuk pilih arah cangkuk, lepas untuk tembak tali') : S.weapon === 'bat' ? 'Tarik untuk pilih arah, lepas untuk pukul' : !save.shot ? 'Tarik jari ke belakang macam lastik, lepas untuk tembak' : '';
 }
 
 // ---------- kawalan ----------
 cv.addEventListener('pointerdown', e => {
-  audio(); if (!myTurn() || drag || strikeX != null || S.cur.air) return; e.preventDefault(); const p = local(e), w = world(p);
+  audio(); if (!myTurn() || drag || strikeX != null || S.cur.air && !(S.weapon === 'tali' && S.hooks)) return; e.preventDefault(); const p = local(e), w = world(p);
   try { cv.setPointerCapture(e.pointerId); } catch (x) {}
-  if (K.WEAPONS[S.weapon].mode === 'point') { strikeX = w.x; telePt = w; cv.dataset.pid = e.pointerId; return; }
+  if (K.WEAPONS[S.weapon].mode === 'point') { strikeX = w.x; telePt = w; strikeP = p; cv.dataset.pid = e.pointerId; return; }
   if (K.WEAPONS[S.weapon].mode === 'place') { pick(w); return; }
   drag = { id: e.pointerId, x: p.x, y: p.y, w, pow: 0, ang: S.cur.aim, a0: S.cur.aim, f0: S.cur.face };
 });
 const pick = w => { let b = null, bd = 44; for (const u of S.alive(S.team)) { const d = Math.hypot(u.x - w.x, u.y - 16 - w.y); if (d < bd) { bd = d; b = u; } } if (b) S.select(b); };
 cv.addEventListener('pointermove', e => {
-  const p = local(e); if (strikeX != null && +cv.dataset.pid === e.pointerId) { telePt = world(p); strikeX = telePt.x; return; }
+  const p = local(e); if (strikeX != null && +cv.dataset.pid === e.pointerId) { strikeP = p; return; }
   if (!drag || drag.id !== e.pointerId || !myTurn()) return; const dx = drag.x - p.x, dy = drag.y - p.y, l = Math.hypot(dx, dy);
   drag.pow = Math.min(1, Math.max(0, (l - 12) / Math.min(170, vh * 0.42))); if (l > 6) { drag.ang = Math.atan2(dy, dx); S.cur.aim = drag.ang; S.cur.face = dx < 0 ? -1 : 1; }
 });
@@ -173,45 +224,56 @@ function up(e) {
 }
 cv.addEventListener('pointerup', up); cv.addEventListener('pointercancel', up);
 for (const [id, d] of [['#bL', -1], ['#bR', 1]]) { const b = $(id); b.addEventListener('pointerdown', e => { e.preventDefault(); audio(); held = d; try { b.setPointerCapture(e.pointerId); } catch (x) {} }); for (const n of ['pointerup', 'pointercancel', 'lostpointercapture']) b.addEventListener(n, () => { if (held === d) held = 0; }); }
-$('#bJ').addEventListener('pointerdown', e => { e.preventDefault(); if (canMove()) S.jump(); });
+$('#bJ').addEventListener('pointerdown', e => { e.preventDefault(); if (canMove()) S.cur.rope ? S.drop() : S.jump(); });
+for (const [id, d] of [['#bUp', -1], ['#bDn', 1]]) { const b = $(id); b.addEventListener('pointerdown', e => { e.preventDefault(); reel = d; try { b.setPointerCapture(e.pointerId); } catch (x) {} }); for (const n of ['pointerup', 'pointercancel', 'lostpointercapture']) b.addEventListener(n, () => { if (reel === d) reel = 0; }); }
 $('#bWep').onclick = () => { if (myTurn()) { $('#banner').classList.remove('go'); $('#arsenal').classList.toggle('hidden'); } };
 $('#arsenal').onclick = e => { const b = e.target.closest('button'); if (b && myTurn() && S.setWeapon(b.dataset.k)) tone(500, 700, 0.06, 'triangle', 0.15); $('#arsenal').classList.add('hidden'); };
 $('#bRide').onclick = () => { if (myTurn()) S.cur.armor > 0 ? S.leave() : S.board(); wepKey = ''; };
 $('#bPlant').onclick = () => { if (myTurn()) S.place(); };
-addEventListener('keydown', e => { if (e.repeat || mode === 'demo') return; const k = e.key.toLowerCase(); if (k === 'a' || k === 'arrowleft') held = -1; else if (k === 'd' || k === 'arrowright') held = 1; else if (k === ' ' && canMove()) { e.preventDefault(); S.jump(); } else if (k === 'escape') setPause(!paused); else if (k === 'e' && myTurn()) { S.cur.armor > 0 ? S.leave() : S.board(); } else if (+k >= 1 && myTurn()) { const q = K.ORDER.filter(x => S.has(S.cur, x)); if (q[k - 1]) S.setWeapon(q[k - 1]); } });
-addEventListener('keyup', e => { if (['a', 'd', 'arrowleft', 'arrowright'].includes(e.key.toLowerCase())) held = 0; });
+addEventListener('keydown', e => { if (e.repeat || mode === 'demo') return; const k = e.key.toLowerCase(); if (k === 'a' || k === 'arrowleft') held = -1; else if (k === 'd' || k === 'arrowright') held = 1; else if (k === 'w' || k === 'arrowup') reel = -1; else if (k === 's' || k === 'arrowdown') reel = 1; else if (k === ' ' && canMove()) { e.preventDefault(); S.cur.rope ? S.drop() : S.jump(); } else if (k === 'escape') setPause(!paused); else if (k === 'e' && myTurn()) { S.cur.armor > 0 ? S.leave() : S.board(); } else if (+k >= 1 && myTurn()) { const q = K.ORDER.filter(x => S.has(S.cur, x)); if (q[k - 1]) S.setWeapon(q[k - 1]); } });
+addEventListener('keyup', e => { if (['a', 'd', 'arrowleft', 'arrowright'].includes(e.key.toLowerCase())) held = 0; if (['w', 's', 'arrowup', 'arrowdown'].includes(e.key.toLowerCase())) reel = 0; });
 addEventListener('contextmenu', e => e.preventDefault());
 document.addEventListener('touchmove', e => e.preventDefault(), { passive: false });
-function setPause(v) { if (mode === 'demo' || S.phase === 'over') return; paused = v; drag = null; strikeX = null; held = 0; $('#pause').classList.toggle('hidden', !v); }
+function setPause(v) { if (mode === 'demo' || S.phase === 'over') return; paused = v; drag = null; strikeX = null; held = reel = 0; KebalMusic.set(v ? null : 'perang'); if (!v && S.water < H - 21) KebalMusic.tempo(1.28); $('#pause').classList.toggle('hidden', !v); }
 document.addEventListener('visibilitychange', () => { if (document.hidden) setPause(true); });
 $('#bPause').onclick = () => setPause(true); $('#pGo').onclick = () => setPause(false);
 const toMenu = () => { wins = [0, 0, 0, 0]; first = 0; begin('demo'); }; $('#pQuit').onclick = $('#oQuit').onclick = toMenu;
 $('#oGo').onclick = () => begin('main');
 // ---------- pilih pasukan ----------
-let tab = 0, slot = 0;
+let tab = 0, slot = 0, style = false; const esc = t => t.replace(/[&<>"]/g, x => `&#${x.charCodeAt(0)};`);
 function openSetup(ai1) { audio(); save.ai = [false, ai1, true, true]; tab = slot = 0; $('#menu').classList.add('hidden'); $('#setup').classList.remove('hidden'); setupUI(); }
 $('#goAI').onclick = () => openSetup(true); $('#go2P').onclick = () => openSetup(false); $('#sBack').onclick = () => { $('#setup').classList.add('hidden'); $('#menu').classList.remove('hidden'); };
 $('#sGo').onclick = () => { store(); wins = [0, 0, 0, 0]; first = 0; begin('main'); };
 const icons = {};
-function icon(type, t) {
-  const id = type + t; if (icons[id]) return icons[id]; const k = document.createElement('canvas'), d = K.UNITS[type], z = d.cls === 'tank' ? 2 : 2.6; k.width = 168; k.height = 132; c = k.getContext('2d'); c.setTransform(z, 0, 0, z, d.cls === 'tank' ? 72 : 76, 122);
-  try { drawBody({ type, def: d, team: t, x: 0, y: 0, face: 1, aim: -0.35, air: true, icon: true, tilt: 0, walk: 0 }, false); } finally { c = main; } return icons[id] = k.toDataURL();
+function icon(type, t, hat) {
+  const id = type + t + '_' + (hat || 0); if (icons[id]) return icons[id]; const k = document.createElement('canvas'), d = K.UNITS[type], z = hat ? 2 : d.cls === 'tank' ? 2 : 2.6; k.width = 168; k.height = 132; c = k.getContext('2d'); c.setTransform(z, 0, 0, z, d.cls === 'tank' ? 72 : 76, 126);
+  try { drawBody({ type, def: d, team: t, x: 0, y: 0, face: 1, aim: -0.35, air: true, icon: true, tilt: 0, walk: 0, hat }, false); } finally { c = main; } return icons[id] = k.toDataURL();
 }
 function setupUI() {
   save.size = Math.min(save.size, K.MAX_UNITS[save.n]); if (tab >= save.n || save.ai[tab]) tab = Math.max(0, save.ai.slice(0, save.n).indexOf(false)); slot = Math.min(slot, save.size - 1);
   const none = !humans(); document.querySelectorAll('#sN button').forEach(b => b.classList.toggle('on', +b.dataset.v === save.n));
   $('#sWho').innerHTML = Array.from({ length: save.n }, (_, t) => `<button type="button" data-t="${t}" style="background:${TC[t]}">${TN[t]}<small>${save.ai[t] ? 'AI' : 'Orang'}</small></button>`).join('');
   $('#sSize').textContent = save.size; $('#sMap').textContent = save.map < 0 ? 'Rawak' : K.MAPS[save.map]; $('#lv').classList.toggle('off', humans() === save.n); lvUI();
-  $('#sTabs').innerHTML = none ? '<span>Semua AI: duduk tengok je</span>' : Array.from({ length: save.n }, (_, t) => save.ai[t] ? '' : `<button type="button" data-t="${t}" class="${t === tab ? 'on' : ''}" style="--c:${TC[t]}">${TN[t]}</button>`).join('') + '<button type="button" data-r="1">Rawak</button>';
-  $('#sSlots').innerHTML = none ? '' : save.squads[tab].slice(0, save.size).map((k, i) => `<button type="button" data-i="${i}" class="${i === slot ? 'on' : ''}" aria-label="Tempat ${i + 1}: ${K.UNITS[k].name}"><img src="${icon(k, tab)}" alt=""></button>`).join('');
+  $('#sTabs').innerHTML = none ? '<span>Semua AI: duduk tengok je</span>' : Array.from({ length: save.n }, (_, t) => save.ai[t] ? '' : `<button type="button" data-t="${t}" class="${t === tab ? 'on' : ''}" style="--c:${TC[t]}">${TN[t]}</button>`).join('') + `<i></i><button type="button" data-g="1" class="${style ? 'on' : ''}" style="--c:#e0a100">Gaya</button><button type="button" data-r="1">Rawak</button>`;
+  $('#sSlots').innerHTML = none ? '' : save.squads[tab].slice(0, save.size).map((k, i) => `<button type="button" data-i="${i}" class="${i === slot ? 'on' : ''}" aria-label="Tempat ${i + 1}: ${K.UNITS[k].name}"><img src="${icon(k, tab, save.hats[tab][i])}" alt=""></button>`).join('');
   const cur = save.squads[tab][slot]; $('#sPal').innerHTML = none ? '' : K.TYPES.map(k => `<button type="button" data-k="${k}" class="${k === cur ? 'on' : ''}"><img src="${icon(k, tab)}" alt=""><span>${K.UNITS[k].name}</span><small>${K.UNITS[k].info}</small></button>`).join('');
+  $('#sPal').classList.toggle('style', style && !none);
+  if (style && !none) {
+    const nm = save.names[tab][slot], lock = (k, i) => unlocked(k, i) ? '' : `<em>${need(k, i)} ★</em>`;
+    $('#sPal').innerHTML = `<div class="nm"><span>Nama</span><button type="button" data-nm="1">${nm ? esc(nm) : 'Rawak'} ✎</button><b>${save.stars} ★</b></div><div class="hats">${HATS.map((h, i) => `<button type="button" data-h="${i}" class="${save.hats[tab][slot] === i ? 'on' : ''}" ${unlocked('topi', i) ? '' : 'disabled'}><img src="${icon(cur, tab, i)}" alt=""><span>${h[1]}</span>${lock('topi', i)}</button>`).join('')}</div><div class="cols8">${COLORS.map((q, i) => { const o = save.colors.indexOf(i), busy = o >= 0 && o < save.n && o !== tab; return `<button type="button" data-c="${i}" class="${save.colors[tab] === i ? 'on' : ''}" ${unlocked('warna', i) && !busy ? '' : 'disabled'} style="background:${q[1]}" aria-label="${q[0]}">${lock('warna', i)}</button>`; }).join('')}</div>`;
+    $('#sInfo').textContent = 'Menang untuk dapat ★. Mudah 1, Sedang 2, Susah 3.'; return;
+  }
   $('#sInfo').textContent = none ? '' : 'Semua askar ada 100 darah dan senjata asas yang sama. Tank jatuh dari langit, siapa cepat dia dapat.';
 }
 $('#setup').addEventListener('click', e => {
-  const b = e.target.closest('button'); if (!b) return; const d = b.dataset, box = b.parentElement.id;
+  const b = e.target.closest('button'); if (!b || b.disabled) return; const d = b.dataset, box = b.parentElement.id;
   if (box === 'sN') save.n = +d.v; else if (box === 'sWho') { save.ai[d.t] = !save.ai[d.t]; if (!save.ai[d.t]) { tab = +d.t; slot = 0; } }
   else if (d.d) save.size = Math.max(1, Math.min(K.MAX_UNITS[save.n], save.size + +d.d));
   else if (d.m) { const n = K.MAPS.length + 1; save.map = (save.map + 1 + +d.m + n) % n - 1; }
+  else if (d.g) style = !style;
+  else if (d.nm) { const v = prompt('Nama askar (kosongkan untuk rawak)', save.names[tab][slot]); if (v == null) return; save.names[tab][slot] = v.trim().slice(0, 10); }
+  else if (d.h) save.hats[tab][slot] = +d.h;
+  else if (d.c) { const i = +d.c, o = save.colors.indexOf(i); if (o >= 0) save.colors[o] = save.colors[tab]; save.colors[tab] = i; recolor(); }
   else if (d.r) save.squads[tab] = save.squads[tab].map(() => randType()); else if (box === 'sTabs') { tab = +d.t; slot = 0; } else if (d.i) slot = +d.i;
   else if (d.k) save.squads[tab][slot] = d.k; else return;
   tone(500, 700, 0.05, 'triangle', 0.12); setupUI(); store();
@@ -219,7 +281,9 @@ $('#setup').addEventListener('click', e => {
 $('#goHow').onclick = () => { $('#menu').classList.add('hidden'); $('#how').classList.remove('hidden'); }; $('#howX').onclick = () => { $('#how').classList.add('hidden'); $('#menu').classList.remove('hidden'); };
 const lvUI = () => document.querySelectorAll('#lv button').forEach(b => { const on = +b.dataset.v === save.lv; b.classList.toggle('on', on); b.setAttribute('aria-pressed', on); });
 $('#lv').onclick = e => { const b = e.target.closest('button'); if (b) { save.lv = +b.dataset.v; store(); lvUI(); } }; lvUI();
-const muteUI = () => document.querySelectorAll('.mute').forEach(b => b.textContent = save.mute ? 'Bunyi: tutup' : 'Bunyi: buka'); document.querySelectorAll('.mute').forEach(b => b.onclick = () => { save.mute = !save.mute; store(); muteUI(); audio(); tone(600, 900, 0.1, 'triangle', 0.2); }); muteUI();
+const muteUI = () => document.querySelectorAll('.mute').forEach(b => b.textContent = save.mute ? 'Bunyi: tutup' : 'Bunyi: buka'); document.querySelectorAll('.mute').forEach(b => b.onclick = () => { save.mute = !save.mute; store(); muteUI(); audio(); KebalMusic.enable(save.music && !save.mute); tone(600, 900, 0.1, 'triangle', 0.2); }); muteUI();
+const optUI = () => { document.querySelectorAll('.mus').forEach(b => b.textContent = save.music ? 'Muzik: buka' : 'Muzik: tutup'); $('#pCam').textContent = save.cam ? 'Kamera: hidup' : 'Kamera: tetap'; };
+document.querySelectorAll('.mus').forEach(b => b.onclick = () => { save.music = !save.music; store(); optUI(); audio(); KebalMusic.enable(save.music && !save.mute); }); $('#pCam').onclick = () => { save.cam = !save.cam; store(); optUI(); }; optUI();
 
 // ---------- lukis ----------
 const poly = (p, f, lw) => { c.beginPath(); p.forEach(([x, y], i) => i ? c.lineTo(x, y) : c.moveTo(x, y)); c.closePath(); ink(f, lw); };
@@ -230,21 +294,37 @@ function slope(u) { if (u.air) return u.tilt || 0; const f = u.face, a = S.top(u
 // w = lebar badan; px = tempat laras melekat; lw = panjang laras
 const ART = { tank: { w: 62, px: 1, lw: 36 }, berat: { w: 70, px: 3, lw: 38 }, laju: { w: 56, px: 3, lw: 32 }, artileri: { w: 64, px: 7, lw: 46 } };
 const HOLD = { snipe: [36, 0.36], shotgun: [27, 0.35], bat: [27, 0.1], grenade: [13, 0.2], dinamit: [12, 0.2], mine: [17, 0.25], medkit: [17, 0.25], teleport: [19, 0.25], air: [12, 0.2] };
+// Topi: guna sprite h_<nama> kalau ada dalam atlas, kalau tak lukis sendiri. Titik (0, -27) = garis dahi.
+function drawHat(i) {
+  if (!i) return; const n = HATS[i][0]; c.save(); c.translate(0, -27);
+  if (AT['h_' + n]) { spr('h_' + n, n === 'koboi' ? 42 : n === 'mahkota' ? 31 : 35, 0.5, 0.94); c.restore(); return; }
+  const p = (d, f, lw) => { c.beginPath(); d(); ink(f, lw || 3.5); };
+  if (n === 'koboi') { p(() => { c.moveTo(-10, -2); c.bezierCurveTo(-13, -22, -5, -20, 0, -16); c.bezierCurveTo(5, -20, 13, -22, 10, -2); c.closePath(); }, '#b8743a'); p(() => { c.moveTo(-21, -6); c.quadraticCurveTo(0, 8, 21, -6); c.quadraticCurveTo(14, 5, 0, 5); c.quadraticCurveTo(-14, 5, -21, -6); }, '#b8743a'); c.fillStyle = '#5f3a1c'; c.fillRect(-10, -6, 20, 3.5); }
+  else if (n === 'chef') { p(() => { c.arc(-8, -16, 8, 0, 7); }, '#fff'); p(() => { c.arc(8, -16, 8, 0, 7); }, '#fff'); p(() => { c.arc(0, -20, 9, 0, 7); }, '#fff'); c.fillStyle = '#fff'; c.fillRect(-9, -18, 18, 9); rr(-13, -10, 26, 12, 3, '#fff', 3.5); }
+  else if (n === 'ayam') { for (const x of [-6, 0, 6]) circ(x, -19 + Math.abs(x) * 0.4, 4.5, '#ff4a3d', 3); p(() => { c.arc(0, -4, 15, Math.PI, 0); c.lineTo(15, 2); c.lineTo(-15, 2); c.closePath(); }, '#fff'); poly([[13, -8], [25, -3], [13, 1]], '#ffb02e', 3); circ(6, -8, 2.6, INK, 0); }
+  else if (n === 'sihir') { poly([[-12, 0], [-3, -34], [-9, -40], [6, -33], [12, 0]], '#5a45b8', 3.5); p(() => { c.ellipse(0, 1, 20, 5.5, 0, 0, 7); }, '#5a45b8'); circ(1, -13, 2.6, '#ffc531', 0); circ(-3, -23, 1.9, '#ffc531', 0); circ(5, -6, 1.7, '#ffc531', 0); }
+  else { poly([[-14, 2], [-16, -17], [-7, -8], [0, -21], [7, -8], [16, -17], [14, 2]], '#ffc531', 3.5); circ(0, -4, 2.8, '#ff5a4f', 0); circ(-8, -3, 2, '#2f9bff', 0); circ(8, -3, 2, '#2f9bff', 0); }
+  c.restore();
+}
+function gunTali() { if (AT.w_tali) return spr('w_tali', 32, 0.4, 0.5); rr(-9, -4, 18, 8, 3, '#8c97a8', 3.5); rr(-6, 2, 6, 8, 2, '#5f3a1c', 3); circ(-1, 0, 4, '#e8c489', 2.5); c.strokeStyle = INK; c.lineWidth = 6; c.lineCap = 'round'; const h = () => { c.beginPath(); c.moveTo(9, 0); c.lineTo(17, 0); c.moveTo(13, -6); c.quadraticCurveTo(20, -6, 20, 0); c.quadraticCurveTo(20, 6, 13, 6); c.stroke(); }; h(); c.strokeStyle = '#dfe5ee'; c.lineWidth = 2.6; h(); c.lineCap = 'butt'; }
 function drawBody(u, on) {
-  const t = u.team, f = u.face, ty = u.type; c.save(); c.translate(u.x, u.y + 2);
+  const t = u.team, f = u.face, ty = u.type;
+  if (u.rope) { c.strokeStyle = INK; c.lineWidth = 5; c.beginPath(); c.moveTo(u.x, u.y - 19); c.lineTo(u.rope.x, u.rope.y); c.stroke(); c.strokeStyle = '#e8c489'; c.lineWidth = 2.2; c.stroke(); circ(u.rope.x, u.rope.y, 4, '#cfd8e6', 3); }
+  c.save(); c.translate(u.x, u.y + 2);
   if (u.def.cls === 'tank') {
     const a = slope(u), A = ART[ty]; c.rotate(a);
     const gun = () => { c.save(); c.translate(A.px * f, -u.def.pv); c.rotate(u.aim - a); if (f < 0) c.scale(1, -1); c.translate(u.def.barrel + 4 - A.lw, 0); spr('l_' + ty + t, A.lw, 0, 0.5); c.restore(); };
-    if (u.base) { const q = AT['s_' + u.base + t]; c.save(); c.scale(f, 1); c.translate(ty === 'artileri' ? -13 : -5, -u.def.h + (ty === 'artileri' ? 20 : 21)); spr('s_' + u.base + t, 36 * q[2] / q[3], 0.5, 1); c.restore(); }
+    if (u.base) { const q = AT['s_' + u.base + t]; c.save(); c.scale(f, 1); c.translate(ty === 'artileri' ? -13 : -5, -u.def.h + (ty === 'artileri' ? 20 : 21)); spr('s_' + u.base + t, 36 * q[2] / q[3], 0.5, 1); c.scale(36 / 42, 36 / 42); drawHat(u.hat); c.restore(); }
     if (ty !== 'artileri') gun();
     c.save(); c.scale(f, 1); if (on && held) c.translate(0, Math.sin(u.walk * 0.8) * 0.8); spr('b_' + ty + t, A.w, 0.5, 1); c.restore();
     if (ty === 'artileri') gun();
   } else {
     const moving = on && held && !u.air, W0 = on ? S.weapon : u.def.main, st = Math.sin(u.walk * 0.33);
     const n = (u.air && !u.icon ? 'a_' : moving && st > 0 ? 'j_' : 's_') + ty + t, q = AT[n];
-    c.save(); c.scale(f, 1); if (moving) c.translate(0, -Math.abs(st) * 2.5); spr(n, 42 * q[2] / q[3], 0.5, 1); c.restore();
+    c.save(); c.scale(f, 1); if (moving) c.translate(0, -Math.abs(st) * 2.5); spr(n, 42 * q[2] / q[3], 0.5, 1); drawHat(u.hat); c.restore();
+    if (u.rope) { c.restore(); return; }
     const H0 = HOLD[W0] || [30, 0.42], k = W0 === 'shell' || !HOLD[W0] ? 'bazuka' : W0;
-    c.save(); c.translate(2 * f, -u.def.pv + 2); c.rotate(u.aim); if (f < 0) c.scale(1, -1); if (H0[1] <= 0.25 && k !== 'bat') { c.translate(9, 0); c.rotate(f < 0 ? u.aim - Math.PI : -u.aim); } spr('w_' + k, H0[0], H0[1], 0.5); c.restore();
+    c.save(); c.translate(2 * f, -u.def.pv + 2); c.rotate(u.aim); if (f < 0) c.scale(1, -1); if (H0[1] <= 0.25 && k !== 'bat') { c.translate(9, 0); c.rotate(f < 0 ? u.aim - Math.PI : -u.aim); } W0 === 'tali' ? gunTali() : spr('w_' + k, H0[0], H0[1], 0.5); c.restore();
   }
   c.restore();
 }
@@ -284,11 +364,11 @@ function drawProj(p) {
 }
 function draw(dt) {
   c.setTransform(dpr, 0, 0, dpr, 0, 0); const bg = bgs[THEMES.indexOf(th)];
-  if (bg.complete && bg.naturalWidth) { const k = Math.max(vw / 1536, vh / 1024); c.drawImage(bg, (vw - 1536 * k) / 2, vh - 1024 * k, 1536 * k, 1024 * k); } else { c.fillStyle = th.sky[0]; c.fillRect(0, 0, vw, vh); }
+  if (bg.complete && bg.naturalWidth) { const k = Math.max(vw / 1536, vh / 1024); const q = 1 + (cam.z - 1) * 0.3, wd = 1536 * k * q, hg = 1024 * k * q, px = sc > sc0 ? (ox + (W * sc - vw) / 2) * 0.12 : 0; c.drawImage(bg, Math.min(0, Math.max(vw - wd, (vw - wd) / 2 + px)), vh - hg, wd, hg); } else { c.fillStyle = th.sky[0]; c.fillRect(0, 0, vw, vh); }
   c.fillStyle = th.dot; c.globalAlpha = 0.5; for (const s of stars) { s[0] += dt * 0.012 * (S.wind + (s[2] - 2) * 0.4); if (s[0] > 1.05) s[0] -= 1.1; if (s[0] < -0.05) s[0] += 1.1; c.beginPath(); c.arc(s[0] * vw, s[1] * vh * 0.6, s[2] * 0.8, 0, 7); c.fill(); } c.globalAlpha = 1;
   const sx = shake ? (Math.random() - 0.5) * shake : 0, sy = shake ? (Math.random() - 0.5) * shake : 0;
   c.setTransform(dpr * sc, 0, 0, dpr * sc, dpr * (ox + sx * sc), dpr * (oy + sy * sc));
-  const L = -ox / sc - 20, R = W + ox / sc + 20;
+  const L = -ox / sc - 20, R = (vw - ox) / sc + 20;
   c.drawImage(land, 0, 0, W, H);
   for (const m of S.mines) { const l = m.fuse ? clock * 20 % 2 < 1 : clock * 1.5 % 2 < 0.3; c.save(); c.translate(m.x, m.y + 3); spr('w_mine', 22, 0.5, 1); c.restore(); circ(m.x, m.y - 4, 2.8, l ? '#ff5a4f' : TC[m.team], 0); }
   for (const v of S.cars) drawCar(v);
@@ -304,8 +384,8 @@ function draw(dt) {
   c.textAlign = 'center'; c.font = '24px "Lilita One",sans-serif'; for (const n of nums) { n.t += dt; const y = n.y - 34 * Math.min(1, Math.max(0, n.t) * 2.5); c.globalAlpha = Math.min(1, (1.3 - n.t) * 3); c.lineWidth = 6; c.strokeStyle = INK; c.strokeText(n.s, n.x, y); c.fillStyle = n.c || '#fff'; c.fillText(n.s, n.x, y); } c.globalAlpha = 1; nums = nums.filter(n => n.t < 1.25);
   if (S.phase === 'aim' && mode !== 'demo') {
     const u = S.cur, pow = drag ? drag.pow : isAI(S.team) ? u.power : 0;
-    if (drag && pow >= 0.1) S.preview(u, S.weapon, drag.ang, pow, humans() < S.teams ? [0.95, 0.6, 0.38][save.lv] : 0.6).forEach(([x, y], i, a) => circ(x, y, 4.5 - 2.5 * i / a.length, '#fff', 3));
-    if (pow > 0.02 && !K.WEAPONS[S.weapon].flat && S.weapon !== 'bat') { const x = u.x - 26, y = u.y + 12; rr(x, y, 52, 9, 4, '#0007', 4); c.fillStyle = pow > 0.8 ? '#ff5a4f' : '#ffc531'; c.fillRect(x, y, 52 * pow, 9); }
+    if (drag && pow >= 0.1) S.preview(u, S.weapon, drag.ang, pow, humans() < S.teams ? [0.95, 0.6, 0.38][save.lv] : 0.6).forEach(([x, y], i, a) => circ(x, y, S.weapon === 'tali' ? 3 : 4.5 - 2.5 * i / a.length, S.weapon === 'tali' && !a.hit ? '#ff8f86' : '#fff', 3)); if (drag && S.weapon === 'tali') { const h = S.hookAt(u, drag.ang); if (h) circ(h.x, h.y, 7, '#7dff9a', 4); }
+    if (pow > 0.02 && !K.WEAPONS[S.weapon].flat && S.weapon !== 'bat' && S.weapon !== 'tali') { const x = u.x - 26, y = u.y + 12; rr(x, y, 52, 9, 4, '#0007', 4); c.fillStyle = pow > 0.8 ? '#ff5a4f' : '#ffc531'; c.fillRect(x, y, 52 * pow, 9); }
     if (strikeX != null && S.weapon === 'teleport') { const q = S.teleSpot(telePt.x, telePt.y); if (q) { c.globalAlpha = 0.55; drawBody({ ...u, x: q.x, y: q.y }, true); c.globalAlpha = 1; } else { c.lineWidth = 6; c.strokeStyle = '#ff5a4f'; c.beginPath(); c.moveTo(telePt.x - 12, telePt.y - 12); c.lineTo(telePt.x + 12, telePt.y + 12); c.moveTo(telePt.x + 12, telePt.y - 12); c.lineTo(telePt.x - 12, telePt.y + 12); c.stroke(); } }
     else if (strikeX != null) { c.strokeStyle = '#ff5a4f'; c.lineWidth = 3; c.setLineDash([10, 8]); for (let i = -2; i <= 2; i++) { const x = strikeX + i * 38, y = Math.min(S.top(x, 0), S.water); c.beginPath(); c.moveTo(x, -oy / sc); c.lineTo(x, y); c.stroke(); } c.setLineDash([]); }
   }
@@ -318,12 +398,12 @@ function tick(real) {
   let dt = paused ? 0 : real; clock += dt; if (stop > 0) { stop -= dt; dt = 0; } else if (slow > 0) { slow -= dt; dt *= 0.3; }
   shake = shake < 0.3 ? 0 : shake * Math.pow(0.004, dt); acc += dt;
   while (acc >= DT) {
-    acc -= DT; if (S.phase !== 'over') { if (isAI(S.team)) S.aiStep(mode === 'demo' ? 1 : save.lv); else if (canMove() && held && !drag) S.walk(held); }
+    acc -= DT; if (S.phase !== 'over') { if (isAI(S.team)) S.aiStep(mode === 'demo' ? 1 : save.lv); else if (canMove() && held && (!drag || S.cur.rope)) S.walk(held); S.reel = canMove() ? reel : 0; }
     S.step(); const ev = S.events.splice(0); ev.forEach(handle);
   }
   if (overT > 0 && (overT -= real) <= 0) mode === 'demo' ? begin('demo') : finish();
-  hud(); draw(dt);
+  if (!paused) moveCam(real); if (strikeX != null && strikeP) { telePt = world(strikeP); strikeX = telePt.x; } hud(); draw(dt);
 }
 atlas.onload = () => { begin('demo'); requestAnimationFrame(frame); }; atlas.src = 'sprites/atlas.webp';
-window.KebalUI = { setMap(i) { save.map = i; }, get S() { return S; }, tick, begin, setTheme(i) { th = THEMES[i]; paintLand(); }, set paused(v) { paused = v; } };
+window.KebalUI = { cam, save, recolor, setMap(i) { save.map = i; }, get S() { return S; }, tick, begin, setTheme(i) { th = THEMES[i]; paintLand(); }, set paused(v) { paused = v; } };
 })();

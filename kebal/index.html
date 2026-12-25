@@ -21,7 +21,7 @@
   <button id="bPause" type="button" aria-label="Pause">II</button>
   <div id="move">
     <div class="fuel"><i id="fuel"></i></div>
-    <button id="bL" type="button" aria-label="Gerak kiri">◀</button><button id="bR" type="button" aria-label="Gerak kanan">▶</button><button id="bJ" type="button">Lompat</button><button id="bRide" class="hidden" type="button"></button>
+    <button id="bL" type="button" aria-label="Gerak kiri">◀</button><button id="bR" type="button" aria-label="Gerak kanan">▶</button><button id="bJ" type="button">Lompat</button><button id="bUp" class="rp" type="button" aria-label="Pendekkan tali">▲</button><button id="bDn" class="rp" type="button" aria-label="Panjangkan tali">▼</button><button id="bRide" class="hidden" type="button"></button>
   </div>
   <button id="bWep" type="button" aria-label="Tukar senjata"></button>
   <button id="bPlant" class="hidden" type="button">Tanam</button>
@@ -32,7 +32,7 @@
 
 <main id="menu" class="sheet">
   <a class="hub" href="../">‹ Games</a>
-  <button class="mute" type="button" aria-label="Bunyi"></button>
+  <div class="corner"><button class="mus link" type="button" aria-label="Muzik"></button><button class="mute" type="button" aria-label="Bunyi"></button></div>
   <h1><img src="sprites/logo.webp" alt="Kebal!"></h1>
   <div class="acts"><button id="goAI" class="big" type="button">Lawan AI</button><button id="go2P" class="big blue" type="button">Main ramai</button></div>
   <button id="goHow" class="link" type="button">Cara main</button>
@@ -58,6 +58,7 @@
     <li><b>Tukar unit:</b> tap askar kau yang lain sebelum bergerak.</li>
     <li><b>Senjata:</b> tekan butang senjata kat kanan bawah. Nombor +2 maksudnya terbuka lagi 2 pusingan.</li>
     <li><b>Tank:</b> pergi dekat tank kosong, tekan Naik tank. Perisai tank serap damage, dan bila hancur askar tercampak keluar.</li>
+    <li><b>Tali:</b> cangkuk tanah, ayun guna ◀ ▶, tekan Lepas untuk terbang. Lepas mendarat, kau masih boleh menembak.</li>
     <li><b>Dinamit dan periuk api:</b> letak, lepas tu ada 3 saat lebih untuk lari.</li>
     <li><b>Peti dari langit:</b> sentuh untuk dapat senjata atau darah. Kalau kena bom, peti meletup.</li>
     <li><b>Tanah boleh hancur:</b> korek bawah lawan sampai dia jatuh ke air.</li>
@@ -65,11 +66,12 @@
   </ul>
   <button id="howX" class="big" type="button">Faham</button>
 </section>
-<section id="pause" class="sheet dim hidden"><h2>Pause</h2><div class="acts"><button id="pGo" class="big" type="button">Sambung</button><button id="pQuit" class="big grey" type="button">Keluar</button></div><button class="mute link" type="button" aria-label="Bunyi"></button></section>
-<section id="over" class="sheet dim hidden"><h2 id="oT"></h2><p id="oP"></p><div class="acts"><button id="oGo" class="big" type="button">Main lagi</button><button id="oQuit" class="big grey" type="button">Menu</button></div></section>
+<section id="pause" class="sheet dim hidden"><h2>Pause</h2><div class="acts"><button id="pGo" class="big" type="button">Sambung</button><button id="pQuit" class="big grey" type="button">Keluar</button></div><div class="opts"><button class="mute link" type="button" aria-label="Bunyi"></button><button class="mus link" type="button" aria-label="Muzik"></button><button id="pCam" class="link" type="button"></button></div></section>
+<section id="over" class="sheet dim hidden"><h2 id="oT"></h2><p id="oP"></p><p id="oStar"></p><div class="acts"><button id="oGo" class="big" type="button">Main lagi</button><button id="oQuit" class="big grey" type="button">Menu</button></div></section>
 </div>
 <script src="sprites/atlas.js"></script>
 <script src="core.js"></script>
+<script src="music.js"></script>
 <script src="game.js"></script>
 </body>
 </html>

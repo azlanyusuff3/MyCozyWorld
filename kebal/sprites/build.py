@@ -40,6 +40,9 @@ for i, n in enumerate(['shell', 'cluster', 'lantun', 'drill', 'napalm', 'mega'])
 add('w_bomblet', biggest(p[1]), .24)
 for i, n in enumerate(['mine', 'medkit', 'teleport', 'air', 'jet']): add('w_' + n, w[i], .3 if n != 'jet' else .45)
 
+if os.path.exists(S + 'hat.png'):   # topi ganjaran + pistol tali
+    for n, e in zip(['h_koboi', 'h_chef', 'h_ayam', 'h_sihir', 'h_mahkota', 'w_tali'], cells('hat.png')): add(n, e, .3)
+
 out.sort(key=lambda o: -o[1].height); W = 1024; x = y = rh = 2; m = {}; pos = []
 rh = 0
 for n, im in out:

@@ -30,6 +30,7 @@ const WEAPONS = {
   mega:     { name: 'Bom mega', mode: 'aim', who: 'tank', ammo: 1, wind: 1, r: 95, dmg: 72, cost: 34, delay: 3 },
   mine:     { name: 'Periuk api', mode: 'place', verb: 'Tanam', who: 'askar', ammo: 2, r: 52, dmg: 46 },
   dinamit:  { name: 'Dinamit', mode: 'place', verb: 'Letak', who: 'askar', ammo: 1, r: 80, dmg: 75, fuse: 4, bouncy: 1 },
+  tali:     { name: 'Tali', mode: 'aim', who: 'askar', ammo: 3, rope: 360 },
   medkit:   { name: 'Rawat', mode: 'place', verb: 'Rawat', who: u => u === 'medik', ammo: 3, heal: 40, range: 95 },
   teleport: { name: 'Teleport', mode: 'point', who: 'both', ammo: 1 },
   air:      { name: 'Airstrike', mode: 'point', who: 'both', ammo: 1, delay: 2, r: 40, dmg: 28 },
@@ -39,6 +40,7 @@ const AI_LV = [
   { ang: 0.055, pow: 0.045, think: 0.9 },
   { ang: 0.015, pow: 0.014, think: 0.7 },
 ];
+const PERSONA = ['pendendam', 'pemburu', 'gila', 'licik'];   // perangai pasukan AI
 const TURN_TIME = 45, RETREAT = 3.7, MAX_UNITS = { 2: 6, 3: 5, 4: 4 };
 const ORDER = Object.keys(WEAPONS), TYPES = Object.keys(UNITS).filter(k => UNITS[k].cls === 'askar'), TANKS = Object.keys(UNITS).filter(k => UNITS[k].cls === 'tank');
 
@@ -82,7 +84,7 @@ function create(opt) {
   const rnd = rngOf(opt.seed == null ? Math.random() * 2 ** 32 : opt.seed);
   const squads = opt.squads || [['askar', 'sniper', 'medik'], ['askar', 'sniper', 'medik']], NT = squads.length, FLOOD_TURN = Math.round(12 + 1.7 * squads.flat().length);
   const S = {
-    teams: NT, fires: [], crates: [], cars: [],
+    teams: NT, swing: 0, reel: 0, hooks: 0, grudge: [], persona: squads.map(() => PERSONA[Math.floor(rnd() * 4)]), fires: [], crates: [], cars: [],
     W, H, rnd, units: [], proj: [], mines: [], events: [], ammo: squads.map(() => ({})), turn: 0, team: opt.first || 0, phase: 'aim', t: 0,
     timer: TURN_TIME, wind: 0, water: H - 20, winner: null, jet: null, weapon: 'shell', idx: squads.map(() => -1), cur: null, wait: 0,
   };
@@ -125,6 +127,7 @@ function create(opt) {
 
   function hurt(u, d) {
     d = Math.round(d); if (u.dead || d <= 0) return;
+    if (S.cur && S.cur.team !== u.team) S.grudge[u.team] = S.cur;
     if (u.armor > 0) {   // perisai tank serap semua; lebihan tak kena askar
       u.armor = Math.max(0, u.armor - d); if (!u.armor) u.eject = true; ev('hurt', { u, d, armor: true, x: u.x, y: u.y - u.def.h }); if (u === S.cur && live()) endAct(); return;
     }
@@ -158,11 +161,34 @@ function create(opt) {
     if (u.vy > 160) ev('land', { x: u.x, y: u.y });
     u.vx = u.vy = 0; u.air = false;
   }
+  // ---------- tali ----------
+  const ray = (x, y, a, max) => { const dx = Math.cos(a), dy = Math.sin(a); for (let d = 14; d < max; d += 2) { const X = x + dx * d, Y = y + dy * d; if (Y < -60) return null; if (solid(X, Y)) return { x: X, y: Y, len: d }; } return null; };
+  S.hookAt = (u, a) => ray(u.x, u.y - 19, a, WEAPONS.tali.rope);
+  const hits = (x, y) => solid(x, y) || solid(x, y - 36) || solid(x - 8, y - 18) || solid(x + 8, y - 18);
+  S.drop = () => { const u = S.cur; if (!u.rope) return false; u.rope = null; const v = Math.hypot(u.vx, u.vy); if (v > 520) { u.vx *= 520 / v; u.vy *= 520 / v; } ev('lepas', { x: u.x, y: u.y }); return true; };
+  function hook(u, a) {
+    if (!u.rope && !u.air && S.hooks === 0 || S.hooks > 0) { const h = S.hookAt(u, a); if (!h) return ev('miss', { x: u.x, y: u.y, a }), false; if (!S.hooks) { S.ammo[S.team].tali--; S.hooks = 7; } S.hooks--; u.rope = h; u.air = true; S.moved = true; if (!solid(u.x, u.y - 6)) u.y -= 5; ev('hook', { x: h.x, y: h.y }); return true; }
+    return false;
+  }
+  function stepRope(u) {
+    const r = u.rope; if (!solid(r.x, r.y)) { u.rope = null; return; }   // tempat cangkuk dah hancur
+    const cy = 19; let dx = u.x - r.x, dy = u.y - cy - r.y, d = Math.hypot(dx, dy) || 1;
+    r.len = clamp(r.len + S.reel * 150 * DT, 26, WEAPONS.tali.rope); u.vy += G * DT;
+    if (S.swing) { const tx = -dy / d, ty = dx / d, k = (tx * S.swing >= 0 ? 1 : -1) * 330 * DT; u.vx += tx * k; u.vy += ty * k; u.face = S.swing; }
+    u.vx *= 0.9985; u.vy *= 0.9985;
+    let nx = u.x + u.vx * DT, ny = u.y + u.vy * DT; dx = nx - r.x; dy = ny - cy - r.y; d = Math.hypot(dx, dy) || 1;
+    if (d > r.len) { const ux = dx / d, uy = dy / d, out = u.vx * ux + u.vy * uy; if (out > 0) { u.vx -= out * ux; u.vy -= out * uy; } const k = Math.max(r.len, d - 5); nx = r.x + ux * k; ny = r.y + uy * k + cy; }
+    if (hits(nx, ny)) { if (!hits(nx, u.y)) { u.x = nx; u.vy *= -0.3; } else if (!hits(u.x, ny)) { u.y = ny; u.vx *= -0.5; } else { u.vx *= -0.5; u.vy *= -0.5; r.len = Math.min(r.len + 1, WEAPONS.tali.rope); } }
+    else { u.x = nx; u.y = ny; }
+    const a = Math.atan2(u.y - cy - r.y, u.x - r.x), L = Math.hypot(u.y - cy - r.y, u.x - r.x);   // tali melilit bucu
+    for (let k = L - 16; k > 12; k -= 3) if (solid(r.x + Math.cos(a) * k, r.y + Math.sin(a) * k)) { r.x += Math.cos(a) * k; r.y += Math.sin(a) * k; r.len = L - k; break; }
+  }
   function stepUnit(u) {
     if (u.dead) return;
     if (u.eject) eject(u);
     if (!u.air && !solid(u.x, u.y + 1)) u.air = true;
-    if (u.air) {
+    if (u.rope) stepRope(u);
+    else if (u.air) {
       u.vy = Math.min(u.vy + G * DT, 900);
       const n = Math.ceil(Math.max(Math.abs(u.vx), Math.abs(u.vy)) * DT) || 1, sx = u.vx * DT / n, sy = u.vy * DT / n;
       for (let i = 0; i < n; i++) {
@@ -211,7 +237,8 @@ function create(opt) {
     return { kind: wep, x, y, vx: Math.cos(ang) * v, vy: Math.sin(ang) * v, t: 0, r: wep === 'shell' ? u.def.sr : w.r * boost, dmg: wep === 'shell' ? u.def.sd : w.dmg * boost, fuse: w.fuse, bouncy: w.bouncy, flat: !!w.flat, life: w.life, drill: w.drill, hops: w.hops, wind: S.wind * 14 * (w.wind || 0), owner: u };
   }
   S.preview = (u, wep, ang, pow, secs) => {
-    const w = WEAPONS[wep], out = []; if (w.flat || wep === 'bat') { const m = wep === 'bat' ? 55 : 200; for (let d = u.def.barrel + 8; d < m; d += 17) out.push([u.x + Math.cos(ang) * d, u.y - u.def.pv + Math.sin(ang) * d]); return out; }
+    const w = WEAPONS[wep], out = []; if (w.rope) { const h = S.hookAt(u, ang), m = h ? h.len : w.rope; for (let d = 26; d < m; d += 15) out.push([u.x + Math.cos(ang) * d, u.y - 19 + Math.sin(ang) * d]); out.hit = h; return out; }
+    if (w.flat || wep === 'bat') { const m = wep === 'bat' ? 55 : 200; for (let d = u.def.barrel + 8; d < m; d += 17) out.push([u.x + Math.cos(ang) * d, u.y - u.def.pv + Math.sin(ang) * d]); return out; }
     const p = shot(u, wep, ang, pow); for (let i = 0; i < secs * 60; i++) { if (stepProj(p, [])) break; if (i % 4 === 3) out.push([p.x, p.y]); } return out;
   };
 
@@ -250,17 +277,18 @@ function create(opt) {
   function focus(u) { S.cur = u; u.fuel = u.def.fuel; S.weapon = S.canUse(u, u.wep) ? u.wep : u.def.main; }
   S.select = u => { if (S.phase !== 'aim' || u.dead || u.dying != null || u.team !== S.team || S.moved || u === S.cur) return false; S.idx[S.team] = u.slot; focus(u); ev('select', { u }); return true; };
   function startTurn() {
-    S.busy = 0; S.phase = 'aim'; S.timer = TURN_TIME; S.moved = false; S.turn++;
+    S.busy = 0; S.phase = 'aim'; S.timer = TURN_TIME; S.moved = false; S.hooks = 0; S.turn++;
     if (S.turn > 1) S.wind = clamp(Math.round((S.rnd() * 2 - 1) * 5), -5, 5);   // turn pertama tiada angin
     const q = S.units.filter(u => u.team === S.team); for (let i = 0; i < q.length; i++) { S.idx[S.team] = (S.idx[S.team] + 1) % q.length; const u = q[S.idx[S.team]]; if (!u.dead) { focus(u); break; } }
     ev('turn', { team: S.team });
   }
   function nextTeam() { do S.team = (S.team + 1) % NT; while (!alive(S.team).length); startTurn(); dropCar(); dropCrate(); }
   function retreat() { S.phase = 'retreat'; S.timer = RETREAT; S.cur.fuel = Math.max(S.cur.fuel, 160); ev('retreat', {}); }
-  function endAct() { if (live()) { S.phase = 'act'; S.wait = 0; } }
+  function endAct() { if (live()) { S.cur.rope = null; S.phase = 'act'; S.wait = 0; } }
   const spend = k => { if (WEAPONS[k].free !== S.cur.type) S.ammo[S.team][k]--; };
   S.walk = dir => {
-    const u = S.cur; if (!live() || u.air || u.dead || !dir) return;
+    const u = S.cur; if (u.rope) { S.swing = dir; return; }
+    if (!live() || u.air || u.dead || !dir) return;
     if (u.face !== dir) { u.face = dir; u.aim = Math.PI - u.aim; }
     if (u.fuel <= 0) return;
     let d = u.def.speed * DT; S.moved = true; u.walk += d;
@@ -275,6 +303,7 @@ function create(opt) {
   };
   S.jump = () => { const u = S.cur; if (!live() || u.def.cls !== 'askar' || u.air || u.fuel < 30) return false; u.fuel -= 30; u.vy = -u.def.jump; u.vx = u.face * 130; u.air = true; S.moved = true; ev('jump', { x: u.x, y: u.y }); return true; };
   S.fire = (ang, pow) => {
+    if (S.weapon === 'tali') { const u = S.cur; if (S.phase !== 'aim' || u.def.cls !== 'askar' || !S.hooks && !S.canUse(u, 'tali')) return false; u.face = Math.cos(ang) < 0 ? -1 : 1; return hook(u, ang); }
     const u = S.cur, k = S.weapon, w = WEAPONS[k]; if (S.phase !== 'aim' || u.air || w.mode !== 'aim' || !S.canUse(u, k)) return false;
     u.aim = ang; u.face = Math.cos(ang) < 0 ? -1 : 1; spend(k);
     if (k === 'bat') {
@@ -301,6 +330,7 @@ function create(opt) {
   S.step = () => {
     S.t += DT;
     for (const u of S.units) stepUnit(u);
+    S.swing = 0;
     for (const m of S.mines) {
       if (!solid(m.x, m.y + 1)) { m.vy += G * DT; let n = Math.ceil(m.vy * DT); while (n-- > 0 && !solid(m.x, m.y + 1)) m.y++; } else m.vy = 0;
       if (m.fuse) { m.fuse -= DT; if (m.fuse <= 0) { m.gone = true; blast(m.x, m.y - 4, WEAPONS.mine.r, WEAPONS.mine.dmg); } }
@@ -368,20 +398,20 @@ function create(opt) {
   // ---------- AI ----------
   // Kiraan dipecah ikut frame (generator) supaya phone lama tak tersangkut masa AI berfikir.
   const ai = { st: 'think', t: 0 };
-  const sum = (team, x, y, r, dmg) => { let s = 0; for (const u of S.units) { if (u.dead) continue; const hp = u.armor || u.hp, d = Math.min(hp, dmgAt(u, x, y, r, dmg)); if (d) s += (u.team === team ? -1.4 : 1) * (d + (d >= hp ? u.armor ? 12 : (u.team === team && alive(team).length === 1 ? 120 : 30) : 0)); } return s; };
+  const sum = (team, x, y, r, dmg) => { let s = 0; for (const u of S.units) { if (u.dead) continue; const hp = u.armor || u.hp, d = Math.min(hp, dmgAt(u, x, y, r, dmg)); if (d) s += (u.team === team ? -1.4 : u === S.grudge[team] ? S.persona[team] === 'pendendam' ? 1.9 : 1.1 : 1) * (d + (d >= hp ? u.armor ? 12 : (u.team === team && alive(team).length === 1 ? 120 : 30) : 0)); } return s; };
   function evalShot(u, k, a, p) {
     const w = WEAPONS[k], q = shot(u, k, a, p), all = targets(); let r = null;
     for (let i = 0; i < 420; i++) { r = stepProj(q, all); if (r === 'split') { q.kind = 'bomblet'; r = null; } if (r) break; }
     if (r !== 'boom') return -99;
     const [R, D] = k === 'cluster' ? [60, 46] : k === 'napalm' ? [58, 36] : k === 'shotgun' ? [14, 38] : [q.r, q.dmg];
     let near = 1e9; for (const e of foes(u.team)) near = Math.min(near, Math.hypot(e.x - q.x, e.y - q.y));
-    return sum(u.team, q.x, q.y, R, D) - (w.cost || 0) - near * 0.01;
+    return sum(u.team, q.x, q.y, R, D) - (w.cost || 0) * (S.persona[u.team] === 'gila' ? 0.25 : 1) - near * 0.01;
   }
   function* plan(u) {
     let best = { s: -1e9, k: u.def.main, a: u.aim, p: 0.6 }, n = 0;
     const tryIt = (k, a, p) => { const s = evalShot(u, k, a, p); if (s > best.s) best = { s, k, a, p }; };
     for (const k of ORDER) {
-      const w = WEAPONS[k]; if (w.mode !== 'aim' || k === 'bat' || !S.canUse(u, k)) continue;
+      const w = WEAPONS[k]; if (w.mode !== 'aim' || k === 'bat' || k === 'tali' || !S.canUse(u, k)) continue;
       if (w.flat) { for (const e of foes(u.team)) for (const o of [0.3, 0.5, 0.8]) { tryIt(k, Math.atan2(e.y - e.def.h * o - (u.y - u.def.pv), e.x - u.x), 1); } yield; continue; }
       for (let i = 0; i <= 28; i++) for (let j = 2; j <= 12; j++) { tryIt(k, -Math.PI + 0.12 + i * (Math.PI - 0.24) / 28, j / 12); if (++n % 45 === 0) yield; }
     }
@@ -390,6 +420,15 @@ function create(opt) {
     if (S.canUse(u, 'medkit')) { const m = S.patient(u); if (m && m.max - m.hp >= 30 && best.s < 45) best = { s: 45, k: 'medkit' }; }
     if (S.canUse(u, 'dinamit')) { const s = sum(u.team, u.x, u.y - 9, 80, 75) + 1.4 * 75; if (foes(u.team).some(e => Math.hypot(e.x - u.x, e.y - u.y) < 60) && s > best.s + 10) best = { s, k: 'dinamit' }; }
     if (S.has(u, 'bat')) for (const f of [1, -1]) { const a = f > 0 ? -0.6 : Math.PI + 0.6, h = batHits(u, a); if (!h.length || h.some(e => e.team === u.team)) continue; const edge = h.some(e => e.def.cls === 'askar' && (f > 0 ? W - e.x : e.x) < 300); const s = edge ? 80 : 16; if (s > best.s) best = { s, k: 'bat', a, p: 1 }; }
+    const sly = S.persona[u.team] === 'licik', near = foes(u.team).filter(e => Math.abs(e.y - u.y) < 45 && Math.abs(e.x - u.x) < 150);
+    if (S.canUse(u, 'mine') && near.length && !S.mines.some(m => Math.abs(m.x - u.x) < 60)) { const s = (sly ? 44 : 27) + near.length * 4; if (s > best.s) best = { s, k: 'mine' }; }
+    if (S.canUse(u, 'teleport')) {   // lari dari air, keluar bila tersepit, atau terus ke tank
+      const wet = S.turn > FLOOD_TURN - 4 && S.water - u.y < 75, hunt = S.persona[u.team] === 'pemburu', car = S.cars.find(v => v.land && v.armor > 40); let q = null;
+      if (wet || best.s < (sly ? 14 : 5) || hunt && car && best.s < 40) {
+        for (let i = 0; i < 24; i++) { const x = car && i < 3 ? car.x + (i - 1) * 24 : 70 + rnd() * (W - 140), y = top(x, 0) - 1; if (y > S.water - 60) continue; const d = Math.min(...foes(u.team).map(e => Math.hypot(e.x - x, e.y - y))); const s = (S.water - y) / 9 + Math.min(d, 220) / 12 + (car && Math.abs(car.x - x) < 34 && Math.abs(car.y - y) < 30 ? 45 : 0); if (!q || s > q.s) q = { s, x, y: y - 4 }; }
+        if (q) { const s = wet ? 70 : best.s + 1; if (s > best.s) best = { s, k: 'teleport', x: q.x, y: q.y }; }
+      }
+    }
     return best;
   }
   const gauss = () => (rnd() + rnd() + rnd() - 1.5) * 1.4;
@@ -399,7 +438,7 @@ function create(opt) {
     const L = AI_LV[lv], u = S.cur; ai.t += DT;
     if (u.air) return;
     if (ai.st === 'think' && !ai.sought && ai.t > 0.4) {   // kejar peti yang sempat dicapai
-      ai.sought = true; const g = S.crates.concat(u.armor ? [] : S.cars.filter(v => v.armor > 25 && !v.fuse)).filter(k => Math.abs(k.x - u.x) < Math.min(u.fuel - 15, 190) && Math.abs((k.land ? k.y : top(k.x, 0)) - u.y) < 90).sort((a, b) => Math.abs(a.x - u.x) - Math.abs(b.x - u.x))[0];
+      ai.sought = true; const g = S.crates.concat(u.armor ? [] : S.cars.filter(v => v.armor > 25 && !v.fuse)).filter(k => Math.abs(k.x - u.x) < Math.min(u.fuel - 15, S.persona[u.team] === 'pemburu' ? 240 : 170) && Math.abs((k.land ? k.y : top(k.x, 0)) - u.y) < 90).sort((a, b) => Math.abs(a.x - u.x) - Math.abs(b.x - u.x))[0];
       if (g) { ai.st = 'peti'; ai.goal = g; ai.t = 0; ai.gen = ai.done = null; }
     }
     if (ai.st === 'peti') {
@@ -420,6 +459,7 @@ function create(opt) {
     } else if (ai.st === 'aim') {
       const p = ai.plan; S.setWeapon(p.k);
       if (WEAPONS[p.k].mode === 'place') { if (ai.t > 0.7) { ai.walked = false; if (!S.place()) ai.st = 'think'; } return; }
+      if (p.k === 'teleport') { if (ai.t > 0.7) { ai.walked = false; if (!S.teleport(p.x, p.y)) { S.setWeapon(u.def.main); ai.plan = { k: S.weapon, a: u.aim, p: 0.6, s: 0 }; ai.t = 0; } } return; }
       if (p.k === 'air') { if (ai.t > 0.7) { ai.walked = false; S.strike(p.x + gauss() * L.ang * 400); } return; }
       if (p.fa == null) { p.fa = p.a + gauss() * L.ang; p.fp = clamp(p.p + gauss() * L.pow, 0.05, 1); p.a0 = u.aim; if (Math.cos(p.fa) < 0 !== u.face < 0) { u.face *= -1; p.a0 = Math.PI - p.a0; } p.a0 = p.fa + Math.atan2(Math.sin(p.a0 - p.fa), Math.cos(p.a0 - p.fa)); }
       const k = clamp(ai.t / 0.9, 0, 1), e = k * k * (3 - 2 * k); u.aim = p.a0 + (p.fa - p.a0) * e; u.power = p.fp * e;
