@@ -45,6 +45,38 @@ const ORDER = Object.keys(WEAPONS), TYPES = Object.keys(UNITS).filter(k => UNITS
 function rngOf(seed) { let a = seed >>> 0; return () => { a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
 const clamp = (v, a, b) => v < a ? a : v > b ? b : v;
 
+// ---------- map ----------
+const MAPS = ['Bukit Biasa', 'Gunung Tengah', 'Lembah', 'Pulau Terapung', 'Gua', 'Menara Kembar', 'Jambatan', 'Teres', 'Kepulauan', 'Keju', 'Gerbang', 'Gigi Jerung', 'Kawah', 'Dua Tingkat', 'Sarang Semut', 'Tiang Seribu'];
+function buildMap(kind, rnd, mask) {
+  const P = [0, 1, 2, 3].map(() => rnd() * 6.3), M = W / 2, wob = (x, a) => a * (Math.sin(x / 190 + P[0]) * 0.6 + Math.sin(x / 83 + P[1]) * 0.32 + Math.sin(x / 37 + P[2]) * 0.12);
+  const col = (x, a, b, v) => { for (let y = Math.max(0, Math.ceil(a)); y < Math.min(H, b); y++) mask[y * W + x] = v; };
+  // tanah dari f(x) sampai bawah, tepi dibulatkan; [x0, x1] = had pulau
+  const ground = (f, x0 = 34, x1 = W - 34) => { for (let x = Math.max(0, Math.ceil(x0)); x < Math.min(W, x1); x++) { const e = Math.min(x - x0, x1 - x); col(x, Math.max(150, Math.min(530, f(x))) + (e < 26 ? (26 - e) ** 2 * 0.12 : 0), H, 1); } };
+  const blob = (cx, cy, rx, ry, v) => { const q = rnd() * 6; for (let y = Math.max(0, Math.floor(cy - ry * 1.2)); y < Math.min(H, cy + ry * 1.2); y++) for (let x = Math.max(0, Math.floor(cx - rx * 1.2)); x < Math.min(W, cx + rx * 1.2); x++) { const a = (x - cx) / rx, b = (y - cy) / ry, t = Math.atan2(b, a), r = 1 + 0.07 * Math.sin(3 * t + q) + 0.04 * Math.sin(5 * t + q * 2); if (a * a + b * b < r * r) mask[y * W + x] = v; } };
+  // pulau terapung: atas landai, bawah bulat
+  const isle = (cx, cy, rx, ry) => { const q = rnd() * 6; for (let x = Math.ceil(cx - rx); x < cx + rx; x++) { if (x < 0 || x >= W) continue; const k = Math.sqrt(1 - ((x - cx) / rx) ** 2); col(x, cy + 5 * Math.sin(x / 26 + q) + (1 - Math.min(1, k * 2.2)) * 9, cy + 8 + ry * k * (0.85 + 0.15 * Math.sin(x / 13 + q)), 1); } };
+  const both = f => { f(1); f(-1); }, hump = (x, c, w) => Math.exp(-(((x - c) / w) ** 2)), sm = t => t <= 0 ? 0 : t >= 1 ? 1 : t * t * (3 - 2 * t);
+  switch (kind) {
+    case 1: ground(x => 420 + wob(x, 40) - 210 * hump(x, M + (P[0] - 3) * 20, 125)); break;
+    case 2: ground(x => 330 + wob(x, 45) + 180 * hump(x, M, 210)); break;
+    case 3: ground(x => 462 + wob(x, 26)); isle(M, 235, 115, 42); both(d => { isle(M + d * 300, 330, 100, 40); isle(M + d * 480, 215, 85, 34); }); both(d => isle(M + d * 165, 385, 58, 24)); break;
+    case 4: ground(x => 445 + wob(x, 34)); for (let x = 150; x < W - 150; x++) { const e = Math.min(x - 150, W - 150 - x), t = 215 + wob(x * 1.3, 26), k = Math.sqrt(Math.min(1, e / 90)); col(x, t + (1 - k) * 45, t + 45 + k * (62 + 16 * Math.sin(x / 31 + P[3])), 1); } both(d => blob(M + d * (150 + rnd() * 60), 255, 52, 110, 0)); both(d => { for (let x = -24; x < 24; x++) col(Math.round(M + d * 400) + x, 270, 540, 1); }); break;
+    case 5: ground(x => { const d = Math.abs(x - M); return 485 + wob(x, 24) - 255 * (sm((d - 235) / 45) - sm((d - 400) / 45)) - 60 * sm((d - 440) / 60); }); isle(M, 300, 95, 34); break;
+    case 6: ground(x => 335 + wob(x, 30) + 60 * hump(x, M - 400, 70) + 60 * hump(x, M + 400, 70), 34, M - 185); ground(x => 335 + wob(x, 30) + 60 * hump(x, M + 400, 70), M + 185, W - 34); for (let x = M - 215; x < M + 215; x++) { const y = 352 + 26 * (1 - ((x - M) / 215) ** 2); col(x, y, y + 24, 1); } both(d => isle(M + d * 95, 505, 62, 60)); break;
+    case 7: { const n = 5, dir = rnd() < 0.5, hs = [470, 405, 335, 270, 215]; ground(x => { let d = Math.abs(x - M) / (M - 34); if (dir) d = 1 - d; const t = d * n, i = Math.min(n - 1, Math.floor(t)), f = t - i; return hs[i] + (hs[Math.min(n - 1, i + 1)] - hs[i]) * sm((f - 0.86) / 0.14) + wob(x, 7); }); break; }
+    case 8: { const w = [122, 92, 110, 92, 122], gap = (W - 68 - 2 * w.reduce((a, b) => a + b)) / 2; let x = 34; const hs = [330, 400, 290 + rnd() * 70, 400, 330]; w.forEach((r, i) => { const b = hs[i], c = x + r; ground(q => b + wob(q, 22) - 22 * hump(q, c, r * 0.6), x, x + 2 * r - (gap < 0 ? 44 : 0)); x += 2 * r + (gap < 0 ? 0 : gap / 2); }); both(d => isle(M + d * 255, 235, 52, 24)); break; }
+    case 9: ground(x => 255 + wob(x, 34)); for (let i = 0; i < 9; i++) { const r = 36 + rnd() * 26, cx = 120 + i * 130 + (rnd() - 0.5) * 50, cy = i % 2 ? 350 + rnd() * 40 : 430 + rnd() * 40; blob(cx, cy, r * 1.35, r, 0); } both(d => blob(M + d * 260, 265, 58, 70, 0)); blob(M, 260, 70, 95, 0); break;
+    case 10: ground(x => 450 + wob(x, 28)); blob(M, 480, 330, 320, 1); blob(M, 490, 225, 225, 0); ground(x => 485 + wob(x, 14), M - 250, M + 250); break;
+    case 11: { const n = 7; ground(x => { const t = (x - 34) / (W - 68) * n, f = Math.abs((t % 1) - 0.5) * 2, i = Math.floor(t); return 455 - (i % 2 ? 205 : 130) * (1 - sm(f * 1.12)) + wob(x, 14); }); break; }
+    case 12: ground(x => { const d = Math.abs(x - M); return 455 + wob(x, 18) - 195 * hump(d, 330, 85) + 40 * hump(d, 0, 200); }); isle(M, 250, 78, 30); break;
+    case 13: ground(x => 470 + wob(x, 24)); both(d => { for (let x = 0; x < 330; x++) { const X = Math.round(M + d * (120 + x)), e = Math.min(x, 330 - x), t = 262 + wob(X, 20); if (X > 0 && X < W) col(X, t + (e < 22 ? (22 - e) ** 2 * 0.06 : 0), t + 48 + 6 * Math.sin(X / 19), 1); } for (let x = -20; x < 20; x++) col(Math.round(M + d * 290) + x, 280, 520, 1); }); break;
+    case 14: ground(x => 235 + wob(x, 30)); both(d => { let x = M + d * 520, y = 330; for (let i = 0; i < 62; i++) { blob(x, y, 36, 33, 0); x -= d * 13; y += Math.sin(i / 7 + P[3]) * 11 + (400 - y) * 0.03; if (Math.abs(x - M) < 12) break; } blob(M + d * 470, 270, 36, 80, 0); blob(M + d * 200, 290, 34, 95, 0); }); break;
+    case 15: ground(x => 476 + wob(x, 10)); for (let i = 0; i < 9; i++) { const j = Math.min(i, 8 - i), cx = 105 + i * (W - 210) / 8, t = [270, 350, 240, 330, 215][j] + (rnd() - 0.5) * 30, w = 44 + (j % 2) * 12; for (let x = -w; x < w; x++) { const X = Math.round(cx + x), e = w - Math.abs(x); col(X, t + (e < 14 ? (14 - e) ** 2 * 0.1 : 0) + 3 * Math.sin(x / 9), t + 30, 1); if (Math.abs(x) < w * 0.62) col(X, t + 25, H, 1); } } break;
+    default: ground(x => 390 + wob(x, 62));
+  }
+  for (const x of [0, W - 1]) col(x, 0, H, 0);
+}
+
 function create(opt) {
   opt = opt || {};
   const rnd = rngOf(opt.seed == null ? Math.random() * 2 ** 32 : opt.seed);
@@ -57,20 +89,7 @@ function create(opt) {
   const ev = (type, o) => S.events.push(Object.assign({ type }, o));
 
   // ---------- tanah ----------
-  const mask = S.mask = new Uint8Array(W * H), surf = S.surf = new Float32Array(W); S.plats = [];
-  const p1 = rnd() * 6.3, p2 = rnd() * 6.3, p3 = rnd() * 6.3, kind = S.kind = Math.floor(rnd() * 4);
-  for (let x = 0; x < W; x++) {
-    let y = 390 + 38 * Math.sin(x / 190 + p1) + 20 * Math.sin(x / 83 + p2) + 7 * Math.sin(x / 37 + p3);
-    const m = (x - W / 2) / 130, hump = Math.exp(-m * m);
-    if (kind === 1) y -= 130 * hump;                 // bukit tengah
-    if (kind === 2) y += 120 * hump;                 // lembah tengah
-    const e = Math.min(x - 34, W - 34 - x);          // tepi pulau
-    y = e < 0 ? H + 9 : clamp(y, 215, 520) + (e < 26 ? (26 - e) * (26 - e) * 0.12 : 0);
-    surf[x] = y;
-    for (let j = Math.max(0, Math.ceil(y)); j < H; j++) mask[j * W + x] = 1;
-  }
-  if (kind === 3) for (const px of [W * 0.5]) S.plats.push({ x: px, y: 225, rx: 120, ry: 26 });
-  for (const p of S.plats) for (let y = Math.floor(p.y); y < p.y + p.ry; y++) for (let x = Math.floor(p.x - p.rx); x < p.x + p.rx; x++) { const a = (x - p.x) / p.rx, b = (y - p.y) / p.ry; if (a * a + b * b <= 1) mask[y * W + x] = 1; }
+  const mask = S.mask = new Uint8Array(W * H); S.map = opt.map == null ? Math.floor(rnd() * MAPS.length) : opt.map; buildMap(S.map, rnd, mask);
   const solid = S.solid = (x, y) => { x |= 0; y |= 0; return x >= 0 && x < W && y >= 0 && y < H && mask[y * W + x] === 1; };
   const top = S.top = (x, y0) => { for (let y = Math.max(0, y0 | 0); y < H; y++) if (solid(x, y)) return y; return H + 50; };
   function dig(cx, cy, r) {
@@ -83,14 +102,20 @@ function create(opt) {
 
   // ---------- unit ----------
   // 2 pasukan: sebelah menyebelah. 3-4 pasukan: berselang-seli supaya tak ada siapa tersepit kat tengah.
+  // cari tempat berdiri paling dekat: landai, ada ruang kepala, tak bertindih. Map bertingkat boleh dapat lantai mana-mana.
+  function floors(x) { const out = []; let air = 0; for (let y = 0; y < S.water - 45; y++) { if (solid(x, y)) { if (air > 58 || y === air && y > 40) out.push(y - 1); air = 0; } else air++; } return out; }
+  function spot(want) {
+    for (let r = 0; r < W; r += 7) { const ok = []; for (const x of r ? [want - r, want + r] : [want]) if (x > 60 && x < W - 60) for (const y of floors(x)) { const slope = Math.max(Math.abs(top(x - 11, y - 26) - y), Math.abs(top(x + 11, y - 26) - y)); if (slope < 19 && !S.units.some(u => Math.abs(u.x - x) < 36 && Math.abs(u.y - y) < 60)) ok.push({ x, y }); } if (ok.length) return ok[Math.floor(rnd() * ok.length)]; }
+    return { x: want, y: top(want, 0) - 1 };
+  }
   const order = [], size = Math.max(...squads.map(q => q.length));
   if (NT === 2) { squads[0].forEach((_, i) => order.push([0, i])); for (let i = squads[1].length - 1; i >= 0; i--) order.push([1, i]); }
   else for (let i = 0; i < size; i++) for (let j = 0; j < NT; j++) { const t = (j + i) % NT; if (squads[t][i]) order.push([t, i]); }
   const n0 = order.length;
   order.forEach(([t, i], j) => {
     let f = n0 < 2 ? 0.5 : j / (n0 - 1); if (NT === 2) f = f < 0.5 ? f * 0.86 : 1 - (1 - f) * 0.86;
-    const type = squads[t][i], u = UNITS[type], x = Math.round(W * (0.085 + 0.83 * f) + (rnd() - 0.5) * 22), face = x < W / 2 ? 1 : -1;
-    S.units.push({ team: t, slot: i, type, base: type, armor: 0, armorMax: 0, x, y: top(x, 0) - 1, vx: 0, vy: 0, air: false, face, aim: face < 0 ? Math.PI + 0.7 : -0.7, power: 0, hp: u.hp, max: u.hp, fuel: u.fuel, dead: false, walk: 0, def: u, wep: u.main });
+    const type = squads[t][i], u = UNITS[type], want = Math.round(W * (0.085 + 0.83 * f) + (rnd() - 0.5) * 22), { x, y } = spot(want), face = x < W / 2 ? 1 : -1;
+    S.units.push({ team: t, slot: i, type, base: type, armor: 0, armorMax: 0, x, y, vx: 0, vy: 0, air: false, face, aim: face < 0 ? Math.PI + 0.7 : -0.7, power: 0, hp: u.hp, max: u.hp, fuel: u.fuel, dead: false, walk: 0, def: u, wep: u.main });
   });
   S.units.sort((a, b) => a.team - b.team || a.slot - b.slot).forEach((u, i) => { u.id = i; });
   for (let t = 0; t < NT; t++) for (const k of ORDER) S.ammo[t][k] = WEAPONS[k].ammo;
@@ -404,6 +429,6 @@ function create(opt) {
   startTurn();
   return S;
 }
-const api = { create, UNITS, WEAPONS, ORDER, TYPES, TANKS, MAX_UNITS, W, H, DT, TURN_TIME };
+const api = { create, UNITS, WEAPONS, ORDER, TYPES, TANKS, MAPS, MAX_UNITS, W, H, DT, TURN_TIME };
 if (typeof module !== 'undefined') module.exports = api; else root.Kebal = api;
 })(this);

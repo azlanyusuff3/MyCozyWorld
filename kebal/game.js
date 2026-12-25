@@ -5,7 +5,7 @@ const K = window.Kebal, { W, H, DT } = K, $ = s => document.querySelector(s), IN
 const app = $('#app'), cv = $('#cv'), main = cv.getContext('2d'), TC = ['#ff5a4f', '#2f9bff', '#3fc46b', '#b673f5'], TD = ['#c93a3a', '#1c6fd0', '#26934a', '#8747c9'], TN = ['Merah', 'Biru', 'Hijau', 'Ungu'];
 let c = main;
 const KEY = 'mycozyworld_kebal_v1';
-let save = { lv: 0, mute: false, shot: false, n: 2, size: 3, ai: [false, true, true, true], squads: [0, 1, 2, 3].map(() => ['askar', 'sniper', 'jurubom', 'medik', 'askar', 'sniper']) }; try { Object.assign(save, JSON.parse(localStorage.getItem(KEY)) || {}); } catch (e) {}
+let save = { lv: 0, mute: false, shot: false, n: 2, size: 3, ai: [false, true, true, true], map: -1, squads: [0, 1, 2, 3].map(() => ['askar', 'sniper', 'jurubom', 'medik', 'askar', 'sniper']) }; try { Object.assign(save, JSON.parse(localStorage.getItem(KEY)) || {}); } catch (e) {}
 save.squads = save.squads.map(q => q.map(k => K.TYPES.includes(k) ? k : 'askar'));   // simpanan lama ada tank dalam pasukan
 const store = () => { try { localStorage.setItem(KEY, JSON.stringify(save)); } catch (e) {} };
 
@@ -42,19 +42,32 @@ const THEMES = [
   { sky: ['#123a3f', '#1d5a55'], far: '#1b514f', near: '#184744', land: '#2f8a63', top: '#b6e05a', dirt: '#226b4d', stone: '#6fae8f', water: '#0b2629', dot: '#d9f7a0' },
 ];
 let S = null, th = THEMES[1], TS = 2, land = document.createElement('canvas'), stars = [];
+// Garis luar tanah dari mask (marching squares, langkah 2 px) lalu dilicinkan; jadi gua dan lubang pun ada tepi cantik.
+function outline() {
+  const q = 2, gw = W / q + 2, gh = H / q + 12, at = (i, j) => { const x = (i - 1) * q, y = (j - 1) * q; if (x < 0 || x >= W || y < 0) return 0; return y >= H ? (j < gh - 2 && S.mask[(H - 1) * W + x]) : S.mask[y * W + x]; };
+  const next = new Map(), id = (x, y) => y * 4000 + x, add = (x1, y1, x2, y2) => { const k = id(x1, y1), e = next.get(k); if (e) e.push([x2, y2]); else next.set(k, [[x2, y2]]); };
+  for (let j = 0; j < gh; j++) for (let i = 0; i < gw; i++) { if (!at(i, j)) continue; if (!at(i, j - 1)) add(i, j, i + 1, j); if (!at(i + 1, j)) add(i + 1, j, i + 1, j + 1); if (!at(i, j + 1)) add(i + 1, j + 1, i, j + 1); if (!at(i - 1, j)) add(i, j + 1, i, j); }
+  const path = new Path2D();
+  while (next.size) {
+    const k0 = next.keys().next().value; let x = k0 % 4000, y = (k0 - x) / 4000, pts = [];
+    for (;;) { const k = id(x, y), e = next.get(k); if (!e) break; pts.push([(x - 1) * q, (y - 1) * q]); const n = e.pop(); if (!e.length) next.delete(k); x = n[0]; y = n[1]; }
+    const n = pts.length; if (n < 24) continue; for (let r = 0; r < 3; r++) pts = pts.map((p, i) => { const a = pts[(i + n - 2) % n], b = pts[(i + n - 1) % n], c1 = pts[(i + 1) % n], d = pts[(i + 2) % n]; return [(a[0] + b[0] + p[0] + c1[0] + d[0]) / 5, (a[1] + b[1] + p[1] + c1[1] + d[1]) / 5]; });
+    pts.forEach((p, i) => { if (i % 2 === 0) i ? path.lineTo(p[0], p[1]) : path.moveTo(p[0], p[1]); }); path.closePath();
+  }
+  return path;
+}
 function paintLand() {
-  land.width = W * TS; land.height = H * TS; const g = land.getContext('2d'); g.scale(TS, TS); g.clearRect(0, 0, W, H); g.lineJoin = 'round';
-  const line = off => { g.beginPath(); let on = false; for (let x = 0; x < W; x++) { const y = S.surf[x]; if (y > H) continue; if (!on) { g.moveTo(x, H + 20); on = true; } g.lineTo(x, y + off(x)); } g.lineTo(W - 34, H + 20); g.closePath(); };
-  line(() => 0); g.fillStyle = th.top; g.fill();
-  g.globalCompositeOperation = 'source-atop'; line(x => 13 + 4 * Math.abs(Math.sin(x / 11)) + 2 * Math.sin(x / 31)); g.fillStyle = INK; g.globalAlpha = 0.28; g.fill(); g.globalAlpha = 1;
-  line(x => 17 + 4 * Math.abs(Math.sin(x / 11)) + 2 * Math.sin(x / 31)); g.fillStyle = th.land; g.fill();
-  line(x => 78 + 16 * Math.sin(x / 90 + 2)); g.fillStyle = th.dirt; g.fill();
-  for (let i = 0; i < 130; i++) {   // batu dan tompok tanah
-    const x = 45 + Math.random() * (W - 90), y = S.surf[x | 0] + 36 + Math.random() * 210, r = 3 + Math.random() * 7; g.globalAlpha = 0.16; g.fillStyle = i % 3 ? INK : '#fff'; g.beginPath(); g.ellipse(x, y, r * 1.5, r, 0, 0, 7); g.fill();
+  land.width = W * TS; land.height = H * TS; const g = land.getContext('2d'); g.setTransform(TS, 0, 0, TS, 0, 0); g.lineJoin = 'round'; const P = outline();
+  const drop = (d, col, al) => { g.save(); g.translate(0, d); g.globalAlpha = al || 1; g.fillStyle = col; g.fill(P); g.restore(); };
+  g.fillStyle = th.top; g.fill(P); g.globalCompositeOperation = 'source-atop'; drop(18, th.land); drop(80, th.dirt); drop(150, INK, 0.12);
+  for (let i = 0; i < 230; i++) {   // batu dan tompok tanah
+    const x = 45 + Math.random() * (W - 90), y = 120 + Math.random() * (H - 120), r = 3 + Math.random() * 7; if (!S.solid(x, y) || !S.solid(x, y - 32) || !S.solid(x - 12, y - 12) || !S.solid(x + 12, y - 12)) continue;
+    g.globalAlpha = 0.16; g.fillStyle = i % 3 ? INK : '#fff'; g.beginPath(); g.ellipse(x, y, r * 1.5, r, 0, 0, 7); g.fill();
     if (i % 5 === 0) { g.globalAlpha = 0.9; g.fillStyle = th.stone; g.strokeStyle = INK; g.lineWidth = 2.5; g.beginPath(); g.moveTo(x - r * 1.5, y + r); g.lineTo(x - r, y - r * 0.8); g.lineTo(x + r * 0.7, y - r); g.lineTo(x + r * 1.6, y + r * 0.7); g.closePath(); g.stroke(); g.fill(); }
   }
-  g.globalAlpha = 1; line(() => 5); g.strokeStyle = '#ffffff66'; g.lineWidth = 2.5; g.stroke(); line(() => 0); g.strokeStyle = INK; g.lineWidth = 6; g.stroke(); g.globalCompositeOperation = 'source-over';
-  for (const p of S.plats) { const e = () => { g.beginPath(); g.ellipse(p.x, p.y, p.rx, p.ry, 0, 0, Math.PI); g.closePath(); }; g.save(); e(); g.clip(); g.fillStyle = th.land; g.fillRect(p.x - p.rx, p.y, p.rx * 2, p.ry); g.fillStyle = th.top; g.fillRect(p.x - p.rx, p.y, p.rx * 2, 11); e(); g.strokeStyle = INK; g.lineWidth = 6; g.stroke(); g.restore(); }
+  g.globalAlpha = 1;
+  for (let x = 4; x < W; x += 11) for (let y = 1; y < H; y++) if (S.mask[y * W + x] && !S.mask[(y - 1) * W + x] && S.solid(x, y + 24)) { g.fillStyle = INK; g.globalAlpha = 0.25; g.beginPath(); g.arc(x, y + 18, 6.5, 0, 7); g.fill(); g.globalAlpha = 1; g.fillStyle = th.top; g.beginPath(); g.arc(x, y + 14.5, 6.5, 0, 7); g.fill(); }
+  g.save(); g.translate(0, 5); g.strokeStyle = '#ffffff55'; g.lineWidth = 2.5; g.stroke(P); g.restore(); g.strokeStyle = INK; g.lineWidth = 6; g.stroke(P); g.globalCompositeOperation = 'source-over';
 }
 function carve(e) { const g = land.getContext('2d'); g.globalCompositeOperation = 'source-atop'; g.fillStyle = INK; g.globalAlpha = 0.3; g.beginPath(); g.arc(e.x, e.y, e.r + 11, 0, 7); g.fill(); g.globalAlpha = 1; g.beginPath(); g.arc(e.x, e.y, e.r + 3, 0, 7); g.fill(); g.globalCompositeOperation = 'destination-out'; g.beginPath(); g.arc(e.x, e.y, e.r, 0, 7); g.fill(); g.globalCompositeOperation = 'source-over'; }
 
@@ -70,8 +83,10 @@ const SAY = { hurt: ['Aduh!', 'Woi!', 'Sakit la!', 'Eh eh!', 'Adoi!', 'Main kasa
 let talks = [];
 function say(u, k, p) { if (mode === 'demo' || Math.random() > (p || 1) || talks.some(t => t.u === u && t.t < 0.5)) return; const q = SAY[k]; talks = talks.filter(t => t.u !== u).slice(-3); talks.push({ u, s: q[Math.random() * q.length | 0], t: 0, x: u.x, y: u.y }); const f = 330 + (u.id * 67) % 260; for (let i = 0; i < 3; i++) tone(f * (1 + Math.random() * 0.5), f * (0.8 + Math.random() * 0.5), 0.07, 'triangle', 0.16, 0.05 + i * 0.075); }
 function squadsFor() { return Array.from({ length: save.n }, (_, t) => save.ai[t] ? Array.from({ length: save.size }, randType) : save.squads[t].slice(0, save.size)); }
+let bag = [];   // rawak tanpa ulang sampai semua map dah keluar
+const nextMap = () => { if (!bag.length) bag = K.MAPS.map((_, i) => i).sort(() => Math.random() - 0.5); return bag.pop(); };
 function begin(m) {
-  mode = m; S = K.create(m === 'demo' ? { squads: [0, 1].map(() => [randType(), randType(), randType()]) } : { first: first % save.n, squads: squadsFor() }); th = THEMES[Math.random() * 4 | 0]; paintLand();
+  mode = m; S = K.create(m === 'demo' ? { map: Math.random() * K.MAPS.length | 0, squads: [0, 1].map(() => [randType(), randType(), randType()]) } : { map: save.map < 0 ? nextMap() : save.map, first: first % save.n, squads: squadsFor() }); th = THEMES[Math.random() * 4 | 0]; paintLand();
   { const q = NAMES.slice(); S.units.forEach(u => { u.name = q.splice(Math.random() * q.length | 0, 1)[0]; }); } talks = [];
   stars = Array.from({ length: 22 }, () => [Math.random() * 1.4 - 0.2, Math.random(), 1.5 + Math.random() * 2.5]);
   parts = []; rings = []; nums = []; drag = null; held = 0; slow = stop = shake = acc = 0; overT = 0; paused = false; strikeX = telePt = null; wepKey = '';
@@ -79,7 +94,7 @@ function begin(m) {
   $('#hud').classList.toggle('hidden', m === 'demo'); if (m === 'demo') { $('#menu').classList.remove('hidden'); $('#banner').classList.remove('go'); return; }
   const side = t => `<div class="side"><b>${nameOf(t)}</b><div class="bar"><i id="h${t}" style="background:${TC[t]}"></i></div><span id="w${t}">${wins[t]}</span></div>`, half = Math.ceil(S.teams / 2);
   $('#topbar').className = 'n' + S.teams; $('#topbar').innerHTML = Array.from({ length: S.teams }, (_, t) => (t === half ? '<div id="clock"></div>' : '') + side(t)).join('');
-  S.full = Array.from({ length: S.teams }, (_, t) => S.units.reduce((a, u) => a + (u.team === t ? u.max : 0), 0)); banner('Giliran ' + nameOf(S.team).replace('Kau', 'kau'));
+  S.full = Array.from({ length: S.teams }, (_, t) => S.units.reduce((a, u) => a + (u.team === t ? u.max : 0), 0)); banner(K.MAPS[S.map]);
 }
 function banner(t) { if (mode === 'demo') return; const b = $('#banner'); b.textContent = t; b.classList.remove('go'); void b.offsetWidth; b.classList.add('go'); }
 function puff(x, y, n, sp, cols, sz, g, life) { for (let i = 0; i < n && parts.length < 260; i++) { const a = Math.random() * 6.28, v = sp * (0.3 + Math.random()); parts.push({ x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v - sp * 0.4, r: sz * (0.5 + Math.random()), c: cols[Math.random() * cols.length | 0], t: 0, l: life * (0.6 + Math.random() * 0.7), g }); } }
@@ -186,7 +201,7 @@ function setupUI() {
   save.size = Math.min(save.size, K.MAX_UNITS[save.n]); if (tab >= save.n || save.ai[tab]) tab = Math.max(0, save.ai.slice(0, save.n).indexOf(false)); slot = Math.min(slot, save.size - 1);
   const none = !humans(); document.querySelectorAll('#sN button').forEach(b => b.classList.toggle('on', +b.dataset.v === save.n));
   $('#sWho').innerHTML = Array.from({ length: save.n }, (_, t) => `<button type="button" data-t="${t}" style="background:${TC[t]}">${TN[t]}<small>${save.ai[t] ? 'AI' : 'Orang'}</small></button>`).join('');
-  $('#sSize').textContent = save.size; $('#lv').classList.toggle('off', humans() === save.n); lvUI();
+  $('#sSize').textContent = save.size; $('#sMap').textContent = save.map < 0 ? 'Rawak' : K.MAPS[save.map]; $('#lv').classList.toggle('off', humans() === save.n); lvUI();
   $('#sTabs').innerHTML = none ? '<span>Semua AI: duduk tengok je</span>' : Array.from({ length: save.n }, (_, t) => save.ai[t] ? '' : `<button type="button" data-t="${t}" class="${t === tab ? 'on' : ''}" style="--c:${TC[t]}">${TN[t]}</button>`).join('') + '<button type="button" data-r="1">Rawak</button>';
   $('#sSlots').innerHTML = none ? '' : save.squads[tab].slice(0, save.size).map((k, i) => `<button type="button" data-i="${i}" class="${i === slot ? 'on' : ''}" aria-label="Tempat ${i + 1}: ${K.UNITS[k].name}"><img src="${icon(k, tab)}" alt=""></button>`).join('');
   const cur = save.squads[tab][slot]; $('#sPal').innerHTML = none ? '' : K.TYPES.map(k => `<button type="button" data-k="${k}" class="${k === cur ? 'on' : ''}"><img src="${icon(k, tab)}" alt=""><span>${K.UNITS[k].name}</span><small>${K.UNITS[k].info}</small></button>`).join('');
@@ -196,6 +211,7 @@ $('#setup').addEventListener('click', e => {
   const b = e.target.closest('button'); if (!b) return; const d = b.dataset, box = b.parentElement.id;
   if (box === 'sN') save.n = +d.v; else if (box === 'sWho') { save.ai[d.t] = !save.ai[d.t]; if (!save.ai[d.t]) { tab = +d.t; slot = 0; } }
   else if (d.d) save.size = Math.max(1, Math.min(K.MAX_UNITS[save.n], save.size + +d.d));
+  else if (d.m) { const n = K.MAPS.length + 1; save.map = (save.map + 1 + +d.m + n) % n - 1; }
   else if (d.r) save.squads[tab] = save.squads[tab].map(() => randType()); else if (box === 'sTabs') { tab = +d.t; slot = 0; } else if (d.i) slot = +d.i;
   else if (d.k) save.squads[tab][slot] = d.k; else return;
   tone(500, 700, 0.05, 'triangle', 0.12); setupUI(); store();
@@ -309,5 +325,5 @@ function tick(real) {
   hud(); draw(dt);
 }
 atlas.onload = () => { begin('demo'); requestAnimationFrame(frame); }; atlas.src = 'sprites/atlas.webp';
-window.KebalUI = { get S() { return S; }, tick, begin, setTheme(i) { th = THEMES[i]; paintLand(); }, set paused(v) { paused = v; } };
+window.KebalUI = { setMap(i) { save.map = i; }, get S() { return S; }, tick, begin, setTheme(i) { th = THEMES[i]; paintLand(); }, set paused(v) { paused = v; } };
 })();
