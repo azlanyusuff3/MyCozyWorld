@@ -83,3 +83,4 @@ h1{font-size:0;-webkit-text-stroke:0}h1 img{width:min(48vw,390px);max-height:52v
 #how ul{font-size:12.5px}#how li{margin:1px 0}
 @media (max-width:360px) and (orientation:portrait),(max-height:360px){#how ul{font-size:11.5px;line-height:1.25}#setup .hats img{max-width:42px!important}.cols8 button{height:28px}}
 .cols8 em{white-space:nowrap;font-size:9.5px!important;padding:0 3px!important}
+#banner small{display:block;font-size:20px;color:#fff;-webkit-text-stroke:5px var(--ink);paint-order:stroke fill;margin-top:4px}

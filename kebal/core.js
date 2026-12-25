@@ -6,7 +6,7 @@ const W = 1280, H = 600, G = 520, DT = 1 / 60;
 const T = { cls: 'tank', climb: 2, h: 36, rad: 20, main: 'shell', pv: 27 }, A = { cls: 'askar', climb: 3, hw: 10, h: 38, pv: 16, rad: 13, barrel: 22, main: 'shell', hp: 100, speed: 92, fuel: 170, jump: 300, vmax: 720, sr: 36, sd: 34 };
 const UNITS = {
   // Askar: darah dan senjata asas sama semua, beza satu kelebihan kecil je.
-  askar:    { ...A, name: 'Askar', info: 'Lari paling jauh dan lompat paling tinggi', fuel: 230, jump: 345 },
+  askar:    { ...A, name: 'Askar', info: 'Lari paling laju dan lompat paling tinggi', speed: 112, jump: 345 },
   sniper:   { ...A, name: 'Sniper', info: 'Peluru senapang tak pernah habis', main: 'snipe' },
   jurubom:  { ...A, name: 'Jurubom', info: 'Bom tangan 20% lagi kuat', main: 'grenade' },
   medik:    { ...A, name: 'Medik', info: 'Boleh rawat diri dan kawan yang dekat' },
@@ -150,7 +150,7 @@ function create(opt) {
     for (const u of S.units) {
       if (u.dead || u === skip) continue; const d = dmgAt(u, x, y, r, dmg); if (!d) continue;
       const m = mid(u), dx = m.x - x, dy = m.y - y - 8, l = Math.hypot(dx, dy) || 1, k = (u.def.cls === 'tank' ? 3.2 : 6.5) * Math.min(d, 60);
-      u.vx += dx / l * k; u.vy += Math.min(dy / l * k, 0) - k * 0.45; u.air = true; hurt(u, d);
+      u.vx += dx / l * k; u.vy += Math.min(dy / l * k, 0) - k * 0.45; u.air = true; u.hop = false; hurt(u, d);
     }
     for (const v of S.cars) { const d = dmgAt(v, x, y, r, dmg); if (d) { v.armor = Math.max(0, v.armor - Math.round(d)); ev('hurt', { u: v, d: Math.round(d), armor: true, x: v.x, y: v.y - v.def.h }); if (!v.armor && !v.fuse) v.fuse = 0.2; } }
     for (const k of S.crates) if (!k.fuse && Math.hypot(k.x - x, k.y - 12 - y) < r * 1.1 + 8) k.fuse = 0.18;
@@ -159,7 +159,7 @@ function create(opt) {
   function land(u) {
     if (u.vy > 430) hurt(u, (u.vy - 430) * 0.12);
     if (u.vy > 160) ev('land', { x: u.x, y: u.y });
-    u.vx = u.vy = 0; u.air = false;
+    u.vx = u.vy = 0; u.air = u.hop = false;
   }
   // ---------- tali ----------
   const ray = (x, y, a, max) => { const dx = Math.cos(a), dy = Math.sin(a); for (let d = 14; d < max; d += 2) { const X = x + dx * d, Y = y + dy * d; if (Y < -60) return null; if (solid(X, Y)) return { x: X, y: Y, len: d }; } return null; };
@@ -192,7 +192,7 @@ function create(opt) {
       u.vy = Math.min(u.vy + G * DT, 900);
       const n = Math.ceil(Math.max(Math.abs(u.vx), Math.abs(u.vy)) * DT) || 1, sx = u.vx * DT / n, sy = u.vy * DT / n;
       for (let i = 0; i < n; i++) {
-        if (solid(u.x + sx + Math.sign(sx) * 6, u.y - u.def.h * 0.5)) { u.vx = Math.abs(u.vx) < 20 ? 0 : u.vx * -0.3; } else u.x += sx;
+        if (solid(u.x + sx + Math.sign(sx) * 6, u.y - u.def.h * 0.5)) { if (!u.hop) u.vx = Math.abs(u.vx) < 20 ? 0 : u.vx * -0.3; } else u.x += sx;   // lompat sendiri: panjat dinding, jangan terpantul
         if (u.vy < 0 && solid(u.x, u.y + sy - u.def.h)) { u.vy = 0; break; }
         u.y += sy;
         if (u.vy >= 0 && solid(u.x, u.y + 1)) { while (solid(u.x, u.y)) u.y--; land(u); break; }
@@ -290,18 +290,17 @@ function create(opt) {
     const u = S.cur; if (u.rope) { S.swing = dir; return; }
     if (!live() || u.air || u.dead || !dir) return;
     if (u.face !== dir) { u.face = dir; u.aim = Math.PI - u.aim; }
-    if (u.fuel <= 0) return;
     let d = u.def.speed * DT; S.moved = true; u.walk += d;
     while (d > 0) {
       const st = Math.min(1, d), nx = u.x + dir * st; d -= 1;
       if (solid(nx, u.y - u.def.climb) || solid(nx, u.y - u.def.h)) return;
       let y = u.y - u.def.climb; while (y < u.y + 6 && !solid(nx, y + 1)) y++;
-      u.x = nx; u.fuel -= st;
+      u.x = nx;
       if (y >= u.y + 6) { u.air = true; u.vx = dir * u.def.speed; u.vy = 0; return; }
       u.y = y;
     }
   };
-  S.jump = () => { const u = S.cur; if (!live() || u.def.cls !== 'askar' || u.air || u.fuel < 30) return false; u.fuel -= 30; u.vy = -u.def.jump; u.vx = u.face * 130; u.air = true; S.moved = true; ev('jump', { x: u.x, y: u.y }); return true; };
+  S.jump = () => { const u = S.cur; if (!live() || u.def.cls !== 'askar' || u.air) return false; u.vy = -u.def.jump; u.vx = u.face * 130; u.air = u.hop = true; S.moved = true; ev('jump', { x: u.x, y: u.y }); return true; };
   S.fire = (ang, pow) => {
     if (S.weapon === 'tali') { const u = S.cur; if (S.phase !== 'aim' || u.def.cls !== 'askar' || !S.hooks && !S.canUse(u, 'tali')) return false; u.face = Math.cos(ang) < 0 ? -1 : 1; return hook(u, ang); }
     const u = S.cur, k = S.weapon, w = WEAPONS[k]; if (S.phase !== 'aim' || u.air || w.mode !== 'aim' || !S.canUse(u, k)) return false;

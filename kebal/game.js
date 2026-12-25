@@ -102,7 +102,7 @@ const canMove = () => S && mode !== 'demo' && (S.phase === 'aim' || S.phase === 
 const humans = () => save.ai.slice(0, save.n).filter(a => !a).length;
 const nameOf = t => isAI(t) ? 'AI ' + TN[t] : humans() === 1 ? 'Kau' : TN[t];
 const randType = () => K.TYPES[Math.random() * K.TYPES.length | 0];
-const NAMES = 'Tauge Keropok Cendol Botak Ciko Pendek Garang Kopi Sambal Bulat Jojo Tompok Pipo Otai Lempeng Boboi Kiwi Momo Bobok Nugget Biskut Karipap Laksa Teh Kerepek Buncis Halia'.split(' ');
+const RANKS = ['Prebet', 'Koperal', 'Sarjan', 'Kapten', 'Mejar'], NAMES = 'Din Mat Zul Hadi Jaki Wan Bob Daud Amri Zack Leman Samad Kamal Farid Azim Haris Rizal Hamid Razak Idris Johan Nizam Malik Faris'.split(' ');
 const SAY = { hurt: ['Aduh!', 'Woi!', 'Sakit la!', 'Eh eh!', 'Adoi!', 'Main kasar!'], fire: ['Amik kau!', 'Rasakan!', 'Tepi sikit!', 'Hehe...', 'Bye bye!'], die: ['Alamak...', 'Jaga anak aku...', 'Kalah pun hensem', 'Aku balik dulu'], board: ['Vroom!', 'Tank aku!'], loot: ['Rezeki!', 'Yes!'], eject: ['Tank aku...', 'Panas panas!'], bat: ['Homerun!'], over: ['Senang je!', 'Menang!', 'Yeay!'] };
 let talks = [];
 function say(u, k, p) { if (mode === 'demo' || Math.random() > (p || 1) || talks.some(t => t.u === u && t.t < 0.5)) return; const q = SAY[k]; talks = talks.filter(t => t.u !== u).slice(-3); talks.push({ u, s: q[Math.random() * q.length | 0], t: 0, x: u.x, y: u.y }); const f = 330 + (u.id * 67) % 260; for (let i = 0; i < 3; i++) tone(f * (1 + Math.random() * 0.5), f * (0.8 + Math.random() * 0.5), 0.07, 'triangle', 0.16, 0.05 + i * 0.075); }
@@ -112,7 +112,7 @@ let bag = [];   // rawak tanpa ulang sampai semua map dah keluar
 const nextMap = () => { if (!bag.length) bag = K.MAPS.map((_, i) => i).sort(() => Math.random() - 0.5); return bag.pop(); };
 function begin(m) {
   mode = m; S = K.create(m === 'demo' ? { map: Math.random() * K.MAPS.length | 0, squads: [0, 1].map(() => [randType(), randType(), randType()]) } : { map: save.map < 0 ? nextMap() : save.map, first: first % save.n, squads: squadsFor() }); th = THEMES[Math.random() * 4 | 0]; paintLand();
-  { const q = NAMES.slice(); S.units.forEach(u => { const own = m !== 'demo' && !save.ai[u.team], r = q.splice(Math.random() * q.length | 0, 1)[0]; u.name = own && save.names[u.team][u.slot] || r; u.hat = own ? save.hats[u.team][u.slot] : Math.random() < 0.3 ? 1 + (Math.random() * (HATS.length - 1) | 0) : 0; }); } talks = [];
+  { const q = NAMES.slice(), R0 = () => RANKS[Math.random() * RANKS.length | 0]; S.units.forEach(u => { const own = m !== 'demo' && !save.ai[u.team], r = R0() + ' ' + q.splice(Math.random() * q.length | 0, 1)[0]; u.name = own && save.names[u.team][u.slot] || r; u.hat = own ? save.hats[u.team][u.slot] : Math.random() < 0.3 ? 1 + (Math.random() * (HATS.length - 1) | 0) : 0; }); } talks = [];
   introduced = {}; KebalMusic.set(m === 'demo' ? 'menu' : 'perang'); KebalMusic.tempo(1);
   stars = Array.from({ length: 22 }, () => [Math.random() * 1.4 - 0.2, Math.random(), 1.5 + Math.random() * 2.5]);
   parts = []; rings = []; nums = []; drag = null; held = 0; slow = stop = shake = acc = 0; overT = 0; paused = false; strikeX = telePt = null; wepKey = '';
@@ -120,9 +120,10 @@ function begin(m) {
   $('#hud').classList.toggle('hidden', m === 'demo'); if (m === 'demo') { $('#menu').classList.remove('hidden'); $('#banner').classList.remove('go'); return; }
   const side = t => `<div class="side"><b>${nameOf(t)}</b><div class="bar"><i id="h${t}" style="background:${TC[t]}"></i></div><span id="w${t}">${wins[t]}</span></div>`, half = Math.ceil(S.teams / 2);
   $('#topbar').className = 'n' + S.teams; $('#topbar').innerHTML = Array.from({ length: S.teams }, (_, t) => (t === half ? '<div id="clock"></div>' : '') + side(t)).join('');
-  S.full = Array.from({ length: S.teams }, (_, t) => S.units.reduce((a, u) => a + (u.team === t ? u.max : 0), 0)); banner(K.MAPS[S.map]);
+  S.full = Array.from({ length: S.teams }, (_, t) => S.units.reduce((a, u) => a + (u.team === t ? u.max : 0), 0)); turnBanner('Map: ' + K.MAPS[S.map]);
 }
-function banner(t) { if (mode === 'demo') return; const b = $('#banner'); b.textContent = t; b.classList.remove('go'); void b.offsetWidth; b.classList.add('go'); }
+function turnBanner(sub) { const t = S.team, ai1 = isAI(t) && !introduced[t]; if (ai1 && S.turn > 1) introduced[t] = 1; banner('Giliran ' + nameOf(t).replace('Kau', 'kau'), sub || (S.turn === 1 ? 'Map: ' + K.MAPS[S.map] : ai1 ? 'Perangai: ' + TRAIT[S.persona[t]] : ''), TC[t]); }
+function banner(t, sub, col) { if (mode === 'demo') return; const b = $('#banner'), m = document.createElement('small'); b.textContent = t; b.style.color = col || '#fff'; m.textContent = sub || ''; b.append(m); b.classList.remove('go'); void b.offsetWidth; b.classList.add('go'); }
 function puff(x, y, n, sp, cols, sz, g, life) { for (let i = 0; i < n && parts.length < 260; i++) { const a = Math.random() * 6.28, v = sp * (0.3 + Math.random()); parts.push({ x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v - sp * 0.4, r: sz * (0.5 + Math.random()), c: cols[Math.random() * cols.length | 0], t: 0, l: life * (0.6 + Math.random() * 0.7), g }); } }
 function handle(e) {
   const quiet = mode === 'demo';
@@ -135,11 +136,11 @@ function handle(e) {
   else if (e.type === 'miss') { if (!quiet) { tone(400, 180, 0.15, 'triangle', 0.2); $('#hint').textContent = ''; nums.push({ x: e.x, y: e.y - 50, t: 0, s: 'Tak sampai!' }); } }
   else if (e.type === 'splash') { if (!quiet) noise(1200, 250, 0.3, 0.35); puff(e.x, e.y, 8, 120, ['#fff', '#bfe8ff'], 4, 500, 0.5); }
   else if (e.type === 'flood') { banner('Air makin naik!'); if (!quiet) KebalMusic.tempo(1.28); }
-  else if (e.type === 'turn') { drag = null; strikeX = null; lastTick = 0; if (!quiet) { const ai1 = isAI(S.team) && !introduced[S.team]; introduced[S.team] = 1; banner(ai1 ? TN[S.team] + ': ' + TRAIT[S.persona[S.team]] : 'Giliran ' + nameOf(S.team).replace('Kau', 'kau')); hud(); } }
+  else if (e.type === 'turn') { drag = null; strikeX = null; lastTick = 0; if (!quiet) { turnBanner(); hud(); } }
   else if (e.type === 'over') { if (e.winner >= 0) { const q = S.alive(e.winner); say(q[Math.random() * q.length | 0], 'over'); } overT = 1.3; if (e.winner >= 0) wins[e.winner]++; first++; gained = null; if (mode !== 'demo') { KebalMusic.set(null); if (e.winner >= 0 && !isAI(e.winner)) { const n = humans() < S.teams ? save.lv + 1 : 1, a = save.stars; save.stars += n; store(); gained = { n, got: REWARDS.filter(r => r[0] > a && r[0] <= save.stars) }; } } }
   else if (e.type === 'board') { say(e.u, 'board'); puff(e.x, e.y - 10, 10, 90, ['#fff', '#cfd8e6'], 5, 0, 0.5); wepKey = ''; if (!quiet) { tone(70, 150, 0.5, 'sawtooth', 0.22); noise(500, 200, 0.4, 0.3); } }
   else if (e.type === 'eject' || e.type === 'carboom') { puff(e.x, e.y - 14, 18, 260, ['#cfd8e6', '#8c97a8', INK], 7, 600, 1.1); wepKey = ''; if (e.u) say(e.u, 'eject'); }
-  else if (e.type === 'crate') { if (e.car) banner('Tank jatuh!'); if (!quiet) { tone(660, 880, 0.12, 'triangle', 0.2); tone(880, 1100, 0.14, 'triangle', 0.2, 0.12); } }
+  else if (e.type === 'crate') { if (e.car && !quiet) { if (S.phase === 'aim') turnBanner('Tank jatuh!'); else banner('Tank jatuh!'); } if (!quiet) { tone(660, 880, 0.12, 'triangle', 0.2); tone(880, 1100, 0.14, 'triangle', 0.2, 0.12); } }
   else if (e.type === 'loot') { say(e.u, 'loot'); const t = e.heal ? '+' + e.heal + ' darah' : '+' + e.n + ' ' + K.WEAPONS[e.wep].name; nums.push({ x: e.x, y: e.y - 26, t: -0.8, s: t, c: e.heal ? '#7dff9a' : '#ffc531' }); puff(e.x, e.y + 14, 14, 130, ['#ffc531', '#fff'], 5, 100, 0.7); wepKey = ''; if (!quiet) [660, 880, 1175].forEach((f, i) => tone(f, f, 0.12, 'triangle', 0.22, i * 0.08)); }
   else if (e.type === 'retreat') { if (!quiet && !isAI(S.team)) banner('Lari!'); }
   else if (e.type === 'heal') { nums.push({ x: e.x, y: e.y - 14, t: 0, s: '+' + e.d, c: '#7dff9a' }); puff(e.x, e.y + 14, 12, 90, ['#7dff9a', '#fff'], 5, -120, 0.8); if (!quiet) { tone(520, 780, 0.15, 'triangle', 0.25); tone(780, 1040, 0.2, 'triangle', 0.25, 0.13); } }
@@ -170,7 +171,7 @@ function hud() {
   const s = Math.max(0, Math.ceil(S.timer)), ck = $('#clock'); ck.textContent = S.phase === 'aim' || S.phase === 'retreat' ? s : '···'; ck.classList.toggle('low', S.phase === 'aim' && s <= 8);
   if (myTurn() && s <= 5 && s !== lastTick) { lastTick = s; tone(900, 900, 0.05, 'square', 0.1); }
   const w = S.wind; $('#wind').textContent = w ? (w < 0 ? '◀'.repeat(-w) + ' ' : '') + 'Angin' + (w > 0 ? ' ' + '▶'.repeat(w) : '') : 'Tiada angin';
-  const u = S.cur; $('#fuel').style.width = Math.max(0, u.fuel / u.def.fuel * 100) + '%'; $('#bJ').classList.toggle('hidden', u.def.cls !== 'askar'); { const r = !!u.rope && canMove(), j = r ? 'Lepas' : 'Lompat'; $('#hud').classList.toggle('rope', r); if ($('#bJ').textContent !== j) $('#bJ').textContent = j; } { const r = u.armor > 0 ? 'Turun' : S.nearCar(u) ? 'Naik tank' : '', b = $('#bRide'); b.classList.toggle('hidden', !r || S.phase !== 'aim'); if (b.textContent !== r) b.textContent = r; }
+  const u = S.cur; $('#bJ').classList.toggle('hidden', u.def.cls !== 'askar'); { const r = !!u.rope && canMove(), j = r ? 'Lepas' : 'Lompat'; $('#hud').classList.toggle('rope', r); if ($('#bJ').textContent !== j) $('#bJ').textContent = j; } { const r = u.armor > 0 ? 'Turun' : S.nearCar(u) ? 'Naik tank' : '', b = $('#bRide'); b.classList.toggle('hidden', !r || S.phase !== 'aim'); if (b.textContent !== r) b.textContent = r; }
   const W0 = K.WEAPONS[S.weapon], pat = S.weapon === 'medkit' ? S.patient(u) : null; $('#bPlant').classList.toggle('hidden', W0.mode !== 'place'); if (W0.mode === 'place') { $('#bPlant').textContent = W0.verb; $('#bPlant').disabled = S.weapon === 'medkit' && !pat; }
   const key = u.id + u.type + S.weapon + S.turn + K.ORDER.map(k => S.ammo[S.team][k]).join();
   if (key !== wepKey) {
@@ -250,7 +251,7 @@ $('#setup').addEventListener('click', e => {
   else if (d.d) save.size = Math.max(1, Math.min(K.MAX_UNITS[save.n], save.size + +d.d));
   else if (d.m) { const n = K.MAPS.length + 1; save.map = (save.map + 1 + +d.m + n) % n - 1; }
   else if (d.g) style = !style;
-  else if (d.nm) { const v = prompt('Nama askar (kosongkan untuk rawak)', save.names[tab][slot]); if (v == null) return; save.names[tab][slot] = v.trim().slice(0, 10); }
+  else if (d.nm) { const v = prompt('Nama askar (kosongkan untuk rawak)', save.names[tab][slot]); if (v == null) return; save.names[tab][slot] = v.trim().slice(0, 14); }
   else if (d.h) save.hats[tab][slot] = +d.h;
   else if (d.c) { const i = +d.c, o = save.colors.indexOf(i); if (o >= 0) save.colors[o] = save.colors[tab]; save.colors[tab] = i; recolor(); }
   else if (d.r) save.squads[tab] = save.squads[tab].map(() => randType()); else if (box === 'sTabs') { tab = +d.t; slot = 0; } else if (d.i) slot = +d.i;
