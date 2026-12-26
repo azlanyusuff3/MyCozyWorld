@@ -119,7 +119,7 @@ function begin(m) {
   introduced = {}; KebalMusic.set(m === 'demo' ? 'menu' : 'perang'); KebalMusic.tempo(1);
   stars = Array.from({ length: 22 }, () => [Math.random() * 1.4 - 0.2, Math.random(), 1.5 + Math.random() * 2.5]);
   parts = []; rings = []; nums = []; drag = null; held = 0; slow = stop = shake = acc = 0; overT = 0; paused = false; strikeX = telePt = null; wepKey = '';
-  for (const id of ['menu', 'how', 'pause', 'over', 'setup', 'arsenal']) $('#' + id).classList.add('hidden');
+  for (const id of ['menu', 'how', 'pause', 'over', 'setup', 'maps', 'arsenal']) $('#' + id).classList.add('hidden');
   $('#hud').classList.toggle('hidden', m === 'demo'); if (m === 'demo') { $('#menu').classList.remove('hidden'); $('#banner').classList.remove('go'); return; }
   const side = t => `<div class="side"><b>${nameOf(t)}</b><div class="bar"><i id="h${t}" style="background:${TC[t]}"></i></div><span id="w${t}">${wins[t]}</span></div>`, half = Math.ceil(S.teams / 2);
   $('#topbar').className = 'n' + S.teams; $('#topbar').innerHTML = Array.from({ length: S.teams }, (_, t) => (t === half ? '<div id="clock"></div>' : '') + side(t)).join('');
@@ -145,7 +145,7 @@ function handle(e) {
   else if (e.type === 'eject' || e.type === 'carboom') { puff(e.x, e.y - 14, 18, 260, ['#cfd8e6', '#8c97a8', INK], 7, 600, 1.1); wepKey = ''; if (e.u) say(e.u, 'eject'); }
   else if (e.type === 'crate') { if (e.car && !quiet) { if (S.phase === 'aim') turnBanner(T('Tank jatuh!')); else banner(T('Tank jatuh!')); } if (!quiet) { tone(660, 880, 0.12, 'triangle', 0.2); tone(880, 1100, 0.14, 'triangle', 0.2, 0.12); } }
   else if (e.type === 'loot') { say(e.u, 'loot'); const t = e.heal ? T('+{0} darah', e.heal) : '+' + e.n + ' ' + T(K.WEAPONS[e.wep].name); nums.push({ x: e.x, y: e.y - 26, t: -0.8, s: t, c: e.heal ? '#7dff9a' : '#ffc531' }); puff(e.x, e.y + 14, 14, 130, ['#ffc531', '#fff'], 5, 100, 0.7); wepKey = ''; if (!quiet) [660, 880, 1175].forEach((f, i) => tone(f, f, 0.12, 'triangle', 0.22, i * 0.08)); }
-  else if (e.type === 'retreat') { if (!quiet && !isAI(S.team)) banner(T('Lari!')); }
+  else if (e.type === 'retreat') { if (!quiet && !isAI(S.team) && !e.soft) banner(T('Lari!')); }
   else if (e.type === 'heal') { nums.push({ x: e.x, y: e.y - 14, t: 0, s: '+' + e.d, c: '#7dff9a' }); puff(e.x, e.y + 14, 12, 90, ['#7dff9a', '#fff'], 5, -120, 0.8); if (!quiet) { tone(520, 780, 0.15, 'triangle', 0.25); tone(780, 1040, 0.2, 'triangle', 0.25, 0.13); } }
   else if (e.type === 'tele') { puff(e.x, e.y, 16, 150, ['#8ff0ff', '#fff'], 6, 0, 0.5); puff(e.x2, e.y2, 16, 150, ['#8ff0ff', '#fff'], 6, 0, 0.5); if (!quiet) tone(300, 1500, 0.3, 'sine', 0.25); }
   else if (e.type === 'bat') { say(S.cur, 'bat', 0.6); puff(e.x, e.y, 9, 170, ['#fff6e3', '#ffc531'], 5, 0, 0.3); shake += 4; if (!quiet) { noise(3000, 500, 0.09, 0.8); tone(220, 90, 0.1, 'square', 0.3); } }
@@ -183,7 +183,7 @@ function hud() {
     $('#grid').innerHTML = K.ORDER.filter(k => S.has(u, k)).map(k => `<button type="button" data-k="${k}" class="${k === S.weapon ? 'on' : ''}" ${S.canUse(u, k) ? '' : 'disabled'}>${wIcon(k, u)}<span>${wName(k, u)}</span><em>${S.lock(k) ? '+' + S.lock(k) : num(k)}</em></button>`).join('');
   }
   if (!myTurn()) $('#arsenal').classList.add('hidden');
-  const W1 = S.weapon, tip = S.phase === 'retreat' && canMove() ? 'Cepat, jauhkan diri!' : !myTurn() ? '' : drag ? (drag.pow < 0.1 ? 'Lepas sekarang untuk batal' : '') : W1 === 'air' ? 'Tekan tempat nak bom, lepas untuk panggil jet' : W1 === 'teleport' ? 'Tekan tempat nak pergi, lepas untuk teleport' : W1 === 'medkit' ? (pat ? '' : 'Tak ada kawan cedera yang dekat') : W1 === 'tali' ? (u.rope ? 'Ayun ◀ ▶, tekan Lepas untuk terbang' : S.hooks ? 'Tarik untuk cangkuk lagi ({0}), atau tukar senjata' : 'Tarik untuk pilih arah cangkuk, lepas untuk tembak tali') : W1 === 'bat' ? 'Tarik untuk pilih arah, lepas untuk pukul' : !save.shot ? 'Tarik jari ke belakang macam lastik, lepas untuk tembak' : '';
+  const W1 = S.weapon, tip = S.phase === 'retreat' && canMove() ? S.soft ? 'Sempat lari! Gerak sekarang' : 'Cepat, jauhkan diri!' : !myTurn() ? '' : drag ? (drag.pow < 0.1 ? 'Lepas sekarang untuk batal' : '') : W1 === 'air' ? 'Tekan tempat nak bom, lepas untuk panggil jet' : W1 === 'teleport' ? 'Tekan tempat nak pergi, lepas untuk teleport' : W1 === 'medkit' ? (pat ? '' : 'Tak ada kawan cedera yang dekat') : W1 === 'tali' ? (u.rope ? 'Ayun ◀ ▶, tekan Lepas untuk terbang' : S.hooks ? 'Tarik untuk cangkuk lagi ({0}), atau tukar senjata' : 'Tarik untuk pilih arah cangkuk, lepas untuk tembak tali') : W1 === 'bat' ? 'Tarik untuk pilih arah, lepas untuk pukul' : !save.shot ? 'Tarik jari ke belakang macam lastik, lepas untuk tembak' : '';
   $('#hint').textContent = tip && T(tip, S.hooks);
 }
 
@@ -237,7 +237,7 @@ function setupUI() {
   save.size = Math.min(save.size, K.MAX_UNITS[save.n]); if (tab >= save.n || save.ai[tab]) tab = Math.max(0, save.ai.slice(0, save.n).indexOf(false)); slot = Math.min(slot, save.size - 1);
   const none = !humans(); document.querySelectorAll('#sN button').forEach(b => b.classList.toggle('on', +b.dataset.v === save.n));
   $('#sWho').innerHTML = Array.from({ length: save.n }, (_, t) => `<button type="button" data-t="${t}" style="background:${TC[t]}">${TN[t]}<small>${save.ai[t] ? 'AI' : T('Orang')}</small></button>`).join('');
-  $('#sSize').textContent = save.size; $('#sMap').textContent = T(save.map < 0 ? 'Rawak' : K.MAPS[save.map]); $('#lv').classList.toggle('off', humans() === save.n); lvUI();
+  $('#sSize').textContent = save.size; if (save.map >= K.MAPS.length) save.map = -1; $('#sMap').textContent = T(save.map < 0 ? 'Rawak' : K.MAPS[save.map]); $('#sThumb').classList.toggle('hidden', save.map < 0); if (save.map >= 0) $('#sThumb').src = thumb(save.map); $('#lv').classList.toggle('off', humans() === save.n); lvUI();
   $('#sTabs').innerHTML = none ? '<span>' + T('Semua AI: duduk tengok je') + '</span>' : Array.from({ length: save.n }, (_, t) => save.ai[t] ? '' : `<button type="button" data-t="${t}" class="${t === tab ? 'on' : ''}" style="--c:${TC[t]}">${TN[t]}</button>`).join('') + `<i></i><button type="button" data-g="1" class="${style ? 'on' : ''}" style="--c:#e0a100">${T('Gaya')}</button><button type="button" data-r="1">${T('Rawak')}</button>`;
   $('#sSlots').innerHTML = none ? '' : save.squads[tab].slice(0, save.size).map((k, i) => `<button type="button" data-i="${i}" class="${i === slot ? 'on' : ''}" aria-label="${T('Tempat {0}: {1}', i + 1, T(K.UNITS[k].name))}"><img src="${icon(k, tab, save.hats[tab][i])}" alt=""></button>`).join('');
   const cur = save.squads[tab][slot]; $('#sPal').innerHTML = none ? '' : K.TYPES.map(k => `<button type="button" data-k="${k}" class="${k === cur ? 'on' : ''}"><img src="${icon(k, tab)}" alt=""><span>${T(K.UNITS[k].name)}</span><small>${T(K.UNITS[k].info)}</small></button>`).join('');
@@ -249,11 +249,27 @@ function setupUI() {
   }
   $('#sInfo').textContent = none ? '' : T('Semua askar ada 100 darah dan senjata asas yang sama. Tank jatuh dari langit, siapa cepat dia dapat.');
 }
+// ---------- pilih map ----------
+let page = 0; const PER = 8, thumbs = {};
+function thumb(i) {   // lukis kecil dari mask sebenar, warna ikut tema
+  if (thumbs[i]) return thumbs[i]; const { mask, w, h } = K.mapMask(i), t = THEMES[i % 4], k = document.createElement('canvas'), q = 8; k.width = w / q * 2; k.height = h / q * 2; const g = k.getContext('2d'); g.scale(2, 2);
+  const sky = g.createLinearGradient(0, 0, 0, h / q); sky.addColorStop(0, ['#ffc58f', '#9fe0fb', '#3c5698', '#0c4f63'][i % 4]); sky.addColorStop(1, ['#ff9d78', '#e2f6ee', '#7f9fe0', '#1f7e86'][i % 4]); g.fillStyle = sky; g.fillRect(0, 0, k.width, k.height);
+  for (let x = 0; x < w / q; x += 0.5) { let air = 0; for (let y = 0; y < h / q; y += 0.5) { if (!mask[(y * q | 0) * w + (x * q | 0)]) { air = 0; continue; } air += 0.5; g.fillStyle = air <= 2.2 ? t.top : air < 9 ? t.land : t.dirt; g.fillRect(x, y, 0.55, 0.55); } }
+  g.fillStyle = t.water[0]; g.fillRect(0, h / q - 4.5, w / q, 5); return thumbs[i] = k.toDataURL();
+}
+function openMaps() { page = save.map < 0 ? 0 : save.map / PER | 0; $('#setup').classList.add('hidden'); $('#maps').classList.remove('hidden'); mapsUI(); }
+function mapsUI() {
+  const n = Math.ceil(K.MAPS.length / PER), ids = K.MAPS.map((_, i) => i).slice(page * PER, page * PER + PER); $('#mPage').textContent = `${page + 1} / ${n}`; $('#mRand').classList.toggle('on', save.map < 0);
+  $('#mGrid').innerHTML = ids.map(i => `<button type="button" data-i="${i}" class="${i === save.map ? 'on' : ''}"><img alt="" ${thumbs[i] ? `src="${thumbs[i]}"` : ''}><span>${T(K.MAPS[i])}</span></button>`).join('');
+  const todo = ids.filter(i => !thumbs[i]), go = () => { const i = todo.shift(); if (i == null) return; const u = thumb(i), e = $(`#mGrid [data-i="${i}"] img`); if (e) e.src = u; requestAnimationFrame(go); }; requestAnimationFrame(go);   // satu setiap frame, tak tersekat
+}
+const closeMaps = () => { $('#maps').classList.add('hidden'); $('#setup').classList.remove('hidden'); setupUI(); };
+$('#maps').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; const n = Math.ceil(K.MAPS.length / PER); tone(500, 700, 0.05, 'triangle', 0.12); if (b.id === 'mBack') closeMaps(); else if (b.id === 'mRand') { save.map = -1; store(); closeMaps(); } else if (b.dataset.p) { page = (page + +b.dataset.p + n) % n; mapsUI(); } else if (b.dataset.i) { save.map = +b.dataset.i; store(); closeMaps(); } });
+$('#sMapBtn').onclick = () => { tone(500, 700, 0.05, 'triangle', 0.12); openMaps(); };
 $('#setup').addEventListener('click', e => {
   const b = e.target.closest('button'); if (!b || b.disabled) return; const d = b.dataset, box = b.parentElement.id;
   if (box === 'sN') save.n = +d.v; else if (box === 'sWho') { save.ai[d.t] = !save.ai[d.t]; if (!save.ai[d.t]) { tab = +d.t; slot = 0; } }
   else if (d.d) save.size = Math.max(1, Math.min(K.MAX_UNITS[save.n], save.size + +d.d));
-  else if (d.m) { const n = K.MAPS.length + 1; save.map = (save.map + 1 + +d.m + n) % n - 1; }
   else if (d.g) style = !style;
   else if (d.nm) { const v = prompt(T('Nama askar (kosongkan untuk rawak)'), save.names[tab][slot]); if (v == null) return; save.names[tab][slot] = v.trim().slice(0, 14); }
   else if (d.h) save.hats[tab][slot] = +d.h;
@@ -338,6 +354,14 @@ function drawUnit(u) {
   if (on) { const b = Math.sin(clock * 6) * 4 - 31; poly([[u.x - 9, y - 24 + b], [u.x + 9, y - 24 + b], [u.x, y - 11 + b]], '#ffc531', 4); }
   c.restore();
 }
+function drawGrave(g) {   // batu nisan + helmet arwah, naik dari tanah
+  const k = Math.min(1, g.t * 3); c.save(); c.translate(g.x, g.y + 2); c.scale(VS, VS * k);
+  c.beginPath(); c.moveTo(-10, 1); c.lineTo(-10, -15); c.quadraticCurveTo(-10, -26, 0, -26); c.quadraticCurveTo(10, -26, 10, -15); c.lineTo(10, 1); c.closePath(); ink('#aab4c4', 4);
+  c.fillStyle = '#ffffff66'; c.beginPath(); c.moveTo(-7, -3); c.lineTo(-7, -15); c.quadraticCurveTo(-7, -22, -1, -23); c.lineTo(-3, -3); c.fill();
+  c.strokeStyle = '#6b7688'; c.lineWidth = 2; c.beginPath(); c.moveTo(-3, -14); c.lineTo(6, -14); c.moveTo(-3, -9.5); c.lineTo(5, -9.5); c.stroke();
+  c.beginPath(); c.ellipse(0, 1, 15, 4, 0, Math.PI, 0); c.closePath(); ink(th.top, 3);
+  c.translate(-1, -26); c.rotate(-0.16); spr('helmet' + g.team, 21, 0.5, 0.6); c.restore();
+}
 function drawCrate(k) {
   c.save(); c.translate(k.x, k.y + 1);
   if (!k.land) { c.rotate(Math.sin(clock * 2.5 + k.x) * 0.08); c.save(); c.translate(0, -22); spr('payung', 56, 0.5, 1); c.restore(); }
@@ -363,6 +387,7 @@ function draw(dt) {
   const L = -ox / sc - 20, R = (vw - ox) / sc + 20;
   c.drawImage(land, 0, 0, W, H);
   for (const m of S.mines) { const l = m.fuse ? clock * 20 % 2 < 1 : clock * 1.5 % 2 < 0.3; c.save(); c.translate(m.x, m.y + 3); spr('w_mine', 22, 0.5, 1); c.restore(); circ(m.x, m.y - 4, 2.8, l ? '#ff5a4f' : TC[m.team], 0); }
+  for (const g of S.graves) drawGrave(g);
   for (const v of S.cars) drawCar(v);
   for (const k of S.crates) drawCrate(k);
   for (const u of S.units) if (!u.dead) drawUnit(u);

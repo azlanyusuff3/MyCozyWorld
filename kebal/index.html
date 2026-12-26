@@ -41,7 +41,7 @@
   <div class="cols">
     <div class="left">
       <div class="row"><span>Pasukan</span><div class="seg" id="sN" role="group" aria-label="Bilangan pasukan"><button data-v="2" type="button">2</button><button data-v="3" type="button">3</button><button data-v="4" type="button">4</button></div></div>
-      <div class="row"><span>Map</span><div class="step map"><button data-m="-1" type="button" aria-label="Map sebelum">‹</button><b id="sMap"></b><button data-m="1" type="button" aria-label="Map seterusnya">›</button></div></div>
+      <div class="row"><span>Map</span><button id="sMapBtn" type="button"><img id="sThumb" class="hidden" alt=""><b id="sMap"></b><span aria-hidden="true">›</span></button></div>
       <div id="sWho" role="group" aria-label="Orang atau AI"></div>
       <div class="row"><span>Unit sepasukan</span><div class="step"><button data-d="-1" type="button" aria-label="Kurang">−</button><b id="sSize"></b><button data-d="1" type="button" aria-label="Tambah">+</button></div></div>
       <div class="seg" id="lv" role="group" aria-label="Tahap AI"><button data-v="0" type="button">Mudah</button><button data-v="1" type="button">Sedang</button><button data-v="2" type="button">Susah</button></div>
@@ -49,11 +49,17 @@
     <div class="right"><div id="sTabs"></div><div id="sSlots"></div><div id="sPal"></div><p id="sInfo"></p></div>
   </div>
 </section>
+<section id="maps" class="sheet hidden">
+  <header><button id="mBack" type="button">‹ Balik</button><h2>Pilih map</h2><button id="mRand" type="button">Rawak</button></header>
+  <div id="mGrid"></div>
+  <div class="pager"><button data-p="-1" type="button" aria-label="Map sebelum">‹</button><b id="mPage"></b><button data-p="1" type="button" aria-label="Map seterusnya">›</button></div>
+</section>
 <section id="how" class="sheet hidden">
   <h2>Cara main</h2>
   <ul>
     <li><b>Tembak:</b> tarik jari ke belakang macam lastik, lepas untuk tembak. Lagi jauh tarik, lagi kuat. Tarik balik ke titik mula untuk batal.</li>
     <li><b>Gerak:</b> guna anak panah, jalan sejauh mana pun selagi masa belum habis.</li>
+    <li><b>Lepas tembak:</b> ada 3 saat untuk lari ke tempat selamat.</li>
     <li><b>Tukar unit:</b> tap askar kau yang lain sebelum bergerak.</li>
     <li><b>Senjata:</b> tekan butang senjata kat kanan bawah. Nombor +2 maksudnya terbuka lagi 2 pusingan.</li>
     <li><b>Tank:</b> pergi dekat tank kosong, tekan Naik tank. Perisai tank serap damage, dan bila hancur askar tercampak keluar.</li>

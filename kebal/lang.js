@@ -9,6 +9,7 @@ window.KebalLang = {
 // cara main
 'Tembak:': 'Shoot:', 'tarik jari ke belakang macam lastik, lepas untuk tembak. Lagi jauh tarik, lagi kuat. Tarik balik ke titik mula untuk batal.': 'pull back like a slingshot and let go to fire. The further you pull, the stronger the shot. Return to the start point to cancel.',
 'Gerak:': 'Move:', 'guna anak panah, jalan sejauh mana pun selagi masa belum habis.': 'use the arrows. Walk as far as you like until time runs out.',
+'Lepas tembak:': 'After shooting:', 'ada 3 saat untuk lari ke tempat selamat.': 'you have 3 seconds to run to safety.', 'Pilih map': 'Choose map', 'Sempat lari! Gerak sekarang': 'Time to move! Run now',
 'Tukar unit:': 'Switch unit:', 'tap askar kau yang lain sebelum bergerak.': 'tap another of your soldiers before you move.',
 'Senjata:': 'Weapons:', 'tekan butang senjata kat kanan bawah. Nombor +2 maksudnya terbuka lagi 2 pusingan.': 'press the weapon button at the bottom right. +2 means it unlocks in 2 rounds.',
 'Tank:': 'Tank:', 'pergi dekat tank kosong, tekan Naik tank. Perisai tank serap damage, dan bila hancur askar tercampak keluar.': 'walk up to an empty tank and press Get in. Its armour takes the damage, and the soldier is thrown out when it is destroyed.',
@@ -33,7 +34,7 @@ window.KebalLang = {
 // senjata
 'Meriam': 'Cannon', 'Bazuka': 'Bazooka', 'Senapang': 'Rifle', 'Bom tangan': 'Grenade', 'Shotgun': 'Shotgun', 'Pemukul': 'Bat', 'Bom lantun': 'Bouncer', 'Bom kluster': 'Cluster bomb', 'Bom gerudi': 'Drill bomb', 'Bom api': 'Fire bomb', 'Bom mega': 'Mega bomb', 'Periuk api': 'Mine', 'Dinamit': 'Dynamite', 'Tali': 'Rope', 'Teleport': 'Teleport', 'Airstrike': 'Airstrike',
 // map
-'Bukit Biasa': 'Rolling Hills', 'Gunung Tengah': 'Big Mountain', 'Lembah': 'Valley', 'Pulau Terapung': 'Sky Islands', 'Gua': 'Cave', 'Menara Kembar': 'Twin Towers', 'Jambatan': 'Bridge', 'Teres': 'Terraces', 'Kepulauan': 'Archipelago', 'Keju': 'Swiss Cheese', 'Gerbang': 'Archway', 'Gigi Jerung': 'Shark Teeth', 'Kawah': 'Crater', 'Dua Tingkat': 'Two Storeys', 'Sarang Semut': 'Ant Nest', 'Tiang Seribu': 'Pillars',
+'Bukit Biasa': 'Rolling Hills', 'Gunung Tengah': 'Big Mountain', 'Lembah': 'Valley', 'Pulau Terapung': 'Sky Islands', 'Gua': 'Cave', 'Menara Kembar': 'Twin Towers', 'Jambatan': 'Bridge', 'Teres': 'Terraces', 'Kepulauan': 'Archipelago', 'Keju': 'Swiss Cheese', 'Gerbang': 'Archway', 'Gigi Jerung': 'Shark Teeth', 'Kawah': 'Crater', 'Dua Tingkat': 'Two Storeys', 'Sarang Semut': 'Ant Nest', 'Tiang Seribu': 'Pillars', 'Piramid': 'Pyramid', 'Kapal Karam': 'Shipwrecks', 'Tangga Awan': 'Cloud Steps', 'Terowong': 'Tunnels', 'Roda Besar': 'Big Wheel', 'Kota Batu': 'Stone Fortress', 'Cendawan': 'Mushrooms', 'Ombak Batu': 'Stone Waves',
 // pangkat
 'Prebet': 'Private', 'Koperal': 'Corporal', 'Sarjan': 'Sergeant', 'Kapten': 'Captain', 'Mejar': 'Major',
 // dialog askar
