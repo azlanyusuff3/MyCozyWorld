@@ -1,12 +1,13 @@
 /* Kebal! — lukisan, kawalan, bunyi. Peraturan game ada dalam core.js. */
 (() => {
 'use strict';
-const K = window.Kebal, { W, H, DT } = K, $ = s => document.querySelector(s), INK = '#1d2433';
+const K = window.Kebal, { DT } = K, $ = s => document.querySelector(s), INK = '#1d2433';
 const app = $('#app'), cv = $('#cv'), main = cv.getContext('2d'), TC = [], TD = [], TN = [];
 // warna pasukan. s0-3 ada dalam atlas; yang lain diwarnakan masa main dari sprite merah [hue, tepu, terang]
 const COLORS = [['Merah', '#ff5a4f', '#c93a3a'], ['Biru', '#2f9bff', '#1c6fd0'], ['Hijau', '#3fc46b', '#26934a'], ['Ungu', '#b673f5', '#8747c9'], ['Oren', '#ff9a2e', '#d06f12', [32, 0.95, 1]], ['Teal', '#22c7c0', '#138f8a', [177, 0.85, 0.85]], ['Pink', '#ff7fc0', '#d14e93', [327, 0.55, 1]], ['Hitam', '#5b6579', '#343c4d', [220, 0.28, 0.42]]];
 const HATS = [['tiada', 'Asal'], ['koboi', 'Koboi'], ['chef', 'Chef'], ['ayam', 'Ayam'], ['sihir', 'Sihir'], ['mahkota', 'Mahkota']];
 const REWARDS = [[1, 'topi', 1], [3, 'warna', 4], [5, 'topi', 2], [8, 'warna', 5], [11, 'topi', 3], [15, 'warna', 6], [20, 'topi', 4], [26, 'warna', 7], [33, 'topi', 5]];   // [bintang, jenis, nombor]
+let W = 1280, H = 600, VS = 1, LS = 1;   // saiz map semasa; VS = besarkan badan, LS = besarkan tulisan bila map besar
 let c = main;
 const KEY = 'mycozyworld_kebal_v1';
 let save = { lv: 0, mute: false, shot: false, n: 2, size: 3, ai: [false, true, true, true], map: -1, stars: 0, lang: 'ms', music: true, colors: [0, 1, 2, 3], names: [0, 1, 2, 3].map(() => ['', '', '', '', '', '']), hats: [0, 1, 2, 3].map(() => [0, 0, 0, 0, 0, 0]), squads: [0, 1, 2, 3].map(() => ['askar', 'sniper', 'jurubom', 'medik', 'askar', 'sniper']) }; try { Object.assign(save, JSON.parse(localStorage.getItem(KEY)) || {}); } catch (e) {}
@@ -25,7 +26,7 @@ function fit() {
   vw = rot ? h : w; vh = rot ? w : h;
   app.style.width = vw + 'px'; app.style.height = vh + 'px'; app.style.transform = rot ? `translateX(${w}px) rotate(90deg)` : '';
   dpr = Math.min(devicePixelRatio || 1, 2); cv.width = Math.round(vw * dpr); cv.height = Math.round(vh * dpr);
-  sc = Math.min(vw / W, vh / 560); ox = (vw - W * sc) / 2; oy = vh - H * sc;
+  sc = Math.min(vw / W, vh / (H * 0.933)); ox = (vw - W * sc) / 2; oy = vh - H * sc;
 }
 addEventListener('resize', fit); fit(); document.addEventListener('pointerdown', () => audio(), { capture: true, once: true });
 const local = e => rot ? { x: e.clientY, y: innerWidth - e.clientX } : { x: e.clientX, y: e.clientY };
@@ -86,7 +87,7 @@ function paintLand() {
   land.width = W * TS; land.height = H * TS; const g = land.getContext('2d'); g.setTransform(TS, 0, 0, TS, 0, 0); g.lineJoin = 'round'; const P = outline();
   const drop = (d, col, al) => { g.save(); g.translate(0, d); g.globalAlpha = al || 1; g.fillStyle = col; g.fill(P); g.restore(); };
   g.fillStyle = th.top; g.fill(P); g.globalCompositeOperation = 'source-atop'; drop(18, th.land); drop(80, th.dirt); drop(150, INK, 0.12);
-  for (let i = 0; i < 230; i++) {   // batu dan tompok tanah
+  for (let i = 0; i < 230 * S.size * S.size; i++) {   // batu dan tompok tanah
     const x = 45 + Math.random() * (W - 90), y = 120 + Math.random() * (H - 120), r = 3 + Math.random() * 7; if (!S.solid(x, y) || !S.solid(x, y - 32) || !S.solid(x - 12, y - 12) || !S.solid(x + 12, y - 12)) continue;
     g.globalAlpha = 0.16; g.fillStyle = i % 3 ? INK : '#fff'; g.beginPath(); g.ellipse(x, y, r * 1.5, r, 0, 0, 7); g.fill();
     if (i % 5 === 0) { g.globalAlpha = 0.9; g.fillStyle = th.stone; g.strokeStyle = INK; g.lineWidth = 2.5; g.beginPath(); g.moveTo(x - r * 1.5, y + r); g.lineTo(x - r, y - r * 0.8); g.lineTo(x + r * 0.7, y - r); g.lineTo(x + r * 1.6, y + r * 0.7); g.closePath(); g.stroke(); g.fill(); }
@@ -113,7 +114,7 @@ let introduced = {}, gained = null; const TRAIT = { pendendam: 'Pendendam', pemb
 let bag = [];   // rawak tanpa ulang sampai semua map dah keluar
 const nextMap = () => { if (!bag.length) bag = K.MAPS.map((_, i) => i).sort(() => Math.random() - 0.5); return bag.pop(); };
 function begin(m) {
-  mode = m; S = K.create(m === 'demo' ? { map: Math.random() * K.MAPS.length | 0, squads: [0, 1].map(() => [randType(), randType(), randType()]) } : { map: save.map < 0 ? nextMap() : save.map, first: first % save.n, squads: squadsFor() }); th = THEMES[Math.random() * 4 | 0]; paintLand();
+  mode = m; S = K.create(m === 'demo' ? { map: Math.random() * K.MAPS.length | 0, squads: [0, 1].map(() => [randType(), randType(), randType()]) } : { map: save.map < 0 ? nextMap() : save.map, first: first % save.n, squads: squadsFor() }); W = S.W; H = S.H; VS = 1 + (S.size - 1) * 0.5; LS = 1 + (S.size - 1) * 0.85; TS = S.size > 1.2 ? 1.6 : 2; fit(); th = THEMES[Math.random() * 4 | 0]; paintLand();
   { const q = NAMES.slice(), R0 = () => T(RANKS[Math.random() * RANKS.length | 0]); S.units.forEach(u => { const own = m !== 'demo' && !save.ai[u.team], r = R0() + ' ' + q.splice(Math.random() * q.length | 0, 1)[0]; u.name = own && save.names[u.team][u.slot] || r; u.hat = own ? save.hats[u.team][u.slot] : Math.random() < 0.3 ? 1 + (Math.random() * (HATS.length - 1) | 0) : 0; }); } talks = [];
   introduced = {}; KebalMusic.set(m === 'demo' ? 'menu' : 'perang'); KebalMusic.tempo(1);
   stars = Array.from({ length: 22 }, () => [Math.random() * 1.4 - 0.2, Math.random(), 1.5 + Math.random() * 2.5]);
@@ -194,7 +195,7 @@ cv.addEventListener('pointerdown', e => {
   if (K.WEAPONS[S.weapon].mode === 'place') { pick(w); return; }
   drag = { id: e.pointerId, x: p.x, y: p.y, w, pow: 0, ang: S.cur.aim, a0: S.cur.aim, f0: S.cur.face };
 });
-const pick = w => { let b = null, bd = 44; for (const u of S.alive(S.team)) { const d = Math.hypot(u.x - w.x, u.y - 16 - w.y); if (d < bd) { bd = d; b = u; } } if (b) S.select(b); };
+const pick = w => { let b = null, bd = 44 * LS; for (const u of S.alive(S.team)) { const d = Math.hypot(u.x - w.x, u.y - 16 - w.y); if (d < bd) { bd = d; b = u; } } if (b) S.select(b); };
 cv.addEventListener('pointermove', e => {
   const p = local(e); if (strikeX != null && +cv.dataset.pid === e.pointerId) { strikeP = p; return; }
   if (!drag || drag.id !== e.pointerId || !myTurn()) return; const dx = drag.x - p.x, dy = drag.y - p.y, l = Math.hypot(dx, dy);
@@ -300,7 +301,7 @@ function gunTali() { if (AT.w_tali) return spr('w_tali', 32, 0.4, 0.5); rr(-9, -
 function drawBody(u, on) {
   const t = u.team, f = u.face, ty = u.type;
   if (u.rope) { c.strokeStyle = INK; c.lineWidth = 5; c.beginPath(); c.moveTo(u.x, u.y - 19); c.lineTo(u.rope.x, u.rope.y); c.stroke(); c.strokeStyle = '#e8c489'; c.lineWidth = 2.2; c.stroke(); circ(u.rope.x, u.rope.y, 4, '#cfd8e6', 3); }
-  c.save(); c.translate(u.x, u.y + 2);
+  c.save(); c.translate(u.x, u.y + 2); if (!u.icon) c.scale(VS, VS);
   if (u.def.cls === 'tank') {
     const a = slope(u), A = ART[ty]; c.rotate(a);
     const gun = () => { c.save(); c.translate(A.px * f, -u.def.pv); c.rotate(u.aim - a); if (f < 0) c.scale(1, -1); c.translate(u.def.barrel + 4 - A.lw, 0); spr('l_' + ty + t, A.lw, 0, 0.5); c.restore(); };
@@ -325,16 +326,17 @@ function drawCar(v) {
 }
 function drawTalk(t) {
   const u = t.u, x = Math.max(60, Math.min(W - 60, u.dead ? t.x : u.x)), y = (u.dead ? t.y : u.y) - u.def.h - (u.name ? 66 : 40); c.font = '800 17px Nunito,sans-serif'; const w = c.measureText(t.s).width + 18, k = Math.min(1, t.t * 9);
-  c.save(); c.translate(x, y); c.scale(k, k); rr(-w / 2, -15, w, 27, 11, '#fff', 4.5); c.beginPath(); c.moveTo(-6, 10); c.lineTo(0, 21); c.lineTo(7, 10); c.closePath(); c.fillStyle = '#fff'; c.fill(); c.fillStyle = INK; c.textAlign = 'center'; c.fillText(t.s, 0, 5); c.restore();
+  c.save(); c.translate(x, y - 40 * (LS - 1)); c.scale(k * LS, k * LS); rr(-w / 2, -15, w, 27, 11, '#fff', 4.5); c.beginPath(); c.moveTo(-6, 10); c.lineTo(0, 21); c.lineTo(7, 10); c.closePath(); c.fillStyle = '#fff'; c.fill(); c.fillStyle = INK; c.textAlign = 'center'; c.fillText(t.s, 0, 5); c.restore();
 }
 function drawUnit(u) {
-  const col = TC[u.team], tank = u.def.cls === 'tank', on = u === S.cur && (S.phase === 'aim' || S.phase === 'retreat'); drawBody(u, on);
+  const col = TC[u.team], tank = u.def.cls === 'tank', on = u === S.cur && (S.phase === 'aim' || S.phase === 'retreat'); drawBody(u, on); c.save(); { const h = u.y - u.def.h * VS - 4; c.translate(u.x, h); c.scale(LS, LS); c.translate(-u.x, -h - (u.def.h * (VS - 1)) ); }
   const w = 42, ride = u.armor > 0, y = u.y - u.def.h - (tank ? 30 : 15) - (u.hat ? 9 : 0); u.shown = u.shown == null ? u.hp : u.shown + (u.hp - u.shown) * 0.08;
   rr(u.x - w / 2, y, w, 7, 3, '#0007', 4); if (u.shown > 0.5) { c.fillStyle = '#fff'; c.fillRect(u.x - w / 2, y, w * Math.min(1, u.shown / u.max), 7); c.fillStyle = col; c.fillRect(u.x - w / 2, y, w * u.hp / u.max, 7); }
   if (ride) armorBar(u, y + 10);
   c.textAlign = 'center'; c.font = '17px "Lilita One",sans-serif'; c.lineWidth = 4.5; c.strokeStyle = INK; c.strokeText(u.hp, u.x, y - 5); c.fillStyle = '#fff'; c.fillText(u.hp, u.x, y - 5);
   const nm = u.name && (on || S.units.length <= 8); if (nm) { c.font = '800 14px Nunito,sans-serif'; c.strokeText(u.name, u.x, y - 21); c.fillStyle = on ? '#ffc531' : '#fff'; c.fillText(u.name, u.x, y - 21); }
   if (on) { const b = Math.sin(clock * 6) * 4 - 31; poly([[u.x - 9, y - 24 + b], [u.x + 9, y - 24 + b], [u.x, y - 11 + b]], '#ffc531', 4); }
+  c.restore();
 }
 function drawCrate(k) {
   c.save(); c.translate(k.x, k.y + 1);
@@ -375,7 +377,7 @@ function draw(dt) {
   for (const r of rings) { r.t += dt; const k = Math.min(5, r.t / 0.5 * 6 | 0); if (r.t < 0.1) { c.globalAlpha = 0.55; circ(r.x, r.y, r.r * 1.15, '#fff', 0); c.globalAlpha = 1; } c.save(); c.translate(r.x, r.y - (k > 3 ? (r.t - 0.33) * 60 : 0)); c.rotate(r.x % 1.2 - 0.6); spr('x_' + k, r.r * 2.7, 0.5, 0.5); c.restore(); } rings = rings.filter(r => r.t < 0.5);
   for (const p of parts) { p.t += dt; p.vy += p.g * dt; p.x += p.vx * dt; p.y += p.vy * dt; const k = 1 - p.t / p.l; if (k <= 0) continue; if (p.helm) { c.save(); c.translate(p.x, p.y); c.rotate(p.t * 9); spr('helmet' + p.team, p.r * 2.4, 0.5, 0.5); c.restore(); } else circ(p.x, p.y, p.r * k, p.c, 0); } parts = parts.filter(p => p.t < p.l);
   for (const t of talks) { t.t += dt; drawTalk(t); } talks = talks.filter(t => t.t < 1.5);
-  c.textAlign = 'center'; c.font = '24px "Lilita One",sans-serif'; for (const n of nums) { n.t += dt; const y = n.y - 34 * Math.min(1, Math.max(0, n.t) * 2.5); c.globalAlpha = Math.min(1, (1.3 - n.t) * 3); c.lineWidth = 6; c.strokeStyle = INK; c.strokeText(n.s, n.x, y); c.fillStyle = n.c || '#fff'; c.fillText(n.s, n.x, y); } c.globalAlpha = 1; nums = nums.filter(n => n.t < 1.25);
+  c.textAlign = 'center'; c.font = '24px "Lilita One",sans-serif'; for (const n of nums) { n.t += dt; const y = n.y - 34 * Math.min(1, Math.max(0, n.t) * 2.5); c.globalAlpha = Math.min(1, (1.3 - n.t) * 3); c.save(); c.translate(n.x, y); c.scale(LS, LS); c.lineWidth = 6; c.strokeStyle = INK; c.strokeText(n.s, 0, 0); c.fillStyle = n.c || '#fff'; c.fillText(n.s, 0, 0); c.restore(); } c.globalAlpha = 1; nums = nums.filter(n => n.t < 1.25);
   if (S.phase === 'aim' && mode !== 'demo') {
     const u = S.cur, pow = drag ? drag.pow : isAI(S.team) ? u.power : 0;
     if (drag && pow >= 0.1) S.preview(u, S.weapon, drag.ang, pow, humans() < S.teams ? [0.95, 0.6, 0.38][save.lv] : 0.6).forEach(([x, y], i, a) => circ(x, y, S.weapon === 'tali' ? 3 : 4.5 - 2.5 * i / a.length, S.weapon === 'tali' && !a.hit ? '#ff8f86' : '#fff', 3)); if (drag && S.weapon === 'tali') { const h = S.hookAt(u, drag.ang); if (h) circ(h.x, h.y, 7, '#7dff9a', 4); }

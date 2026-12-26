@@ -1,7 +1,10 @@
 /* Kebal! — enjin tulen (tiada DOM). Semua nombor rasa/balance ada kat UNITS, WEAPONS dan AI_LV. */
 (function (root) {
 'use strict';
-const W = 1280, H = 600, G = 520, DT = 1 / 60;
+const BW = 1280, BH = 600, G = 520, DT = 1 / 60;   // semua bentuk map dilukis pada saiz asas ni, lepas tu dibesarkan
+let W = BW, H = BH;                                    // saiz sebenar game semasa, ikut bilangan pemain (mapScale)
+// berapa kali ganda map: ramai orang = map lagi besar
+const mapScale = (teams, units) => Math.max(teams >= 4 ? 1.4 : teams === 3 ? 1.25 : 1, units > 12 ? 1.45 : units > 10 ? 1.3 : units > 8 ? 1.2 : units > 6 ? 1.1 : 1);
 // cls = kelas (tank/askar), main = senjata mula, sr/sd = jejari & damage tembakan utama
 const T = { cls: 'tank', climb: 2, h: 36, rad: 20, main: 'shell', pv: 27 }, A = { cls: 'askar', climb: 3, hw: 10, h: 38, pv: 16, rad: 13, barrel: 22, main: 'shell', hp: 100, speed: 92, fuel: 170, jump: 300, vmax: 720, sr: 36, sd: 34 };
 const UNITS = {
@@ -50,6 +53,7 @@ const clamp = (v, a, b) => v < a ? a : v > b ? b : v;
 // ---------- map ----------
 const MAPS = ['Bukit Biasa', 'Gunung Tengah', 'Lembah', 'Pulau Terapung', 'Gua', 'Menara Kembar', 'Jambatan', 'Teres', 'Kepulauan', 'Keju', 'Gerbang', 'Gigi Jerung', 'Kawah', 'Dua Tingkat', 'Sarang Semut', 'Tiang Seribu'];
 function buildMap(kind, rnd, mask) {
+  const W = BW, H = BH;
   const P = [0, 1, 2, 3].map(() => rnd() * 6.3), M = W / 2, wob = (x, a) => a * (Math.sin(x / 190 + P[0]) * 0.6 + Math.sin(x / 83 + P[1]) * 0.32 + Math.sin(x / 37 + P[2]) * 0.12);
   const col = (x, a, b, v) => { for (let y = Math.max(0, Math.ceil(a)); y < Math.min(H, b); y++) mask[y * W + x] = v; };
   // tanah dari f(x) sampai bawah, tepi dibulatkan; [x0, x1] = had pulau
@@ -82,16 +86,18 @@ function buildMap(kind, rnd, mask) {
 function create(opt) {
   opt = opt || {};
   const rnd = rngOf(opt.seed == null ? Math.random() * 2 ** 32 : opt.seed);
-  const squads = opt.squads || [['askar', 'sniper', 'medik'], ['askar', 'sniper', 'medik']], NT = squads.length, FLOOD_TURN = Math.round(12 + 1.7 * squads.flat().length);
+  const squads = opt.squads || [['askar', 'sniper', 'medik'], ['askar', 'sniper', 'medik']], NT = squads.length, FLOOD_TURN = Math.round(Math.min(12 + 1.7 * squads.flat().length, 17 + squads.flat().length));
+  const size = opt.scale || mapScale(NT, squads.flat().length), vk = Math.sqrt(size); W = Math.round(BW * size); H = Math.round(BH * size);
   const S = {
-    teams: NT, swing: 0, reel: 0, hooks: 0, grudge: [], persona: squads.map(() => PERSONA[Math.floor(rnd() * 4)]), fires: [], crates: [], cars: [],
+    size,     teams: NT, swing: 0, reel: 0, hooks: 0, grudge: [], persona: squads.map(() => PERSONA[Math.floor(rnd() * 4)]), fires: [], crates: [], cars: [],
     W, H, rnd, units: [], proj: [], mines: [], events: [], ammo: squads.map(() => ({})), turn: 0, team: opt.first || 0, phase: 'aim', t: 0,
     timer: TURN_TIME, wind: 0, water: H - 38, winner: null, jet: null, weapon: 'shell', idx: squads.map(() => -1), cur: null, wait: 0,
   };
   const ev = (type, o) => S.events.push(Object.assign({ type }, o));
 
   // ---------- tanah ----------
-  const mask = S.mask = new Uint8Array(W * H); S.map = opt.map == null ? Math.floor(rnd() * MAPS.length) : opt.map; buildMap(S.map, rnd, mask);
+  const mask = S.mask = new Uint8Array(W * H), base = size === 1 ? mask : new Uint8Array(BW * BH); S.map = opt.map == null ? Math.floor(rnd() * MAPS.length) : opt.map; buildMap(S.map, rnd, base);
+  if (size !== 1) for (let y = 0; y < H; y++) { const r = Math.min(BH - 1, y / size | 0) * BW; for (let x = 0; x < W; x++) mask[y * W + x] = base[r + Math.min(BW - 1, x / size | 0)]; }
   const solid = S.solid = (x, y) => { x |= 0; y |= 0; return x >= 0 && x < W && y >= 0 && y < H && mask[y * W + x] === 1; };
   const top = S.top = (x, y0) => { for (let y = Math.max(0, y0 | 0); y < H; y++) if (solid(x, y)) return y; return H + 50; };
   function dig(cx, cy, r) {
@@ -110,9 +116,9 @@ function create(opt) {
     for (let r = 0; r < W; r += 7) { const ok = []; for (const x of r ? [want - r, want + r] : [want]) if (x > 60 && x < W - 60) for (const y of floors(x)) { const slope = Math.max(Math.abs(top(x - 11, y - 26) - y), Math.abs(top(x + 11, y - 26) - y)); if (slope < 19 && !S.units.some(u => Math.abs(u.x - x) < 36 && Math.abs(u.y - y) < 60)) ok.push({ x, y }); } if (ok.length) return ok[Math.floor(rnd() * ok.length)]; }
     return { x: want, y: top(want, 0) - 1 };
   }
-  const order = [], size = Math.max(...squads.map(q => q.length));
+  const order = [], most = Math.max(...squads.map(q => q.length));
   if (NT === 2) { squads[0].forEach((_, i) => order.push([0, i])); for (let i = squads[1].length - 1; i >= 0; i--) order.push([1, i]); }
-  else for (let i = 0; i < size; i++) for (let j = 0; j < NT; j++) { const t = (j + i) % NT; if (squads[t][i]) order.push([t, i]); }
+  else for (let i = 0; i < most; i++) for (let j = 0; j < NT; j++) { const t = (j + i) % NT; if (squads[t][i]) order.push([t, i]); }
   const n0 = order.length;
   order.forEach(([t, i], j) => {
     let f = n0 < 2 ? 0.5 : j / (n0 - 1); if (NT === 2) f = f < 0.5 ? f * 0.86 : 1 - (1 - f) * 0.86;
@@ -157,13 +163,14 @@ function create(opt) {
     for (const m of S.mines) if (!m.fuse && Math.hypot(m.x - x, m.y - y) < r * 1.2) m.fuse = 0.15;
   }
   function land(u) {
-    if (u.vy > 430) hurt(u, (u.vy - 430) * 0.12);
+    if (u.vy > 430 * vk) hurt(u, (u.vy - 430 * vk) * 0.12);
     if (u.vy > 160) ev('land', { x: u.x, y: u.y });
     u.vx = u.vy = 0; u.air = u.hop = false;
   }
   // ---------- tali ----------
+  const ROPE = WEAPONS.tali.rope * size;
   const ray = (x, y, a, max) => { const dx = Math.cos(a), dy = Math.sin(a); for (let d = 14; d < max; d += 2) { const X = x + dx * d, Y = y + dy * d; if (Y < -60) return null; if (solid(X, Y)) return { x: X, y: Y, len: d }; } return null; };
-  S.hookAt = (u, a) => ray(u.x, u.y - 19, a, WEAPONS.tali.rope);
+  S.hookAt = (u, a) => ray(u.x, u.y - 19, a, ROPE);
   const hits = (x, y) => solid(x, y) || solid(x, y - 36) || solid(x - 8, y - 18) || solid(x + 8, y - 18);
   S.drop = () => { const u = S.cur; if (!u.rope) return false; u.rope = null; const v = Math.hypot(u.vx, u.vy); if (v > 520) { u.vx *= 520 / v; u.vy *= 520 / v; } ev('lepas', { x: u.x, y: u.y }); return true; };
   function hook(u, a) {
@@ -173,12 +180,12 @@ function create(opt) {
   function stepRope(u) {
     const r = u.rope; if (!solid(r.x, r.y)) { u.rope = null; return; }   // tempat cangkuk dah hancur
     const cy = 19; let dx = u.x - r.x, dy = u.y - cy - r.y, d = Math.hypot(dx, dy) || 1;
-    r.len = clamp(r.len + S.reel * 150 * DT, 26, WEAPONS.tali.rope); u.vy += G * DT;
+    r.len = clamp(r.len + S.reel * 150 * DT, 26, ROPE); u.vy += G * DT;
     if (S.swing) { const tx = -dy / d, ty = dx / d, k = (tx * S.swing >= 0 ? 1 : -1) * 330 * DT; u.vx += tx * k; u.vy += ty * k; u.face = S.swing; }
     u.vx *= 0.9985; u.vy *= 0.9985;
     let nx = u.x + u.vx * DT, ny = u.y + u.vy * DT; dx = nx - r.x; dy = ny - cy - r.y; d = Math.hypot(dx, dy) || 1;
     if (d > r.len) { const ux = dx / d, uy = dy / d, out = u.vx * ux + u.vy * uy; if (out > 0) { u.vx -= out * ux; u.vy -= out * uy; } const k = Math.max(r.len, d - 5); nx = r.x + ux * k; ny = r.y + uy * k + cy; }
-    if (hits(nx, ny)) { if (!hits(nx, u.y)) { u.x = nx; u.vy *= -0.3; } else if (!hits(u.x, ny)) { u.y = ny; u.vx *= -0.5; } else { u.vx *= -0.5; u.vy *= -0.5; r.len = Math.min(r.len + 1, WEAPONS.tali.rope); } }
+    if (hits(nx, ny)) { if (!hits(nx, u.y)) { u.x = nx; u.vy *= -0.3; } else if (!hits(u.x, ny)) { u.y = ny; u.vx *= -0.5; } else { u.vx *= -0.5; u.vy *= -0.5; r.len = Math.min(r.len + 1, ROPE); } }
     else { u.x = nx; u.y = ny; }
     const a = Math.atan2(u.y - cy - r.y, u.x - r.x), L = Math.hypot(u.y - cy - r.y, u.x - r.x);   // tali melilit bucu
     for (let k = L - 16; k > 12; k -= 3) if (solid(r.x + Math.cos(a) * k, r.y + Math.sin(a) * k)) { r.x += Math.cos(a) * k; r.y += Math.sin(a) * k; r.len = L - k; break; }
@@ -231,13 +238,13 @@ function create(opt) {
     return null;
   }
   function shot(u, wep, ang, pow) {
-    const w = WEAPONS[wep], v = w.flat || Math.min(w.vmax || 1e9, u.def.vmax) * (0.12 + 0.88 * pow), cx = u.x, cy = u.y - u.def.pv;
+    const w = WEAPONS[wep], v = w.flat || vk * Math.min(w.vmax || 1e9, u.def.vmax) * (0.12 + 0.88 * pow), cx = u.x, cy = u.y - u.def.pv;
     let x = cx + Math.cos(ang) * u.def.barrel, y = cy + Math.sin(ang) * u.def.barrel; if (solid(x, y)) { x = cx; y = cy; }
     const boost = wep === 'grenade' && u.type === 'jurubom' ? 1.2 : 1;
     return { kind: wep, x, y, vx: Math.cos(ang) * v, vy: Math.sin(ang) * v, t: 0, r: wep === 'shell' ? u.def.sr : w.r * boost, dmg: wep === 'shell' ? u.def.sd : w.dmg * boost, fuse: w.fuse, bouncy: w.bouncy, flat: !!w.flat, life: w.life, drill: w.drill, hops: w.hops, wind: S.wind * 14 * (w.wind || 0), owner: u };
   }
   S.preview = (u, wep, ang, pow, secs) => {
-    const w = WEAPONS[wep], out = []; if (w.rope) { const h = S.hookAt(u, ang), m = h ? h.len : w.rope; for (let d = 26; d < m; d += 15) out.push([u.x + Math.cos(ang) * d, u.y - 19 + Math.sin(ang) * d]); out.hit = h; return out; }
+    const w = WEAPONS[wep], out = []; if (w.rope) { const h = S.hookAt(u, ang), m = h ? h.len : ROPE; for (let d = 26; d < m; d += 15) out.push([u.x + Math.cos(ang) * d, u.y - 19 + Math.sin(ang) * d]); out.hit = h; return out; }
     if (w.flat || wep === 'bat') { const m = wep === 'bat' ? 55 : 200; for (let d = u.def.barrel + 8; d < m; d += 17) out.push([u.x + Math.cos(ang) * d, u.y - u.def.pv + Math.sin(ang) * d]); return out; }
     const p = shot(u, wep, ang, pow); for (let i = 0; i < secs * 60; i++) { if (stepProj(p, [])) break; if (i % 4 === 3) out.push([p.x, p.y]); } return out;
   };
@@ -300,7 +307,7 @@ function create(opt) {
       u.y = y;
     }
   };
-  S.jump = () => { const u = S.cur; if (!live() || u.def.cls !== 'askar' || u.air) return false; u.vy = -u.def.jump; u.vx = u.face * 130; u.air = u.hop = true; S.moved = true; ev('jump', { x: u.x, y: u.y }); return true; };
+  S.jump = () => { const u = S.cur; if (!live() || u.def.cls !== 'askar' || u.air) return false; u.vy = -u.def.jump * vk; u.vx = u.face * 130; u.air = u.hop = true; S.moved = true; ev('jump', { x: u.x, y: u.y }); return true; };
   S.fire = (ang, pow) => {
     if (S.weapon === 'tali') { const u = S.cur; if (S.phase !== 'aim' || u.def.cls !== 'askar' || !S.hooks && !S.canUse(u, 'tali')) return false; u.face = Math.cos(ang) < 0 ? -1 : 1; return hook(u, ang); }
     const u = S.cur, k = S.weapon, w = WEAPONS[k]; if (S.phase !== 'aim' || u.air || w.mode !== 'aim' || !S.canUse(u, k)) return false;
@@ -386,7 +393,7 @@ function create(opt) {
         if (a.length < 2) { S.phase = 'over'; S.winner = a.length ? a[0] : -1; ev('over', { winner: S.winner }); }
         else {
           if (S.turn === FLOOD_TURN) ev('flood', {});
-          if (S.turn >= FLOOD_TURN) { S.water -= 14; S.wait = -0.9; S.phase = 'flood'; } else nextTeam();
+          if (S.turn >= FLOOD_TURN) { S.water -= Math.round(14 * size); S.wait = -0.9; S.phase = 'flood'; } else nextTeam();
         }
       }
     } else if (S.phase === 'flood') {   // bagi masa siapa yang tenggelam untuk tenggelam
@@ -468,6 +475,6 @@ function create(opt) {
   startTurn();
   return S;
 }
-const api = { create, UNITS, WEAPONS, ORDER, TYPES, TANKS, MAPS, MAX_UNITS, W, H, DT, TURN_TIME };
+const api = { mapScale, create, UNITS, WEAPONS, ORDER, TYPES, TANKS, MAPS, MAX_UNITS, DT, TURN_TIME };
 if (typeof module !== 'undefined') module.exports = api; else root.Kebal = api;
 })(this);
