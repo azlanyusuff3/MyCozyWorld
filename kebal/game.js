@@ -39,7 +39,7 @@ function tone(f0, f1, t, type, v, del) { if (!ac || save.mute) return; const n =
 function noise(f0, f1, t, v) { if (!ac || save.mute) return; const n = ac.currentTime, s = ac.createBufferSource(), f = ac.createBiquadFilter(), g = ac.createGain(); s.buffer = nbuf; f.type = 'lowpass'; f.frequency.setValueAtTime(f0, n); f.frequency.exponentialRampToValueAtTime(f1, n + t); g.gain.setValueAtTime(v, n); g.gain.exponentialRampToValueAtTime(0.001, n + t); s.connect(f); f.connect(g); g.connect(out); s.start(n, Math.random() * 0.3, t); }
 
 // ---------- sprite ----------
-const AT = window.KEBAL_ATLAS, atlas = new Image(), bgs = ['sunset', 'green', 'snow', 'night'].map(n => { const i = new Image(); i.src = `sprites/bg_${n}.webp`; return i; });
+const AT = window.KEBAL_ATLAS, atlas = new Image(), bgs = ['sunset', 'green', 'snow', 'night', 'volcano', 'city', 'space', 'beach'].map(n => { const i = new Image(); i.src = `sprites/bg_${n}.webp`; return i; });
 // ax, ay = titik sauh (0..1); w = lebar dalam unit dunia
 const skins = {}, resolved = {};
 function tint(i) {   // buat salinan sprite merah dalam warna baru, sekali je
@@ -67,7 +67,13 @@ const THEMES = [
   { sky: ['#8fdcf0', '#c8f0ea'], far: '#93cfc4', near: '#6db59d', land: '#8a5a3c', top: '#7ccf4f', dirt: '#6f452d', stone: '#b7a48f', water: ['#4cc4f2', '#1b74c4'], dot: '#ffffff' },
   { sky: ['#20386b', '#37598f'], far: '#2f4d80', near: '#2a4270', land: '#7f9cc4', top: '#f4fbff', dirt: '#6582ad', stone: '#dbe7f7', water: ['#5fb4f5', '#1d56a8'], dot: '#ffffff' },
   { sky: ['#123a3f', '#1d5a55'], far: '#1b514f', near: '#184744', land: '#2f8a63', top: '#b6e05a', dirt: '#226b4d', stone: '#6fae8f', water: ['#35b0d8', '#0f5a94'], dot: '#d9f7a0' },
+  { sky: ['#8a2a30', '#e0703c'], land: '#54363f', top: '#ff9a3d', dirt: '#3c252e', stone: '#8d6a72', water: ['#45b0e0', '#155f9e'], dot: '#ffb066' },
+  { sky: ['#ecc07a', '#fbd98c'], land: '#7b6a5f', top: '#93b353', dirt: '#5d4f48', stone: '#c2b3a3', water: ['#4cbfe8', '#1a6fb8'], dot: '#fff0c4' },
+  { sky: ['#343a8c', '#8f8ee8'], land: '#2d7c86', top: '#8cf5d2', dirt: '#205c68', stone: '#7fc4c8', water: ['#5aa8ff', '#2a4fb8'], dot: '#ffffff' },
+  { sky: ['#7fe8ea', '#d6faf2'], land: '#d8a45f', top: '#ffe7a3', dirt: '#b57f46', stone: '#f0d3a0', water: ['#3fcfe0', '#1588bd'], dot: '#ffffff' },
 ];
+const SKY = [['#ffc58f', '#ff9d78'], ['#9fe0fb', '#e2f6ee'], ['#3c5698', '#7f9fe0'], ['#0c4f63', '#1f7e86'], ...[4, 5, 6, 7].map(i => THEMES[i].sky)];
+const nextTheme = () => { let t; do t = THEMES[Math.random() * THEMES.length | 0]; while (t === th); return t; };   // jangan sama dua kali berturut
 let S = null, th = THEMES[1], TS = 2, land = document.createElement('canvas'), stars = [];
 // Garis luar tanah dari mask (marching squares, langkah 2 px) lalu dilicinkan; jadi gua dan lubang pun ada tepi cantik.
 function outline() {
@@ -114,7 +120,7 @@ let introduced = {}, gained = null; const TRAIT = { pendendam: 'Pendendam', pemb
 let bag = [];   // rawak tanpa ulang sampai semua map dah keluar
 const nextMap = () => { if (!bag.length) bag = K.MAPS.map((_, i) => i).sort(() => Math.random() - 0.5); return bag.pop(); };
 function begin(m) {
-  mode = m; S = K.create(m === 'demo' ? { map: Math.random() * K.MAPS.length | 0, squads: [0, 1].map(() => [randType(), randType(), randType()]) } : { map: save.map < 0 ? nextMap() : save.map, first: first % save.n, squads: squadsFor() }); W = S.W; H = S.H; VS = 1 + (S.size - 1) * 0.5; LS = 1 + (S.size - 1) * 0.85; TS = S.size > 1.2 ? 1.6 : 2; fit(); th = THEMES[Math.random() * 4 | 0]; paintLand();
+  mode = m; S = K.create(m === 'demo' ? { map: Math.random() * K.MAPS.length | 0, squads: [0, 1].map(() => [randType(), randType(), randType()]) } : { map: save.map < 0 ? nextMap() : save.map, first: first % save.n, squads: squadsFor() }); W = S.W; H = S.H; VS = 1 + (S.size - 1) * 0.5; LS = 1 + (S.size - 1) * 0.85; TS = S.size > 1.2 ? 1.6 : 2; fit(); th = nextTheme(); paintLand();
   { const q = NAMES.slice(), R0 = () => T(RANKS[Math.random() * RANKS.length | 0]); S.units.forEach(u => { const own = m !== 'demo' && !save.ai[u.team], r = R0() + ' ' + q.splice(Math.random() * q.length | 0, 1)[0]; u.name = own && save.names[u.team][u.slot] || r; u.hat = own ? save.hats[u.team][u.slot] : Math.random() < 0.3 ? 1 + (Math.random() * (HATS.length - 1) | 0) : 0; }); } talks = [];
   introduced = {}; KebalMusic.set(m === 'demo' ? 'menu' : 'perang'); KebalMusic.tempo(1);
   stars = Array.from({ length: 22 }, () => [Math.random() * 1.4 - 0.2, Math.random(), 1.5 + Math.random() * 2.5]);
@@ -252,8 +258,8 @@ function setupUI() {
 // ---------- pilih map ----------
 let page = 0; const PER = 8, thumbs = {};
 function thumb(i) {   // lukis kecil dari mask sebenar, warna ikut tema
-  if (thumbs[i]) return thumbs[i]; const { mask, w, h } = K.mapMask(i), t = THEMES[i % 4], k = document.createElement('canvas'), q = 8; k.width = w / q * 2; k.height = h / q * 2; const g = k.getContext('2d'); g.scale(2, 2);
-  const sky = g.createLinearGradient(0, 0, 0, h / q); sky.addColorStop(0, ['#ffc58f', '#9fe0fb', '#3c5698', '#0c4f63'][i % 4]); sky.addColorStop(1, ['#ff9d78', '#e2f6ee', '#7f9fe0', '#1f7e86'][i % 4]); g.fillStyle = sky; g.fillRect(0, 0, k.width, k.height);
+  if (thumbs[i]) return thumbs[i]; const { mask, w, h } = K.mapMask(i), t = THEMES[i * 5 % 8], k = document.createElement('canvas'), q = 8; k.width = w / q * 2; k.height = h / q * 2; const g = k.getContext('2d'); g.scale(2, 2);
+  const sky = g.createLinearGradient(0, 0, 0, h / q); sky.addColorStop(0, SKY[i * 5 % 8][0]); sky.addColorStop(1, SKY[i * 5 % 8][1]); g.fillStyle = sky; g.fillRect(0, 0, k.width, k.height);
   for (let x = 0; x < w / q; x += 0.5) { let air = 0; for (let y = 0; y < h / q; y += 0.5) { if (!mask[(y * q | 0) * w + (x * q | 0)]) { air = 0; continue; } air += 0.5; g.fillStyle = air <= 2.2 ? t.top : air < 9 ? t.land : t.dirt; g.fillRect(x, y, 0.55, 0.55); } }
   g.fillStyle = t.water[0]; g.fillRect(0, h / q - 4.5, w / q, 5); return thumbs[i] = k.toDataURL();
 }

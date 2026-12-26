@@ -57,6 +57,6 @@ for n, im in out:
 A = Image.new('RGBA', (W, y + rh + 2))
 for im, x, y in pos: A.paste(im, (x, y))
 A.save(D + '/atlas.webp', quality=90, method=6, exact=False); open(D + '/atlas.js', 'w').write('/* Dijana oleh build.py */\nwindow.KEBAL_ATLAS = ' + json.dumps(m, separators=(',', ':')) + ';\n')
-for n in ['sunset', 'green', 'snow', 'night']: Image.open(S + f'bg_{n}.png').convert('RGB').save(D + f'/bg_{n}.webp', quality=82, method=6)
+for n in ['sunset', 'green', 'snow', 'night', 'volcano', 'city', 'space', 'beach']: Image.open(S + f'bg_{n}.png').convert('RGB').save(D + f'/bg_{n}.webp', quality=82, method=6)
 l = key(Image.open(S + 'logo.png')); ys, xs = np.where(l[..., 3] > 20); l = Image.fromarray(l[ys.min():ys.max() + 1, xs.min():xs.max() + 1]); l.convert('RGBa').resize((900, round(900 * l.height / l.width)), Image.LANCZOS).convert('RGBA').save(D + '/logo.webp', quality=88, method=6)
 print(A.size, len(m), {f: os.path.getsize(D + '/' + f) // 1024 for f in os.listdir(D) if f.endswith('.webp')})
