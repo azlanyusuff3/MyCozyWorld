@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="ms">
+<head>
+<script src="../assets/ios-audio.js"></script>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<meta name="theme-color" content="#a9e3a4">
+<title>Ular Buncit | MyCozyWorld</title>
+<link rel="manifest" href="../manifest.json">
+<link rel="icon" href="../assets/icons/icon-192.png">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Lilita+One&family=Nunito:wght@800;900&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<canvas id="cv"></canvas>
+<div id="hud" class="hidden">
+  <button id="bPause" type="button" aria-label="Pause">II</button>
+  <div id="skor"><b id="sP">0</b><small id="sR"></small></div>
+  <ol id="papan"></ol>
+  <button id="bBoost" type="button" aria-label="Pecut">Pecut</button>
+</div>
+<div id="toast" aria-live="polite"></div>
+<main id="menu" class="sheet">
+  <div class="top"><a class="hub" href="../">‹ Games</a><span><button class="mus link" type="button"></button><button class="mute link" type="button"></button></span></div>
+  <h1 id="logo">Ular<br>Buncit</h1>
+  <div class="bawah">
+    <div id="kulit" role="group" aria-label="Pilih ular"></div>
+    <p id="kInfo"></p>
+    <div class="seg" id="lv" role="group" aria-label="Tahap AI"><button data-v="0" type="button">Mudah</button><button data-v="1" type="button">Sedang</button><button data-v="2" type="button">Susah</button></div>
+    <button id="go" class="big" type="button">Main</button>
+    <p id="cara"></p>
+  </div>
+</main>
+<section id="pause" class="sheet dim hidden"><h2>Pause</h2><button id="pGo" class="big" type="button">Sambung</button><button id="pQuit" class="big putih" type="button">Menu</button><span><button class="mus link" type="button"></button><button class="mute link" type="button"></button></span></section>
+<section id="over" class="sheet dim hidden"><h2 id="oT"></h2><b id="oP"></b><p id="oR"></p><p id="oS"></p><p id="oU"></p><button id="oGo" class="big" type="button">Main lagi</button><button id="oQuit" class="big putih" type="button">Menu</button></section>
+<script src="core.js"></script>
+<script src="music.js"></script>
+<script src="game.js"></script>
+</body>
+</html>
