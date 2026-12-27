@@ -39,7 +39,7 @@
 
 | Done | File |
 |---|---|
-| [ ] | `logo.png` |
+| [x] | `logo.png` |
 
 ## Checklist: arenas
 
