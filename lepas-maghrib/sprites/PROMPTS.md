@@ -1,6 +1,6 @@
 # Lepas Maghrib: gambar pelanggan (untuk ChatGPT)
 
-**Your job:** generate the 9 missing character sheets below and commit them to `lepas-maghrib/sprites/sheets/` on `main`.
+**Your job:** generate every sheet still marked `[ ]` below and commit them to `lepas-maghrib/sprites/sheets/` on `main`.
 
 ## Rules
 
@@ -36,6 +36,18 @@
 | [x] | `rider.png` | an Indian Malaysian delivery rider, open-face orange helmet, plain orange jacket, black trousers, black shoes |
 | [x] | `adik.png` | a Chinese Malaysian girl about 7, black hair in two pigtails, bright yellow dress, white shoes |
 | [x] | `cikgu.png` | a Malay female teacher, light blue tudung, glasses, navy baju kurung with small white flowers, black shoes |
+
+## Batch 2: stall workers and wedding couple
+
+Same prompt, same 6 poses, same rules. These are NEW people, not the customers above.
+
+| Done | File | CHARACTER |
+|---|---|---|
+| [ ] | `chef.png` | a cheerful Malay man in his 50s, black moustache with a little grey, white chef hat, white chef jacket, red apron, black trousers, black shoes |
+| [ ] | `pembantu.png` | an energetic young Malay woman, coral orange tudung, white t-shirt with long sleeves, green apron, dark blue jeans, white sneakers, smooth skin with no wrinkles |
+| [ ] | `juruwang.png` | a neat Chinese Malaysian woman in her 40s, short black bob hair, round glasses, yellow blouse, brown apron with a small front pouch, black trousers, black shoes |
+| [ ] | `pengantin_l.png` | a young Malay groom, cream and gold songket baju Melayu, matching songket samping, gold songket tanjak headgear, black shoes, smooth skin with no wrinkles |
+| [ ] | `pengantin_p.png` | a young Malay bride, cream tudung with a small gold tiara, cream and gold songket baju kurung, gold brooch, gold shoes, smooth skin with no wrinkles |
 
 ## Checklist for every sheet
 
