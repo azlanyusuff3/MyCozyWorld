@@ -108,16 +108,6 @@
     const d = x.getImageData(0, 0, N, N).data; let x0 = N, y0 = N, x1 = 0, y1 = 0; for (let i = 3; i < d.length; i += 4) if (d[i] > 20) { const n = i >> 2, px = n % N, py = n / N | 0; if (px < x0) x0 = px; if (px > x1) x1 = px; if (py < y0) y0 = py; if (py > y1) y1 = py; }
     const w = x1 - x0 + 1, h = y1 - y0 + 1, m = Math.max(w, h), o = document.createElement('canvas'), n = 200; o.width = o.height = n; const q = (n - 6) / m, y = o.getContext('2d'); y.imageSmoothingQuality = 'high'; y.drawImage(a, x0, y0, w, h, (n - w * q) / 2, (n - h * q) / 2, w * q, h * q); return icons[id] = o.toDataURL();
   }
-  // Permata bersegi: warna ikut jenis, bentuk makin bersegi dan berbingkai emas bila makin besar
-  const GC = { merah: [352, 88], biru: [212, 90], hijau: [146, 72], kuning: [45, 98] }, gems = {};
-  function gem(id) {
-    if (gems[id]) return gems[id]; const g = root.CR.gemOf(id), [h, s] = GC[g.c], o = document.createElement('canvas'); o.width = o.height = 160; const x = o.getContext('2d'), n = [4, 6, 6, 8, 8][g.lv - 1], R = [44, 48, 54, 58, 60][g.lv - 1], sy = [1.18, 1.12, 1, 1, 1][g.lv - 1], P = (r, i, dy = 0) => { const a = (i + 0.5) / n * TAU - Math.PI / 2; return [Math.cos(a) * r, Math.sin(a) * r * sy + dy]; }; x.translate(80, 80); x.lineJoin = 'round';
-    const poli = (r, col, w) => { x.beginPath(); for (let i = 0; i < n; i++) x.lineTo(...P(r, i)); x.closePath(); if (w) { x.lineWidth = w; x.strokeStyle = col; x.stroke(); } else { x.fillStyle = col; x.fill(); } };
-    poli(R, '#14101f', g.lv > 2 ? 24 : 12); if (g.lv > 2) { poli(R, '#a8690f', 15); poli(R + 1, '#ffd04a', 9); if (g.lv > 3) for (let i = 0; i < n; i++) { const [a, b] = P(R + 3, i); x.beginPath(); x.arc(a, b, g.lv > 4 ? 7.5 : 5.5, 0, TAU); x.fillStyle = '#14101f'; x.fill(); x.beginPath(); x.arc(a, b, g.lv > 4 ? 5 : 3.4, 0, TAU); x.fillStyle = '#fff2b8'; x.fill(); } }
-    for (let i = 0; i < n; i++) { const a = P(R, i), b = P(R, i + 1), c1 = P(R * 0.56, i + 1), d = P(R * 0.56, i), m = (i + 1) / n * TAU - Math.PI / 2, l = 48 - 24 * Math.sin(m + 0.7) + (i % 2 ? 5 : -5); for (const [q, L] of [[[a, b, c1], l], [[a, c1, d], l + 8]]) { x.beginPath(); q.forEach(z => x.lineTo(...z)); x.closePath(); x.fillStyle = x.strokeStyle = `hsl(${h} ${s}% ${clamp(L, 16, 84)}%)`; x.fill(); x.lineWidth = 0.8; x.stroke(); } }
-    const f = x.createLinearGradient(-20, -34, 20, 34); f.addColorStop(0, `hsl(${h} ${s}% 88%)`); f.addColorStop(0.45, `hsl(${h} ${s}% 62%)`); f.addColorStop(1, `hsl(${h} ${s}% 42%)`); poli(R * 0.56, f); x.fillStyle = '#ffffffd9'; x.beginPath(); x.ellipse(-R * 0.42, -R * 0.52, 7, 3.6, -0.7, 0, TAU); x.fill();
-    return gems[id] = o.toDataURL();
-  }
   const shot = (ctx, n, lv, a) => { const o = c; c = ctx; TR = tier(lv); put(n, 0, 0, a); c = o; };
-  root.BOT = { gem, jauh, PAL, draw, part, disc, shot, icon, REST, ready };
+  root.BOT = { jauh, PAL, draw, part, disc, shot, icon, REST, ready };
 })(window);
