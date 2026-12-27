@@ -46,7 +46,7 @@ Same prompt, same 6 poses, same rules. These are NEW people, not the customers a
 | [x] | `chef.png` | a cheerful Malay man in his 50s, black moustache with a little grey, white chef hat, white chef jacket, red apron, black trousers, black shoes |
 | [x] | `pembantu.png` | an energetic young Malay woman, coral orange tudung, white t-shirt with long sleeves, green apron, dark blue jeans, white sneakers, smooth skin with no wrinkles |
 | [x] | `juruwang.png` | a neat Chinese Malaysian woman in her 40s, short black bob hair, round glasses, yellow blouse, brown apron with a small front pouch, black trousers, black shoes |
-| [ ] | `pengantin_l.png` | a young Malay groom, cream and gold songket baju Melayu, matching songket samping, gold songket tanjak headgear, black shoes, smooth skin with no wrinkles |
+| [x] | `pengantin_l.png` | a young Malay groom, cream and gold songket baju Melayu, matching songket samping, gold songket tanjak headgear, black shoes, smooth skin with no wrinkles |
 | [ ] | `pengantin_p.png` | a young Malay bride, cream tudung with a small gold tiara, cream and gold songket baju kurung, gold brooch, gold shoes, smooth skin with no wrinkles |
 
 ## Checklist for every sheet
