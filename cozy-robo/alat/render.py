@@ -14,15 +14,15 @@ def kerja(L):
         g.on('pageerror',lambda e:print('ERR',e));g.on('console',lambda m:print(m.text[:500]) if m.type=='error' else 0);g.set_content('<body></body>');g.add_script_tag(path=B+'/m.js')
         if L is None:return g.evaluate('NAMA')
         for n,h in L:
-            u,a=g.evaluate('a=>snap(...a)',[n,900 if n.startswith('rantai') else 1104 if 'kepala' in n else 804,h]);open(f'{O}/{h}_{n}.png','wb').write(base64.b64decode(u.split(',')[1]));json.dump(a,open(f'{O}/{h}_{n}.a','w'))
+            u,a=g.evaluate('a=>snap(...a)',[n,900 if n.startswith('rantai') else 1104 if 'kepala' in n or 'hujungS' in n else 804,h]);open(f'{O}/{h}_{n}.png','wb').write(base64.b64decode(u.split(',')[1]));json.dump(a,open(f'{O}/{h}_{n}.a','w'))
 def potong(n):
     p=np.asarray(Image.open(f'{O}/{n}.png')).astype(np.float32);h=p.shape[0];p[...,:3]*=p[...,3:]/255;p=p.reshape(h//2,2,h//2,2,4).mean((1,3));a=p[...,3:]
     q=Image.fromarray(np.dstack([p[...,:3]*255/np.maximum(a,1),a]).clip(0,255).astype('uint8'));r=q.convert('RGB').filter(ImageFilter.UnsharpMask(1.2,50,2));r.putalpha(q.getchannel('A'));b=r.getchannel('A').point(lambda v:255*(v>8)).getbbox()
     if min(b)<2 or max(b)>h//2-2:print('TERPOTONG',n,b)
     return r.crop(b),h//4-b[0],h//4-b[1]
-if __name__=='__main__': # python3 render.py [awalan] [tahap 0/1/2]
+if __name__=='__main__': # python3 render.py [awalan,awalan2] [tahap 0/1/2]
     subprocess.run([B+'/node_modules/.bin/esbuild',D+'/model.js','--bundle','--minify','--outfile='+B+'/m.js','--log-level=error'],check=True,env={**os.environ,'NODE_PATH':B+'/node_modules'})
-    aw=sys.argv[1] if len(sys.argv)>1 else '';H=[int(sys.argv[2])] if len(sys.argv)>2 else [0,1,2];N=kerja(None);K=[(n,h) for h in H for n in N if n.startswith(aw)];c=os.cpu_count() or 2
+    aw=sys.argv[1] if len(sys.argv)>1 else '';H=[int(sys.argv[2])] if len(sys.argv)>2 else [0,1,2];N=kerja(None);K=[(n,h) for h in H for n in N if n.startswith(tuple(aw.split(',')))];c=os.cpu_count() or 2
     with Pool(c) as P:P.map(kerja,[K[i::c] for i in range(c)])
     MM=[]
     for h in range(3): # satu atlas setiap tahap

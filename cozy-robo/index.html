@@ -19,7 +19,7 @@
 
 <div id="hud" class="play hidden">
   <div class="side me"><b class="nm"></b><div class="core"><i></i></div><div class="ps"></div></div>
-  <div id="mid"><span id="clock"></span><button id="bPause" type="button" aria-label="Pause">II</button></div>
+  <div id="mid"><button id="bPause" type="button" aria-label="Pause">II</button></div>
   <div class="side foe"><b class="nm"></b><div class="core"><i></i></div><div class="ps"></div></div>
 </div>
 <p id="hint" class="play hidden" role="status"></p>
@@ -45,15 +45,18 @@
 </main>
 
 <section id="foes" class="sheet hidden"><h2>Pilih mangsa</h2><p>Tengok part mana yang kau nak, lepas tu pergi cabut.</p><div id="foeL"></div><button class="alt toMenu" type="button">Kembali</button></section>
-<section id="shop" class="sheet hidden"><h2>Bengkel</h2><div id="worn"></div><p id="bonus"></p><h3 id="bagT"></h3><div id="bag" class="grid"></div><div id="pickd"></div><button class="alt toMenu" type="button">Siap</button></section>
+<section id="shop" class="sheet hidden"><h2>Bengkel</h2>
+  <div id="rig" data-drop="rig"><div id="rigL"></div><canvas id="rigC"></canvas><div id="rigR"></div></div>
+  <p id="bonus"></p><div id="gmsg"></div>
+  <div id="store" data-drop="bag"><h3 id="bagT"></h3><div id="bag"></div></div>
+  <div id="pickd"></div><button id="sGo" class="big" type="button">Cari lawan</button><button class="alt toMenu" type="button">Balik ke menu</button></section>
 <section id="win" class="sheet hidden"><h2 id="wT"></h2><p id="wP"></p><div id="loot" class="grid"></div><div id="lootD"></div><button id="wGo" class="big" type="button">Lawan lagi</button><button id="wMenu" class="alt" type="button">Balik ke menu</button></section>
-<section id="full" class="sheet hidden"><h2>Simpanan penuh</h2><p id="fP"></p><div id="fG" class="grid"></div><button id="fX" class="alt" type="button"></button></section>
 <section id="how" class="sheet hidden">
   <h2>Cara main</h2>
   <ol>
     <li><b>Sasar.</b> Leret pad ke atas atau bawah untuk pilih part lawan. Boleh juga tekan gambar part dia di atas skrin.</li>
     <li><b>Pukul</b> sampai part tu longgar dan bergegar.</li>
-    <li><b>Hentam</b> part yang longgar untuk cabut. Yang tercabut elok boleh kau curi lepas menang.</li>
+    <li><b>Hentam</b> part yang longgar untuk cabut. Yang tercabut elok boleh kau ambil semua lepas menang.</li>
     <li><b>Special</b> paling kuat, tapi part yang kena akan hancur dan tak boleh dicuri. Kecuali Kepala Magnet.</li>
   </ol>
   <dl>
@@ -64,7 +67,9 @@
     <dt>Tahap</dt><dd>LV 1–3 Lusuh, LV 4–7 Kilat, LV 8 ke atas Emas. Makin tinggi tahap, makin cantik dan makin kuat kuasa khas dia.</dd>
     <dt>Part hilang</dt><dd>Tiada tangan, pukulan lemah. Tiada kaki, merangkak. Tiada kepala, tiada Special. Sama untuk kau dan lawan.</dd>
     <dt>Kalah</dt><dd>Lawan curi satu part kau dan simpan. Dia akan muncul semula dalam senarai, jadi kau boleh rampas balik.</dd>
-    <dt>Simpanan</dt><dd>Mula dengan 2 slot. Setiap 5 menang, ada Lawan Slot untuk tambah satu lagi.</dd>
+    <dt>Bengkel</dt><dd>Seret part ke robot untuk pakai, ke gudang untuk simpan, atau ke tong untuk buang. Gudang mula 5 slot. Setiap 5 menang, ada Lawan Slot untuk tambah satu lagi.</dd>
+    <dt>Lopak minyak</dt><dd>Jangan berjalan atasnya, nanti tergelincir. Lompat, atau berdiri diam. Minyak kena api, meletup.</dd>
+    <dt>Masa</dt><dd>Tiada had masa. Siapa tumbang dulu, kalah.</dd>
     <dt>Keyboard</dt><dd>A D gerak, W S sasar, Space lompat, J pukul, K hentam, L special.</dd>
   </dl>
   <button class="alt toMenu" type="button">Faham</button>
