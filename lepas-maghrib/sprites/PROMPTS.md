@@ -28,7 +28,7 @@
 |---|---|---|
 | [x] | `makcik.png` | Style reference, finished |
 | [x] | `budak.png` | a Malay schoolboy about 9, short black hair, yellow t-shirt, navy shorts, white sneakers |
-| [ ] | `kakak.png` | a young Malay woman, mint green tudung, cream blouse, long brown skirt, brown shoes |
+| [x] | `kakak.png` | a young Malay woman, mint green tudung, cream blouse, long brown skirt, brown shoes |
 | [ ] | `pakcik.png` | an elderly Malay man, white kopiah, white moustache, blue checked shirt, brown sarong, sandals |
 | [ ] | `abang.png` | a young Malay man, spiky black hair, plain blue sports jersey, dark grey jeans, white sneakers |
 | [ ] | `uncle.png` | a Chinese Malaysian uncle, balding with grey side hair, round glasses, green polo shirt, khaki shorts, sandals |
