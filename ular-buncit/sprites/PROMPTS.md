@@ -52,7 +52,7 @@
 
 | Done | File | Prompt |
 |---|---|---|
-| [ ] | `tanah.png` | Square 1024x1024, no magenta. Soft mint-green grass seen from directly above, painted, very low contrast, calm and even everywhere, tiny grass tufts, no flowers, no objects, no paths, no dark corners. It sits behind the game, so it must stay quiet. |
+| [x] | `tanah.png` | Square 1024x1024, no magenta. Soft mint-green grass seen from directly above, painted, very low contrast, calm and even everywhere, tiny grass tufts, no flowers, no objects, no paths, no dark corners. It sits behind the game, so it must stay quiet. |
 | [ ] | `logo.png` | Landscape 1536x1024, flat #FF00FF background. Game logo with the exact words "ULAR BUNCIT" on two lines, chubby bouncy bubble letters in butter yellow with a thick dark plum outline, the green pandan snake curling around the letters with a round full belly. Only those two words. (This is the only image with text.) |
 | [ ] | `card.png` | Square 1024x1024, no magenta, no text. The green pandan snake with a big round full belly and a small gold crown, happily about to eat a strawberry, other cute snakes peeking from the edges, sunny mint garden. Keep the main snake in the middle. |
 
