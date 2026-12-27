@@ -41,6 +41,7 @@
   <p id="rec"></p>
   <div class="acts">
     <button id="goFight" class="big" type="button">Cari lawan</button>
+    <button id="go2" class="alt" type="button">Lawan 2 orang, satu phone</button>
     <div class="two"><button id="goShop" class="alt" type="button">Bengkel</button><button id="goBuku" class="alt" type="button">Combo</button><button id="goHow" class="alt" type="button">Cara main</button></div>
   </div>
 </main>
@@ -51,7 +52,7 @@
   <p id="bonus"></p><div id="gmsg"></div>
   <div id="store" data-drop="bag"><h3 id="bagT"></h3><div id="bag"></div></div>
   <p id="tipS"></p><div id="pickd"></div><button id="sGo" class="big" type="button">Cari lawan</button><button class="alt toMenu" type="button">Balik ke menu</button></section>
-<section id="win" class="sheet hidden"><h2 id="wT"></h2><p id="wP"></p><div id="loot" class="grid"></div><div id="lootD"></div><button id="wGo" class="big" type="button">Lawan lagi</button><button id="wMenu" class="alt" type="button">Balik ke menu</button></section>
+<section id="win" class="sheet hidden"><h2 id="wT"></h2><p id="wP"></p><div id="loot" class="grid"></div><div id="lootD"></div><button id="wGo" class="big" type="button">Lawan lagi</button><button id="wTuk" class="alt hidden" type="button">Tukar part</button><button id="wMenu" class="alt" type="button">Balik ke menu</button></section>
 <section id="how" class="sheet hidden">
   <h2>Cara main</h2>
   <ol>
@@ -68,6 +69,7 @@
     <dt>Tangan dan kaki</dt><dd>Kiri dan kanan boleh lain-lain. Pukul 1 dan 3 guna tangan kanan, Pukul 2 guna tangan kiri. Kaki sebelah bagi separuh kuasa, sepasang bagi penuh.</dd>
     <dt>Senjata</dt><dd>Tekan slot Senjata di Bengkel untuk pilih: tangan kanan, tangan kiri, atau belakang. Kalau tangan yang pegang tercabut, senjata pindah ke tangan satu lagi. Di belakang, senjata selamat tapi Hentam lambat sikit.</dd>
     <dt>Terbang</dt><dd>Pakai But Berapi set Garuda, lepas tu tekan Lompat berkali-kali di udara.</dd>
+    <dt>2 orang</dt><dd>Satu phone, pegang melintang. Pemain 1 di kiri, Pemain 2 di kanan. Siapa tumbang dulu, kalah. Robot, duit dan gudang kau tak terusik. Keyboard: A D W S + F G H R T lawan anak panah + J K L I O.</dd>
     <dt>Duit</dt><dd>Jual part di Bengkel, siapkan cabaran, atau kalahkan bos. Guna duit untuk naikkan level part yang kau sayang. Had level naik ikut berapa kali kau menang.</dd>
     <dt>Combo set</dt><dd>Campur dua set untuk cetuskan combo, contohnya minyak dan api. Yang kau jumpa masuk Buku combo.</dd>
     <dt>Tahap</dt><dd>LV 1–4 Lusuh, LV 5–11 Kilat, LV 12 ke atas Emas. Level lawan naik setiap 5 menang. Makin tinggi tahap, makin cantik dan makin kuat kuasa khas dia.</dd>
@@ -83,6 +85,9 @@
   <button class="alt toMenu" type="button">Faham</button>
 </section>
 <section id="buku" class="sheet hidden"><h2>Buku combo</h2><p id="bukuT"></p><div id="bukuL"></div><button class="alt toMenu" type="button">Kembali</button></section>
+<section id="dua" class="sheet hidden"><h2>Lawan 2 orang</h2><p>Pilih bebas dari semua part yang pernah kau dapat, walaupun dah dijual. Semua part sama level.</p>
+  <div id="duaP"></div><div id="duaS"></div><div id="duaL"></div><p id="duaB"></p><button id="dRaw" class="alt" type="button">Pilih rawak</button><button id="dGo" class="big" type="button">Lawan!</button><button class="alt toMenu" type="button">Balik ke menu</button></section>
+<div id="rot"><p>Pusingkan phone melintang</p><small>Pemain 1 di kiri, Pemain 2 di kanan</small></div>
 <section id="pause" class="sheet hidden"><h2>Rehat jap</h2><button id="resume" class="big" type="button">Sambung</button><button id="snd" class="alt" type="button"></button><button id="mus" class="alt" type="button"></button><button id="quit" class="alt" type="button">Mengalah (dikira kalah)</button></section>
 <script src="core.js"></script>
 <script src="atlas.js"></script>
