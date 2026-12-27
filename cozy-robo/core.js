@@ -8,6 +8,7 @@
   const SLOTS = ['kepala', 'badan', 'tanR', 'tanL', 'senjata', 'kakR', 'kakL'], KINDS = ['kepala', 'badan', 'tangan', 'senjata', 'kaki'], JENIS = { tanR: 'tangan', tanL: 'tangan', kakR: 'kaki', kakL: 'kaki' }, kind = k => JENIS[k] || k;
   const TAN = ['tanR', 'tanL'], KAK = ['kakR', 'kakL'], muat = k => SLOTS.filter(q => kind(q) === k);
   const AIM = ['kepala', 'tanR', 'tanL', 'badan', 'senjata', 'kakR', 'kakL']; // susunan sasaran dari atas ke bawah
+  const ZON = ['kepala', 'tangan', 'badan', 'senjata', 'kaki']; // pad pilih kawasan, tekan gambar untuk kiri/kanan yang tepat
   const PEGANG = { R: 'Tangan kanan', L: 'Tangan kiri', B: 'Belakang' }; // tempat senjata
   const SETS = ['asas', 'gerudi', 'spring', 'magnet', 'api', 'ais', 'elektrik', 'minyak', 'hantu', 'garuda'], BUKA = { garuda: 3, gerudi: 0, spring: 0, magnet: 1, api: 2, ais: 4, elektrik: 6, minyak: 8, hantu: 10 }; // BUKA: berapa bos dikalahkan baru set tu terbuka
   const TAHAP = ['Lusuh', 'Kilat', 'Emas'], LVT = [1, 5, 12], tier = lv => lv >= LVT[2] ? 2 : lv >= LVT[1] ? 1 : 0, KT = [1, 1.25, 1.5]; // rupa & kuasa khas ikut level
@@ -81,6 +82,13 @@
   // Bila part dah tercabut, robot masih boleh lawan, tapi teruk.
   const STUB = { L: { s: 9, r: 16, dmg: 17, rg: 84, kb: 3, gd: 4 }, H: { s: 21, a: 5, r: 27, dmg: 46, hs: 26, bs: 14, kb: 5, stop: 9, gd: 15, rg: 92, launch: 7, step: 5 }, kaki: { walk: 1.35, jump: 6.5, jx: 2.6, dash: 4 } };
 
+  // Permata: satu setiap part, kesan pada seluruh robot (peratus ikut saiz 1..5). Merah hilang kesan kalau part dia tercabut.
+  const GEM = {
+    merah: { n: 'Merah', t: 'pukulan lebih kuat', v: [3, 5, 8, 12, 18] }, biru: { n: 'Biru', t: 'part lebih tahan', v: [5, 9, 14, 21, 30] },
+    hijau: { n: 'Hijau', t: 'nyawa', v: [4, 7, 11, 16, 23] }, kuning: { n: 'Kuning', t: 'bar Special lebih laju', v: [8, 14, 22, 32, 45] },
+  }, GMAX = 5, gemOf = g => { const m = /^(merah|biru|hijau|kuning)([1-5])$/.exec(g || ''); return m ? { c: m[1], lv: +m[2], pc: GEM[m[1]].v[m[2] - 1] } : null; };
+  const gemSum = (parts, c, on) => { let n = 0; for (const k of SLOTS) { const g = gemOf(parts[k].g); if (g && g.c === c && (!on || on(k))) n += g.pc; } return n / 100; };
+  const addGem = (s, g, n = 1) => { if (!gemOf(g)) return; s.gems[g] = (s.gems[g] || 0) + n; if (s.gems[g] <= 0) delete s.gems[g]; };
   const mult = lv => 1 + RULE.lvUp * (Math.max(1, lv) - 1);
   const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 
@@ -89,9 +97,9 @@
     return { L1: f({ hs: 18, stop: 5 }, 'L1'), L2: f({ hs: 20, stop: 5, s: L.s + 1, dmg: L.dmg * 1.1 }, 'L2'), L3: f({ hs: 28, stop: 8, s: L.s + 2, r: L.r + 7, dmg: L.dmg * 1.45, a: 4, kb: L.kb * 1.4, gd: L.gd * 1.5, bs: 15, rg: L.rg + 14, step: 5 }, 'L3') };
   }
   function fighter(bot, x, face, buff) {
-    const rl = bot.rule || '', B = bot.parts, body = PART.badan[B.badan.s], b = buff || 1, core = Math.round(body.core * mult(B.badan.lv) * b), p = {};
-    for (const k of SLOTS) if (k !== 'badan') { const mx = Math.round(RULE.part * PART[kind(k)][B[k].s].hp * mult(B[k].lv) * b); p[k] = { hp: mx, max: mx, on: true, loose: false }; }
-    return { arm: 'tanR', rl, big: rl === 'gergasi' ? 1.28 : 1, fury: 0, re: {}, hold: null, bot, body, x, y: 0, vx: 0, vy: 0, face, hp: core, max: core, p, meter: 0, guard: 100, guardT: 0, st: 'idle', t: 0, mv: null, mvId: '', serial: 0, hit: false, conn: false, stun: 0,
+    const rl = bot.rule || '', B = bot.parts, body = PART.badan[B.badan.s], b = (buff || 1) * (rl === 'gergasi' ? 0.74 : 1), core = Math.round(body.core * mult(B.badan.lv) * b * (1 + gemSum(B, 'hijau'))), p = {}, tahan = b * (1 + gemSum(B, 'biru'));
+    for (const k of SLOTS) if (k !== 'badan') { const mx = Math.round(RULE.part * PART[kind(k)][B[k].s].hp * mult(B[k].lv) * tahan); p[k] = { hp: mx, max: mx, on: true, loose: false }; }
+    return { mg: body.meter * (1 + gemSum(B, 'kuning')), arm: 'tanR', rl, big: rl === 'gergasi' ? 1.28 : 1, fury: 0, re: {}, hold: null, bot, body, x, y: 0, vx: 0, vy: 0, face, hp: core, max: core, p, meter: 0, guard: 100, guardT: 0, st: 'idle', t: 0, mv: null, mvId: '', serial: 0, hit: false, conn: false, stun: 0,
       combo: 0, juggle: 0, inv: 0, tgt: 'badan', loot: [], buf: { l: 0, h: 0, s: 0, u: 0, t: 0 }, tapT: 99, tapDir: 0, lastX: 0, backT: 0, air2: 0, disc: 0, dirX: 0, burn: 0, cold: 0, ice: 0, oil: 0, psn: 0, slip: 0, ghost: 0, shrug: 0, saved: 0, furyT: 0, dua: 0, mag: 0, stat: { hit: 0, dmg: 0, tear: 0, clean: 0, sp: 0, thr: 0, air: 0, par: 0, ks: {}, first: '', cb: {} } };
   }
 
@@ -122,11 +130,12 @@
     }
     start(f, id) {
       if (id === 'S') { f.meter -= COST; this.stop = 10; f.stat.sp++; }
-      if (id[0] === 'L') f.arm = this.armOf(f, id) || 'tanR'; if (id === 'H') { f.hh = this.holder(f); if (f.hh && f.hh !== 'B') f.arm = f.hh; } const [m, k] = this.move(f, id); this.set(f, 'atk'); f.mv = m; f.mvId = id; f.pow = k; f.hit = f.conn = false; f.serial++; if (!m.air) f.vx = 0;
+      if (id[0] === 'L') f.arm = this.armOf(f, id) || 'tanR'; if (id === 'H') { f.hh = this.holder(f); if (f.hh && f.hh !== 'B') f.arm = f.hh; } const [m, k] = this.move(f, id); this.set(f, 'atk'); f.mv = m; f.mvId = id; f.pow = k * (f.rl === 'gergasi' ? 0.74 : 1) * (1 + gemSum(f.bot.parts, 'merah', q => q === 'badan' || f.p[q].on)); f.hit = f.conn = false; f.serial++; if (!m.air) f.vx = 0;
       this.emit(id === 'S' ? 'special' : 'swing', { i: this.f.indexOf(f), id });
     }
+    zone(o, z) { if (z === 'badan') return z; return muat(z).filter(k => o.p[k].on).sort((a, b) => o.p[a].hp / o.p[a].max - o.p[b].hp / o.p[b].max)[0] || null; } // tangan/kaki: yang paling rosak dulu
     aim(f, o, d) { // tukar sasaran ke part seterusnya yang masih ada
-      let i = AIM.indexOf(f.tgt); for (let n = 0; n < AIM.length; n++) { i += d; if (i < 0 || i >= AIM.length) return; if (AIM[i] === 'badan' || o.p[AIM[i]].on) { f.tgt = AIM[i]; this.emit('aim', { i: this.f.indexOf(f), k: f.tgt }); return; } }
+      let i = ZON.indexOf(kind(f.tgt)); for (;;) { i += d; if (i < 0 || i >= ZON.length) return; const k = this.zone(o, ZON[i]); if (k) { f.tgt = k; this.emit('aim', { i: this.f.indexOf(f), k }); return; } }
     }
 
     step(inp) { // inp[i] = {x, l, h, s, up, aim(-1 atas / 1 bawah), pick}
@@ -137,7 +146,7 @@
         f.buf.u = n.up ? 7 : Math.max(0, f.buf.u - dn);
         if (n.aim) this.aim(f, o, n.aim);
         if (n.pick && (n.pick === 'badan' || o.p[n.pick].on)) { f.tgt = n.pick; this.emit('aim', { i, k: n.pick }); }
-        if (f.tgt !== 'badan' && !o.p[f.tgt].on) f.tgt = 'badan';
+        if (f.tgt !== 'badan' && !o.p[f.tgt].on) f.tgt = this.zone(o, kind(f.tgt)) || 'badan';
       });
       if (this.stop > 0) { this.stop--; return; }
       this.pt++;
@@ -164,7 +173,7 @@
       if (f.burn > 0) { f.burn--; if (live && f.burn % 15 === 0) { const d = 5 * mult(o.bot.parts.badan.lv); f.hp = Math.max(1, f.hp - d * 0.7); for (const k in f.p) if (f.p[k].on) { f.p[k].hp = Math.max(1, f.p[k].hp - d); this.shaky(f, k); } } }
       for (const k of ['oil', 'slip', 'ghost', 'ice', 'mag']) if (f[k] > 0) f[k]--; if (f.psn > 0) { f.psn--; if (live && f.psn % 20 === 0) f.hp = Math.max(1, f.hp - 7 * mult(o.bot.parts.senjata.lv)); }
  if (f.cold > 0) { f.cold--; if (this.tick % 3 === 0) return; } // sejuk: satu pertiga lebih perlahan
-      f.t++; if (f.inv > 0) f.inv--; const L = this.legs(f), x = n.x || 0, slow = f.body.walk * (f.rl === 'gergasi' ? 0.82 : 1 + f.fury * 0.06);
+      f.t++; if (f.inv > 0) f.inv--; const L = this.legs(f), x = n.x || 0, slow = f.body.walk * (f.rl === 'gergasi' ? 0.74 : 1 + f.fury * 0.06);
       if (live && f.rl) {
         for (const q in f.re) if (--f.re[q] <= 0) { delete f.re[q]; const p = f.p[q]; p.on = true; p.loose = false; p.hp = p.max * 0.45; this.emit('regrow', { i: this.f.indexOf(f), k: q, x: f.x, y: f.y + AIMY[q] }); }
         if (f.rl === 'marah' && f.fury < 12 && ++f.furyT % 1080 === 0) { f.fury++; this.emit('fury', { i: this.f.indexOf(f), n: f.fury, x: f.x }); }
@@ -297,13 +306,13 @@
         this.set(o, 'block'); o.stun = m.bs; this.emit('hit', { x, y, i, id: m.id, blocked: 1, dmg: chip }); return;
       }
       if (m.light && this.pw(o, 'badan', 'minyak') && ++o.shrug % 5 === 0) { this.stop = 3; this.emit('shrug', { i: 1 - i, x, y }); return; }
-      if (o.rl === 'gergasi' && m.light && o.y <= 0) { this.hurt(f, o, tgt, m.dmg * pow * 0.8, 0, m); this.stop = 4; this.emit('hit', { x, y, i, id: m.id, armor: 1, dmg: 0 }); if (o.hp > 0) return; }
+      if (o.rl === 'gergasi' && m.light && m.id !== 'L3' && o.y <= 0) { this.hurt(f, o, tgt, m.dmg * pow * 1.1, 0, m); this.stop = 4; this.emit('hit', { x, y, i, id: m.id, armor: 1, dmg: 0 }); if (o.hp > 0) return; }
       if (o.st === 'atk' && o.mv.armor && m.light) { this.hurt(f, o, tgt, m.dmg * pow * 0.5, 1); this.stop = 4; this.emit('hit', { x, y, i, id: m.id, armor: 1, dmg: 0 }); if (o.hp > 0) return; }
       const counter = o.st === 'atk' && o.t < o.mv.s + o.mv.a && !o.combo, air = o.y > 0 || o.st === 'air';
       o.combo++; let dmg = m.dmg * pow * Math.max(0.4, 1 - 0.09 * (o.combo - 1)) * (counter ? 1.2 : 1) * (f.y > 0 && this.bonus(f, 'garuda') ? 1.4 : 1);
       o.lastBy = m.id; o.jolt = 0; if (o.ice > 0 && m.heavy && !m.freeze) { o.ice = 0; dmg *= 1.6; if (tgt !== 'badan') o.p[tgt].hp = Math.max(1, o.p[tgt].hp - dmg * 0.5); this.emit('shatter', { x: o.x, y: o.y + 85 }); this.combo(f, o, 'pecah'); }
       const tore = this.hurt(f, o, tgt, dmg, 0, m); f.stat.hit++; f.stat.dmg += dmg; if (m.id === 'A') f.stat.air++; if (m.id === 'T') f.stat.thr++;
-      f.meter = Math.min(100, f.meter + (m.special ? 0 : m.dmg * 0.12 * f.body.meter)); o.meter = Math.min(100, o.meter + m.dmg * 0.07 * o.body.meter);
+      f.meter = Math.min(100, f.meter + (m.special ? 0 : m.dmg * 0.12 * f.mg)); o.meter = Math.min(100, o.meter + m.dmg * 0.07 * o.mg);
       this.stop = m.stop + (counter ? 3 : 0) + (tore ? 14 : 0); o.face = -dir;
       this.emit('hit', { x, y, i, id: m.id, heavy: m.special ? 2 : m.heavy ? 1 : 0, dmg: Math.round(dmg), counter, tgt });
       const i0 = m.id[0]; if (i0 === 'L') { this.ignite(o, f, 42 * this.pw(f, 'tangan', 'api')); if (m.id === 'L3') this.chill(o, 90 * this.pw(f, 'tangan', 'ais')); const mg = Math.min(o.meter, 5 * this.pw(f, 'tangan', 'magnet')); o.meter -= mg; f.meter = Math.min(100, f.meter + mg); }
@@ -389,7 +398,7 @@
   /* ---------- Kempen: robot kekal, liga tanpa penamat ---------- */
   const N1 = ['Si', 'Abang', 'Tok', 'Mat', 'Awang', 'Cik', 'Pak', 'Kapten'], N2 = ['Karat', 'Skru', 'Piston', 'Bolt', 'Dentum', 'Gegar', 'Ekzos', 'Radiator', 'Klac', 'Tayar', 'Bateri', 'Gris', 'Kuali', 'Enjin', 'Wayar', 'Zink'];
   const at = (a, r) => a[Math.floor(r() * a.length)];
-  const newSave = () => { const parts = {}; for (const k of SLOTS) parts[k] = { s: 'asas', lv: 1 }; parts.senjata.m = 'L'; return { g8: 1, g7: 1, v: 1, parts, bag: [], cap: RULE.slot0, win: 0, lose: 0, streak: 0, best: 0, torn: 0, rival: null, foes: null, boss: 0, bossAt: RULE.bossEvery, bossF: null, g6: 1, got: {}, skru: 0, buku: {}, g5: 1 }; };
+  const newSave = () => { const parts = {}; for (const k of SLOTS) parts[k] = { s: 'asas', lv: 1 }; parts.senjata.m = 'L'; return { g8: 1, g7: 1, v: 1, parts, bag: [], cap: RULE.slot0, win: 0, lose: 0, streak: 0, best: 0, torn: 0, rival: null, foes: null, boss: 0, bossAt: RULE.bossEvery, bossF: null, g6: 1, got: {}, duit: 0, gems: {}, g9: 1, buku: {}, g5: 1 }; };
   const rankLv = s => 1 + Math.floor(s.win * 0.2); // naik satu level setiap 5 menang
   const baseLv = s => Math.max(1, rankLv(s) - 1); // part asas ikut naik sikit supaya kalah tak buat kau tersekat
   function makeFoe(s, k, r) { // k: 0 mudah, 1 seimbang, 2 susah, 3 lawan slot
@@ -407,7 +416,7 @@
     kebal: { n: 'Tok Kebal', t: 'Badan dia kebal selagi dua-dua kaki masih ada. Cabut sebelah dulu.' },
     dua: { n: 'Abang Dua Hentam', t: 'Setiap Hentam dia datang dua kali. Jangan balas cepat sangat.' },
     cermin: { n: 'Si Cermin', t: 'Dia tiru semua part yang kau pakai. Tukar part, dia pun tukar.' },
-    gergasi: { n: 'Gergasi Besi', t: 'Besar dan tak goyah kena Pukul. Hanya Hentam, Special dan balingan buat dia terhuyung.' },
+    gergasi: { n: 'Gergasi Besi', t: 'Besar dan tak goyah kena Pukul biasa. Pukul ketiga, Hentam, Special atau balingan baru dia terhuyung.' },
     marah: { n: 'Enjin Panas', t: 'Setiap 18 saat dia makin laju dan makin kuat. Habiskan cepat.' },
   };
   // Combo antara set: a = apa yang kena dulu, b = apa yang menyambung. Pemain jumpa sendiri, lepas tu tercatat dalam Buku combo.
@@ -426,7 +435,9 @@
     kepala: { t: 'Cabut kepala dia', ok: f => !!f.stat.ks.kepala }, senjata: { t: 'Cabut senjata dia dulu sebelum part lain', ok: f => f.stat.first === 'senjata' }, baling: { t: 'Baling satu part sampai kena', ok: f => f.stat.thr > 0 },
     utuh: { t: 'Jangan bagi part kau tercabut', ok: (f, o) => !o.stat.tear }, separuh: { t: 'Menang dengan lebih separuh nyawa', ok: f => f.hp > f.max * 0.5 }, udara: { t: 'Kena 3 tendangan udara', ok: f => f.stat.air > 2 }, tepat: { t: 'Buat 2 block tepat', ok: f => f.stat.par > 1 },
   };
-  const upCost = lv => 2 + Math.floor(lv / 2), upMax = s => rankLv(s) + 2; // harga skru naik level, had ikut kemajuan
+  // Duit: jual satu part = harga(lv). Naik satu level = lebih kurang 5-6 part sama level, makin tinggi makin mahal. Had ikut kemajuan.
+  const DUIT = { cabar: 40, bos: 80, skru: 40 }, harga = lv => 10 + 5 * lv, upCost = lv => Math.round(harga(lv) * (5 + 0.15 * lv) / 5) * 5, upMax = s => rankLv(s) + 2;
+  const jual = (s, p) => { const n = harga(p.lv); s.duit += n; addGem(s, p.g); return n; };
   const next = s => SETS.find(q => BUKA[q] > (s.boss || 0));
   function makeBoss(s, r) { r = r || Math.random; const b = ['dua', 'kebal', 'cicak', 'marah', 'cermin', 'gergasi'], rule = b[(s.boss || 0) % b.length], f = makeFoe(s, 3, r), th = next(s) || at(SETS.slice(1), r); for (const k of SLOTS) Object.assign(f.parts[k], { s: th, lv: f.lv }); return Object.assign(f, { n: BOS[rule].n, rule, boss: 1 }); }
   const mirror = (f, parts) => { if (f.rule === 'cermin') for (const k of SLOTS) f.parts[k] = { ...parts[k], lv: Math.max(f.lv, parts[k].lv) }; return f; };
@@ -437,12 +448,12 @@
     if (s.win >= s.bossAt) l.push(s.bossF = s.bossF || makeBoss(s, r)); // bos yang sama tunggu sampai kau menang
     return s.foes = l;
   }
-  function won(s, foe, loot, torn) { s.win++; s.streak++; s.best = Math.max(s.best, s.streak); s.torn += torn || 0; s.foes = null; const back = foe.stolen; if (foe.stolen) s.rival = null; let buka = null; if (foe.boss) { s.boss = (s.boss || 0) + 1; s.bossF = null; s.bossAt = s.win + RULE.bossEvery; s.cap = Math.min(RULE.slotMax, s.cap + RULE.slotBos); buka = SETS.find(q => BUKA[q] === s.boss) || null; } return { loot: loot.map(k => ({ k: kind(k), slot: k, s: foe.parts[k].s, lv: foe.parts[k].lv })), back, boss: !!foe.boss, buka }; }
+  function won(s, foe, loot, torn, r) { let gem = null; if (foe.boss) { gem = at(Object.keys(GEM), r || Math.random) + '1'; addGem(s, gem); } s.win++; s.streak++; s.best = Math.max(s.best, s.streak); s.torn += torn || 0; s.foes = null; const back = foe.stolen; if (foe.stolen) s.rival = null; let buka = null; if (foe.boss) { s.boss = (s.boss || 0) + 1; s.bossF = null; s.bossAt = s.win + RULE.bossEvery; s.cap = Math.min(RULE.slotMax, s.cap + RULE.slotBos); buka = SETS.find(q => BUKA[q] === s.boss) || null; } return { loot: loot.map(k => ({ k: kind(k), slot: k, s: foe.parts[k].s, lv: foe.parts[k].lv })), back, boss: !!foe.boss, buka, gem }; }
   function lost(s, foe, torn, r) { // musuh curi satu part (utamakan yang dia dah cabut). Part asas tak boleh dicuri.
     r = r || Math.random; s.lose++; s.streak = 0; s.foes = null; if (foe.boss) return null; const can = SLOTS.filter(k => s.parts[k].s !== 'asas'), pr = can.filter(k => torn.includes(k)), k = pr.length ? at(pr, r) : can.length ? at(can, r) : null; if (!k) return null;
     // Rival lama masih pegang part kau? Dia simpan. Seorang rival satu masa, jadi kalau dah ada rival lain, kau tak kena curi lagi.
     if (s.rival && !foe.stolen) return null; if (foe.stolen) return null;
-    const p = s.parts[k]; Object.assign(foe.parts[k], { s: p.s, lv: p.lv }); foe.stolen = { k, s: p.s, lv: p.lv }; s.rival = foe; Object.assign(p, { s: 'asas', lv: baseLv(s) }); return foe.stolen;
+    const p = s.parts[k]; Object.assign(foe.parts[k], { s: p.s, lv: p.lv }); foe.stolen = { k, s: p.s, lv: p.lv }; s.rival = foe; addGem(s, p.g); Object.assign(p, { s: 'asas', lv: baseLv(s), g: null }); return foe.stolen;
   }
   const upkeep = s => { for (const k of SLOTS) if (s.parts[k].s === 'asas') s.parts[k].lv = Math.max(s.parts[k].lv, baseLv(s)); };
 
@@ -450,6 +461,6 @@
   // Simpanan lama (5 slot) -> 7 slot: tangan dan kaki lama jadi sepasang
   const naik7 = q => { if (!q || !q.parts || q.parts.tanR || !q.parts.tangan) return q; const p = q.parts, s = p.tangan, k = p.kaki; q.parts = { kepala: p.kepala, badan: p.badan, tanR: { ...s }, tanL: { ...s }, senjata: { ...p.senjata, m: 'L' }, kakR: { ...k }, kakL: { ...k } }; if (q.stolen) q.stolen.k = { tangan: 'tanR', kaki: 'kakR' }[q.stolen.k] || q.stolen.k; return q; };
   const note = (s, k, q, lv) => { k = kind(k); if (q !== 'asas') s.got[k + '_' + q] = Math.max(s.got[k + '_' + q] || 0, lv); }; // pernah dapat (untuk koleksi & mod 2 orang nanti)
-  const API = { KINDS, kind, muat, TAN, KAK, PEGANG, naik7, COMBO, CABAR, upCost, upMax, BOS, LVT, makeBoss, mirror, next, note, TAHAP, BONUS, BUKA, tier, setOf, W, WALL, HALF, COST, SLOTS, AIM, SETS, AIMY, RULE, PART, SIFAT, Game, AI, mult, newSave, rankLv, baseLv, makeFoe, foeQ, foeBuff, offers, won, lost, upkeep };
+  const API = { GEM, GMAX, gemOf, gemSum, addGem, DUIT, harga, jual, ZON, KINDS, kind, muat, TAN, KAK, PEGANG, naik7, COMBO, CABAR, upCost, upMax, BOS, LVT, makeBoss, mirror, next, note, TAHAP, BONUS, BUKA, tier, setOf, W, WALL, HALF, COST, SLOTS, AIM, SETS, AIMY, RULE, PART, SIFAT, Game, AI, mult, newSave, rankLv, baseLv, makeFoe, foeQ, foeBuff, offers, won, lost, upkeep };
   if (typeof module !== 'undefined') module.exports = API; else root.CR = API;
 })(typeof window !== 'undefined' ? window : globalThis);

@@ -46,16 +46,17 @@
 </main>
 
 <section id="foes" class="sheet hidden"><h2>Pilih mangsa</h2><p>Tengok part mana yang kau nak, lepas tu pergi cabut.</p><div id="foeL"></div><button class="alt toMenu" type="button">Kembali</button></section>
-<section id="shop" class="sheet hidden"><h2>Bengkel</h2>
+<section id="shop" class="sheet hidden"><h2>Bengkel</h2><b id="duit"></b>
   <div id="rig" data-drop="rig"><div id="rigL"></div><canvas id="rigC"></canvas><div id="rigR"></div></div>
   <p id="bonus"></p><div id="gmsg"></div>
   <div id="store" data-drop="bag"><h3 id="bagT"></h3><div id="bag"></div></div>
+  <div id="gems"></div>
   <p id="tipS"></p><div id="pickd"></div><button id="sGo" class="big" type="button">Cari lawan</button><button class="alt toMenu" type="button">Balik ke menu</button></section>
-<section id="win" class="sheet hidden"><h2 id="wT"></h2><p id="wP"></p><div id="loot" class="grid"></div><div id="lootD"></div><button id="wGo" class="big" type="button">Lawan lagi</button><button id="wMenu" class="alt" type="button">Balik ke menu</button></section>
+<section id="win" class="sheet hidden"><h2 id="wT"></h2><div id="wG"></div><p id="wP"></p><div id="loot" class="grid"></div><div id="lootD"></div><button id="wGo" class="big" type="button">Lawan lagi</button><button id="wMenu" class="alt" type="button">Balik ke menu</button></section>
 <section id="how" class="sheet hidden">
   <h2>Cara main</h2>
   <ol>
-    <li><b>Sasar.</b> Leret pad ke atas atau bawah untuk pilih part lawan. Boleh juga tekan gambar part dia di atas skrin.</li>
+    <li><b>Sasar.</b> Leret pad ke atas atau bawah: kepala, tangan, badan, senjata, kaki. Tangan dan kaki ikut sebelah yang paling rosak. Nak kiri atau kanan yang tepat, tekan gambar part dia di atas skrin.</li>
     <li><b>Pukul</b> sampai part tu longgar dan bergegar.</li>
     <li><b>Hentam</b> part yang longgar untuk cabut. Yang tercabut elok boleh kau ambil semua lepas menang.</li>
     <li><b>Special</b> paling kuat, tapi part yang kena akan hancur dan tak boleh dicuri. Kecuali Kepala Magnet.</li>
@@ -68,12 +69,13 @@
     <dt>Tangan dan kaki</dt><dd>Kiri dan kanan boleh lain-lain. Pukul 1 dan 3 guna tangan kanan, Pukul 2 guna tangan kiri. Kaki sebelah bagi separuh kuasa, sepasang bagi penuh.</dd>
     <dt>Senjata</dt><dd>Tekan slot Senjata di Bengkel untuk pilih: tangan kanan, tangan kiri, atau belakang. Kalau tangan yang pegang tercabut, senjata pindah ke tangan satu lagi. Di belakang, senjata selamat tapi Hentam lambat sikit.</dd>
     <dt>Terbang</dt><dd>Pakai But Berapi set Garuda, lepas tu tekan Lompat berkali-kali di udara.</dd>
-    <dt>Cabaran dan skru</dt><dd>Setiap lawan ada satu cabaran. Berjaya, dapat skru. Bos pun bagi skru. Guna skru di Bengkel untuk naikkan level part yang kau sayang.</dd>
+    <dt>Duit</dt><dd>Jual part di Bengkel, siapkan cabaran, atau kalahkan bos. Guna duit untuk naikkan level part yang kau sayang. Had level naik ikut berapa kali kau menang.</dd>
+    <dt>Permata</dt><dd>Hanya jatuh dari bos. Satu part muat satu permata, dan boleh dicabut bila-bila. Merah: pukulan. Biru: part lebih tahan. Hijau: nyawa. Kuning: bar Special. Dua permata yang sama boleh dicantum jadi lebih besar. Part dijual atau dicuri, permata balik ke kotak kau.</dd>
     <dt>Combo set</dt><dd>Campur dua set untuk cetuskan combo, contohnya minyak dan api. Yang kau jumpa masuk Buku combo.</dd>
     <dt>Tahap</dt><dd>LV 1–4 Lusuh, LV 5–11 Kilat, LV 12 ke atas Emas. Level lawan naik setiap 5 menang. Makin tinggi tahap, makin cantik dan makin kuat kuasa khas dia.</dd>
     <dt>Part hilang</dt><dd>Hilang satu tangan, tinggal satu untuk memukul. Hilang satu kaki, terhencot. Hilang dua-dua kaki, merangkak. Tiada kepala, tiada Special. Sama untuk kau dan lawan.</dd>
     <dt>Kalah</dt><dd>Lawan curi satu part kau dan simpan. Dia akan muncul semula dalam senarai, jadi kau boleh rampas balik.</dd>
-    <dt>Bengkel</dt><dd>Seret part ke robot untuk pakai, ke gudang untuk simpan, atau ke tong untuk buang. Gudang mula 15 slot.</dd>
+    <dt>Bengkel</dt><dd>Seret part ke robot untuk pakai, ke gudang untuk simpan, atau ke kotak Jual. Gudang mula 15 slot.</dd>
     <dt>Bos</dt><dd>Setiap 5 menang, bos muncul. Setiap bos ada peraturan pelik. Menang, dapat dua slot gudang, dan ada bos yang buka set baru. Kalah dengan bos, part kau tak dicuri.</dd>
     <dt>Baling part</dt><dd>Dekati part lawan atas lantai, tekan Kutip lepas tu Baling. Sakit, dan boleh cabut part longgar. Tapi part yang dibaling hancur, tak boleh dibawa balik. Part kau sendiri boleh dipasang semula.</dd>
     <dt>Lopak minyak</dt><dd>Jangan berjalan atasnya, nanti tergelincir. Lompat, atau berdiri diam. Minyak kena api, meletup.</dd>
