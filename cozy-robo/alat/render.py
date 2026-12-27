@@ -14,7 +14,7 @@ def kerja(L):
         g.on('pageerror',lambda e:print('ERR',e));g.on('console',lambda m:print(m.text[:500]) if m.type=='error' else 0);g.set_content('<body></body>');g.add_script_tag(path=B+'/m.js')
         if L is None:return g.evaluate('NAMA')
         for n,h in L:
-            u,a=g.evaluate('a=>snap(...a)',[n,900 if n.startswith('rantai') else 1104 if 'kepala' in n or 'hujungS' in n else 804,h]);open(f'{O}/{h}_{n}.png','wb').write(base64.b64decode(u.split(',')[1]));json.dump(a,open(f'{O}/{h}_{n}.a','w'))
+            u,a=g.evaluate('a=>snap(...a)',[n,900 if n.startswith('rantai') else 1440 if 'senjata' in n else 1104 if 'kepala' in n or n=='garuda_badan' else 804,h]);open(f'{O}/{h}_{n}.png','wb').write(base64.b64decode(u.split(',')[1]));json.dump(a,open(f'{O}/{h}_{n}.a','w'))
 def potong(n):
     p=np.asarray(Image.open(f'{O}/{n}.png')).astype(np.float32);h=p.shape[0];p[...,:3]*=p[...,3:]/255;p=p.reshape(h//2,2,h//2,2,4).mean((1,3));a=p[...,3:]
     q=Image.fromarray(np.dstack([p[...,:3]*255/np.maximum(a,1),a]).clip(0,255).astype('uint8'));r=q.convert('RGB').filter(ImageFilter.UnsharpMask(1.2,50,2));r.putalpha(q.getchannel('A'));b=r.getchannel('A').point(lambda v:255*(v>8)).getbbox()

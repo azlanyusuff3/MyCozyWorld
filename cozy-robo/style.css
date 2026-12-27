@@ -104,3 +104,10 @@ h1 img{display:block;width:min(330px,82vw);margin:0 auto;filter:drop-shadow(0 6p
 .acts .two .alt{padding:13px 4px;font-size:16px}
 #bukuL{display:grid;gap:9px}.bk{display:grid;gap:3px;padding:11px 14px;border-radius:14px;border:3px dashed var(--line);color:#8d99c9;font-size:14px}.bk b{font:400 19px/1.1 var(--disp)}.bk.on{border:3px solid var(--ink);background:var(--panel);color:#dfe6ff}.bk.on b{color:#8dffd8}
 #pickd #pUp{width:100%;margin-top:9px;color:var(--lamp)}#pickd .up{font-size:13px;margin-top:9px;color:#c3cdf2}
+
+/* 7 slot: HUD dua baris (kepala, badan, senjata / tangan, kaki) */
+@media(min-height:521px){.ps{flex-wrap:wrap}.ps button{flex:0 0 calc(25% - 3px);height:41px}#hint{top:calc(156px + env(safe-area-inset-top))}}
+#rig{grid-template-columns:78px 1fr 78px;gap:6px}#rig .cell{min-height:78px}
+.peg{display:grid;grid-template-columns:repeat(3,1fr);gap:7px;margin-top:10px}.peg span,.peg small{grid-column:1/4;font-size:13px;line-height:1.35;color:#c3cdf2}#shop .peg .alt{padding:10px 3px;font-size:15px}.peg .on{background:#5a4a2b;border-color:var(--lamp)}
+#pickd .two>*{font-size:16px}
+#foeL{grid-template-columns:minmax(0,1fr)}.foeC{grid-template-columns:104px minmax(0,1fr)}.mini img{flex:1 1 0;max-width:38px;height:34px}

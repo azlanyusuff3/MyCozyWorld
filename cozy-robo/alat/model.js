@@ -6,6 +6,7 @@ import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeom
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
 import { set3 } from './set3.js';
+import { set4 } from './set4.js';
 const PI = Math.PI, YAW = 0.70, EL = 0.10, SS = 6, U = 1 / 100;
 const R = new T.WebGLRenderer({ antialias: true, alpha: true, preserveDrawingBuffer: true }); R.shadowMap.enabled = true; R.shadowMap.type = T.PCFSoftShadowMap; R.toneMapping = T.ACESFilmicToneMapping; R.toneMappingExposure = 1.2;
 const S = new T.Scene(); S.environment = new T.PMREMGenerator(R).fromScene(new RoomEnvironment(), .04).texture;
@@ -29,8 +30,8 @@ ${k.rust ? 'float ru=smoothstep(.46,.62,fb(vQ*13.+11.));diffuseColor.rgb=mix(dif
   }; o.customProgramCacheKey = () => JSON.stringify(k); return o;
 };
 // Tahap rupa: 0 lusuh, 1 kilat (cat baru, bersih), 2 emas (cat metalik, kemasan emas, sirip). Dipilih ikut level part.
-let TH = 0; const MM = [], EMAS = new Set(['a1', 'g1', 's2', 'm3', 'f2', 'i2', 'e2', 'n2', 'h2']), UTAMA = /^(a0|g0|s0|s1|s3|m0|m1|f0|f1|i0|i1|e0|e1|n0|n1|h1)$/;
-const cat = (n, c, r, me, k = {}) => { for (let h = 0; h < 3; h++) (MM[h] ??= {})[n] = !/^[agsmfienh]\d$/.test(n) ? M(c, r, me, h && k.w ? { ...k, w: k.w * .3 } : k) : h === 0 ? M(c, r, me, k) : h === 1 ? M(BARU[n] ?? c, r * .55, me * .6, { env: .9, w: .06 }) : EMAS.has(n) ? M(0xffb92e, .24, .6, { env: 1.25, w: 0 }) : M(PUNCAK[n] ?? BARU[n] ?? c, r * .42, UTAMA.test(n) ? .32 : .15, { env: 1.35, w: 0 }); };
+let TH = 0; const MM = [], EMAS = new Set(['a1', 'g1', 's2', 'm3', 'f2', 'i2', 'e2', 'n2', 'h2', 'j2']), UTAMA = /^(a0|g0|s0|s1|s3|m0|m1|f0|f1|i0|i1|e0|e1|n0|n1|h1|j0|j1|j3)$/;
+const cat = (n, c, r, me, k = {}) => { for (let h = 0; h < 3; h++) (MM[h] ??= {})[n] = !/^[agsmfienhj]\d$/.test(n) ? M(c, r, me, h && k.w ? { ...k, w: k.w * .3 } : k) : h === 0 ? M(c, r, me, k) : h === 1 ? M(BARU[n] ?? c, r * .55, me * .6, { env: .9, w: .06 }) : EMAS.has(n) ? M(0xffb92e, .24, .6, { env: 1.25, w: 0 }) : M(PUNCAK[n] ?? BARU[n] ?? c, r * .42, UTAMA.test(n) ? .32 : .15, { env: 1.35, w: 0 }); };
 const PUNCAK = { g0: 0x272c3a };
 const BARU = { a0: 0x2f6fc4, a1: 0xf6f5ee, a2: 0xe83a24 };
 for (const q of [
@@ -43,6 +44,7 @@ for (const q of [
   ['e0', 0x3a35c4, .34, .15, { w: .8 }], ['e1', 0xffe01f, .36, .1, { w: .8 }], ['e2', 0xd9def0, .34, .4, { w: .8 }], ['eL', 0xfff27a, .4, 0, { em: 1.9, w: 0 }],
   ['n0', 0x86a01f, .36, .12, { w: .9 }], ['n1', 0x23201f, .16, .25, { w: .2, env: 1.2 }], ['n2', 0xc9b27a, .45, .25, { w: .9 }], ['nL', 0xc6ff2e, .3, 0, { em: 1.3, w: 0 }],
   ['h0', 0xf0eaf2, .42, .05, { w: .7 }], ['h1', 0x4a1f58, .5, .1, { w: .5 }], ['h2', 0x9a90a8, .4, .5, { w: .7 }], ['hL', 0xff4fd8, .4, 0, { em: 1.6, w: 0 }],
+  ['j0', 0x2467c4, .36, .15, { w: .6 }], ['j1', 0x2f9a45, .38, .12, { w: .6 }], ['j2', 0xffcb2a, .34, .15, { w: .5 }], ['j3', 0xe9ebe6, .4, .1, { w: .55 }], ['jL', 0xff4a2a, .4, 0, { em: 1.8, w: 0 }],
   ['i0', 0x49a8e8, .3, .12, { w: .8 }], ['i1', 0x2a55a8, .38, .2, { w: .8 }], ['i2', 0xf2f8ff, .35, .08, { w: .8 }], ['iL', 0x9defff, .12, 0, { em: .55, w: 0, env: 1.6 }],
 ]) cat(...q);
 let m = MM[0];
@@ -196,18 +198,19 @@ Object.assign(PAHA, { api() { sendi(8); cy('dk', 5, 5, 22, 0, -13, 0); ex('f0', 
 Object.assign(BETIS, { api() { sendi(7.6); cy('dk', 5, 5, 24, 0, -13, 0); ex('f0', [[-7, -3], [9, -4], [13, -12], [10, -26], [-10, -26], [-13, -12]], 21, 0, 4); ex('f1', [[4, 8], [13, 3], [15, -12], [10, -12], [6, -2]], 13, 0, 1.8); cy('f2', 6.4, 5, 16, -16, -12, 0); cy('dk', 8, 6.4, 6, -16, -22, 0); cy('fL', 6, 6, 1, -16, -25.4, 0); bx('fL', 9, 1.8, 1.4, 2, -18, 10.8, .5); bo(-5, -9, 10.6, 'z', 1.2); }, ais() { sendi(7.6); cy('dk', 5, 5, 24, 0, -13, 0); la('i2', [[7, -27], [11.6, -25], [12.6, -14], [9.6, -5], [6, -3]], 0, 0, 0); sp('i0', 8.6, 5, 0, 0, .8, 1.05, 1); la('i0', [[12, -24], [13.8, -23], [13.8, -19], [12.4, -18]], 0, 0, 0); for (const s of [1, -1]) bx('iL', 2, 9, 1.4, 2, -12, s * 11, .5, .1); di(-9, -7, 0, 0, 0, .75, () => cy('iL', .4, 4, 14, 0, 7, 0, 'y', 5)); } });
 Object.assign(TAPAK, { api() { sendi(6.4); ex('f0', [[-15, -11], [-16, -3], [-8, 5], [7, 4], [20, -3], [24, -8], [24, -11]], 24, 0, 3); bx('dk', 41, 3, 25, 4, -11, 0, 1); ex('f1', [[10, 2], [22, -3], [26, -10], [20, -10], [12, -4]], 15, 0, 1.4); for (const s of [1, -1]) { bx('fL', 11, 2, 1.4, -4, -5, s * 12.2, .5); bo(8, -6, s * 12, 'z', 1.2); } }, ais() { sendi(6.4); ex('i0', [[-14, -7], [-14, 0], [-7, 5], [7, 4], [18, -1], [21, -6], [21, -7]], 20, 0, 3); bx('i2', 37, 3, 20, 3.5, -6.6, 0, 1); for (const x of [-9, 12]) bx('st', 4, 5, 5, x, -8.6, 0, .8); ex('iL', [[-19, -9.4], [21, -9.4], [29, -5], [28, -9.6], [22, -12.6], [-17, -12.6]], 3.4, 0, .7); } });
 const ekor = set3({ T, PI, bx, cy, to, sp, la, ex, lb, tu, bo, di, go, shp, sendi, leher, visor, perut, bahuDok }, { KEPALA, BADAN, BAHU, FORE, HUJUNG, PINGGUL, PAHA, BETIS, TAPAK });
+const SENJATA = {}, MENARA = PINGGUL.gerudi; set4({ PI, bx, cy, to, sp, la, ex, lb, tu, bo, di, spr, sendi, leher, visor, perut, bahuDok, cakera }, { SENJATA, KEPALA, BADAN, BAHU, FORE, HUJUNG, PINGGUL, PAHA, BETIS, TAPAK });
 // Sirip emas untuk tahap 2
 const HIAS = { bahu: () => { for (const [x, a, h] of [[-9, .75, 21], [-1, .35, 25]]) di(x, 9, 1, .1, 0, a, () => ex('gold', [[-4, 0], [4, 0], [1.4, h * .7], [-2, h]], 3.4, 0, 1)); }, badan: () => { for (const s of [1, -1]) di(-20, 20, s * 17, 0, s * .45, 0, () => { ex('gold', [[0, 6], [-20, 24], [-34, 26], [-24, 12], [-30, 8], [-18, 1], [-22, -5], [0, -6]], 3.4, 0, 1.1); ex('st', [[-3, 4], [-18, 17], [-26, 21], [-19, 10], [-22, 6], [-13, 0], [-3, -3]], 4.6, 0, .6); }); }, kepala: () => { const k = TH === 2 ? 'gold' : WR[1]; for (const s of [1, -1]) di(22, 39, s * 2, 0, -s * .75, 0, () => di(0, 0, 0, s * .62, 0, 0, () => ex(k, [[-2, -3], [3, -3], [3.4, 5], [-1, 27], [-4, 28]], 3, 0, .8))); bx(k, 6, 8, 7, 22.6, 38, 0, 1.6); } };
 
 /* ===================== SENARAI ===================== [fn, sudut pose biasa] sudut 0 = tergantung, PI/2 = menghala kanan */
-const D = {}, reg = (n, f, a = 0) => { D[n] = [f, a]; }, ST = ['asas', 'gerudi', 'spring', 'magnet', 'api', 'ais', 'elektrik', 'minyak', 'hantu'], WAR = { elektrik: ['e0', 'e1'], minyak: ['n0', 'n2'], hantu: ['h1', 'h0'], api: ['f0', 'f1'], ais: ['i0', 'i2'], asas: ['a0', 'a1'], gerudi: ['g0', 'g1'], spring: ['s0', 's2'], magnet: ['m2', 'm0'] };
+const D = {}, reg = (n, f, a = 0) => { D[n] = [f, a]; }, ST = ['asas', 'gerudi', 'spring', 'magnet', 'api', 'ais', 'elektrik', 'minyak', 'hantu', 'garuda'], WAR = { garuda: ['j0', 'j2'], elektrik: ['e0', 'e1'], minyak: ['n0', 'n2'], hantu: ['h1', 'h0'], api: ['f0', 'f1'], ais: ['i0', 'i2'], asas: ['a0', 'a1'], gerudi: ['g0', 'g1'], spring: ['s0', 's2'], magnet: ['m2', 'm0'] };
 for (const s of ST) {
-  const plus = (f, k) => () => { WR = WAR[s]; f(); if (TH === 2 || TH && k === 'kepala') HIAS[k](); }; reg(`${s}_rok`, () => { WR = WAR[s]; rok(); }); reg(`${s}_kepala`, s === 'gerudi' ? KEPALA[s] : plus(KEPALA[s], 'kepala')); reg(`${s}_badan`, plus(BADAN[s], 'badan')); reg(`${s}_bahu`, plus(BAHU[s], 'bahu')); reg(`${s}_atas`, atas(...WAR[s]), .2); for (const k of 'TS') { reg(`${s}_fore${k}`, FORE[s + k], 1.25); if (HUJUNG[s + k]) reg(`${s}_hujung${k}`, HUJUNG[s + k], 1.35); }
+  const plus = (f, k) => () => { WR = WAR[s]; f(); if (TH === 2 || TH && k === 'kepala') HIAS[k](); }; reg(`${s}_rok`, () => { WR = WAR[s]; rok(); }); reg(`${s}_kepala`, s === 'gerudi' ? KEPALA[s] : plus(KEPALA[s], 'kepala')); reg(`${s}_badan`, plus(BADAN[s], 'badan')); reg(`${s}_bahu`, plus(BAHU[s], 'bahu')); reg(`${s}_atas`, atas(...WAR[s]), .2); reg(`${s}_foreT`, FORE[s + 'T'], 1.25); reg(`${s}_hujungT`, HUJUNG[s + 'T'], 1.35); reg(`${s}_senjata`, SENJATA[s], 1.35);
   if (PINGGUL[s]) reg(`${s}_pinggul`, PINGGUL[s]); if (PAHA[s]) { reg(`${s}_paha`, PAHA[s], .3); reg(`${s}_betis`, BETIS[s], -.1); } if (TAPAK[s]) reg(`${s}_tapak`, TAPAK[s]);
 }
 for (let i = 0; i < 6; i++) reg('mata_' + i, () => { cy('dk', 14, 15, 5, 0, 0, 0); cy('st', 12.5, 13.5, 4, 0, -3.5, 0); di(0, -4, 0, PI, 0, 0, () => mata(46, 13, 0, 2.6, i / 6 * PI * 2)); }, 1.35);
 for (let i = 0; i < 4; i++) reg('rantai_' + i, () => rantai(i / 4));
-reg('ekor', ekor); reg('cakera', () => cakera(), 0); reg('roket', () => di(0, 0, 0, PI, 0, 0, () => roket(1.25)), 1.57); reg('coil', () => spr('st', 7.4, 1.9, 40, 5), 1.35); reg('rod', () => { cy('st', 5, 5, 40, 0, -20, 0); for (const y of [-6, -20, -34]) to('dk2', 5, .8, 0, y, 0); }, 1.35);
+reg('gerudi_menara', MENARA); reg('ekor', ekor); reg('cakera', () => cakera(), 0); reg('roket', () => di(0, 0, 0, PI, 0, 0, () => roket(1.25)), 1.57); reg('coil', () => spr('st', 7.4, 1.9, 40, 5), 1.35); reg('rod', () => { cy('st', 5, 5, 40, 0, -20, 0); for (const y of [-6, -20, -34]) to('dk2', 5, .8, 0, y, 0); }, 1.35);
 export const NAMA = Object.keys(D); window.NAMA = NAMA;
 // titik mata pada skrin (untuk mimik muka yang dilukis dalam game)
 const view = new T.Vector3(Math.sin(YAW) * Math.cos(EL), Math.sin(EL), Math.cos(YAW) * Math.cos(EL)); // kamera
