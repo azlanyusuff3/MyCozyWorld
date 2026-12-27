@@ -35,7 +35,7 @@
 | [x] | `awan.png` | sky blue (A), fluffy white (B), a small white cloud tuft at the back of the head |
 | [x] | `laut.png` | turquoise (A), pale aqua (B), small rounded fins on both sides of the head |
 | [x] | `koko.png` | milk chocolate brown (A), cream (B), two small round bear ears |
-| [ ] | `panda.png` | white (A), charcoal (B), black round panda ears and black eye patches |
+| [x] | `panda.png` | white (A), charcoal (B), black round panda ears and black eye patches |
 | [ ] | `naga.png` | warm red (A), gold (B), two small golden dragon horns, tiny golden whiskers |
 
 ## B. Food and flowers: 3 sheets
