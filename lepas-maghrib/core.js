@@ -1,7 +1,7 @@
 /* Lepas Maghrib - peraturan game (tiada paparan, boleh jalan dalam Node). Semua angka balance ada di sini. */
 (function (root) {
   const HARI = ['Isnin', 'Selasa', 'Rabu', 'Khamis', 'Jumaat', 'Sabtu', 'Ahad'], TAPAK = { padang: 'Padang Sekolah', surau: 'Simpang Surau', lrt: 'Bawah LRT' }, JADUAL = ['padang', 'surau', 'lrt', 'padang', 'surau', 'lrt', 'padang'];
-  /* cara: biasa = tunggu masak | balik = kena terbalikkan sekali | gunting = 3 tap bila siap | kacau = tap laju-laju | terus = tak payah masak | isi = tuang, jangan melimpah
+  /* cara: biasa = tunggu masak | balik = kena terbalikkan sekali | gunting = sekali tap bila siap | kacau = tap laju-laju | terus = tak payah masak | isi = tuang, jangan melimpah
      menu: inti yang perlu, harga, malam mula keluar */
   const JUALAN = {
     apam: { nama: 'Apam Balik', cara: 'biasa', masak: 4, tahan: 11, mula: 'Tuang', inti: { kacang: 'Kacang', jagung: 'Jagung' }, menu: [[['kacang'], 3, 1], [['jagung'], 4, 2], [['kacang', 'jagung'], 5, 4]] },
@@ -13,13 +13,13 @@
     gunting: { nama: 'Ayam Gunting', cara: 'gunting', masak: 4, tahan: 11, mula: 'Goreng', inti: { pedas: 'Serbuk cili', keju: 'Serbuk keju' }, menu: [[['pedas'], 4, 1], [['keju'], 5, 2], [['pedas', 'keju'], 6, 4]] },
     ckt: { nama: 'Char Kuey Teow', cara: 'kacau', masak: 4, tahan: 10, mula: 'Kuali', inti: { udang: 'Udang', telur: 'Telur' }, menu: [[['udang'], 4, 1], [['telur'], 4, 2], [['udang', 'telur'], 6, 4]] },
   };
-  const MALAM = 75, SLOT = 3, PERLU = 5, ORANG = 10;
+  const MALAM = 75, SLOT = 3, PERLU = 3, ORANG = 10;
   const UPGRADE = { kuali: { nama: 'Tempat masak ketiga', info: 'Buat 3 sekali', harga: 120 }, api: { nama: 'Kerja laju', info: 'Siap 30% lagi cepat', harga: 180 }, lampu: { nama: 'Lampu lip-lap', info: 'Lagi ramai datang', harga: 240 }, kerusi: { nama: 'Kerusi', info: 'Pelanggan lagi sabar', harga: 300 }, kanopi: { nama: 'Kanopi automatik', info: 'Hujan? Dia buka sendiri', harga: 380 }, van: { nama: 'Van niaga', info: 'Semua gerai: setiap jualan +RM1', harga: 1200, semua: true }, radio: { nama: 'Radio', info: 'Semua gerai: pelanggan 10% lagi sabar', harga: 60, semua: true } };
   /* pekerja: upah dibayar setiap malam dari kutipan */
   const PEKERJA = { masak: { nama: 'Pak Din', kerja: 'Tukang masak', info: 'Mula masak dan letak inti', upah: 20, setiap: 2.6, rupa: 5 }, hidang: { nama: 'Aina', kerja: 'Pembantu', info: 'Angkat dan hantar bila siap', upah: 15, setiap: 1.8, rupa: 1 }, wang: { nama: 'Cik Ros', kerja: 'Juruwang', info: 'Kira baki dan layan orang tawar', upah: 8, setiap: 1.2, rupa: 9 } };
   /* satu impian pada satu masa, boleh bayar sikit-sikit */
   const IMPIAN = [{ id: 'kampung', nama: 'Rumah kampung', harga: 500 }, { id: 'tunang', nama: 'Majlis tunang', harga: 300 }, { id: 'kahwin', nama: 'Majlis kahwin', harga: 1000 }, { id: 'teres', nama: 'Rumah teres', harga: 2200 }, { id: 'banglo', nama: 'Banglo', harga: 5000 }], FAMILY = 10;
-  const BARU = { 2: ['Kira baki', 'Kadang-kadang pelanggan bagi duit besar. Tekan baki yang betul, dapat tip.'], 3: ['Hati-hati hujan!', 'Bila guruh, tap butang kanopi laju-laju.'], 5: ['Ada yang nak tawar!', 'Muka senyum, boleh tolak. Muka masam, baik bagi kurang.'], 6: ['Gerai sebelah buat promosi!', 'Tap LAUNG untuk panggil orang balik.'] };
+  const BARU = { 2: ['Kira baki', 'Kadang-kadang pelanggan bagi duit besar. Tekan baki yang betul, dapat tip.'], 3: ['Hati-hati hujan!', 'Belum hujan lagi. Bila guruh, butang kuning TARIK KANOPI keluar sendiri kat tengah. Tap 3 kali je.'], 5: ['Ada yang nak tawar!', 'Muka senyum, boleh tolak. Muka masam, baik bagi kurang.'], 6: ['Gerai sebelah buat promosi!', 'Tap LAUNG untuk panggil orang balik.'] };
   const kosong = () => ({ hari: 1, up: {}, terbaik: 0, bintang: 0 }), baru = () => ({ v: 3, duit: 0, van: false, radio: false, siaran: 0, pilih: 'apam', gerai: {}, kerja: {}, impian: { i: 0, bayar: 0 }, berkat: false, gembira: false, zakat: 0, family: 0 }), lengkap = S => Object.assign(baru(), S), kini = S => S.gerai[S.pilih] ||= kosong(), ada = (S, u) => UPGRADE[u].semua ? !!S[u] : !!kini(S).up[u];
   const dariV2 = o => { const S = baru(); S.duit = o.duit; S.van = !!o.up.van; const { van, ...up } = o.up; S.gerai.apam = { hari: o.hari, up, terbaik: o.terbaik, bintang: o.bintang }; return S; };
   const kunci = a => [...a].sort().join('+'), subset = (a, b) => a.every(x => b.includes(x)), sasaran = h => { const a = 24 + Math.min(h - 1, 12) * 3; return [a, Math.round(a * 1.6), Math.round(a * 2.2)]; };
@@ -52,7 +52,7 @@
   function jawabBaki(N, v) { const b = N.baki; if (!b) return ''; N.baki = null; if (v === b.baki) { N.kutip++; return 'betul'; } if (v > b.baki) { N.kutip = Math.max(0, N.kutip - (v - b.baki)); return 'lebih'; } N.combo = 0; return 'kurang'; }
   function tapKuali(S, N, i) {
     const k = N.kuali[i], f = fasa(N, k); if (f === 'kosong') { N.kuali[i] = { t: 0, isi: [], potong: 0, balik: false }; N.pilih = i; return 'tuang'; } if (f === 'hangus') { N.kuali[i] = null; return 'buang'; }
-    if (f === 'balik') { k.balik = true; return 'balik'; } if (f === 'kacau') { k.t += N.masak * .17; return 'kacau'; } if (f === 'gunting') { k.potong++; return 'gunting'; }
+    if (f === 'balik') { k.balik = true; return 'balik'; } if (f === 'kacau') { k.t += N.masak * .17; return 'kacau'; } if (f === 'gunting') { k.potong = 3; return 'gunting'; }
     if (!k.isi.length) { N.pilih = i; return 'inti'; } if (f === 'mentah') { N.pilih = i; return 'tunggu'; }
     const j = kunci(k.isi); if (hulur(S, N, j, i)) { N.kuali[i] = null; return 'hidang'; }
     if (N.orang.some(o => o && o.isi.length > k.isi.length && subset(k.isi, o.isi))) { N.pilih = i; return 'kurang'; }   // boleh jadi pesanan orang kalau tambah lagi
@@ -98,7 +98,7 @@
     for (const k in N.kerja) {
       if ((N.kerja[k] -= dt) > 0) continue; let p = null; if (k === 'wang') { const i = N.orang.findIndex(o => o && o.tawar && o.tawar < 7); if (i >= 0) { tawar(N, i, N.orang[i].masam); p = { apa: 'tawar', i }; } }
       else { const { tuju, mau } = agih(N), f = N.kuali.map(q => fasa(N, q)); p = k === 'hidang' ? kerjaAngkat(N, tuju, f) : kerjaMasak(N, tuju, mau, f); if (p && p.apa === 'inti') { const i = tapInti(N, p.inti); p = i < 0 ? null : { ...p, i }; } else if (p) p.hasil = tapKuali(S, N, p.i); }
-      if (p) { N.kerja[k] = PEKERJA[k].setiap * (p.hasil === 'kacau' || p.hasil === 'gunting' ? .35 : 1); N.ev.push({ k: 'kerja', siapa: k, ...p }); } else N.kerja[k] = .3;
+      if (p) { N.kerja[k] = PEKERJA[k].setiap * (p.hasil === 'kacau' ? .35 : 1); N.ev.push({ k: 'kerja', siapa: k, ...p }); } else N.kerja[k] = .3;
     }
   }
   const upah = S => Object.keys(PEKERJA).reduce((n, k) => n + (S.kerja[k] ? PEKERJA[k].upah : 0), 0);
