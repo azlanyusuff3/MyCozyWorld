@@ -4,10 +4,12 @@
   const { z: Z, m: MAP } = root.CR_ATLAS, TAU = Math.PI * 2, L1 = 30, L2 = 30, P1 = 27, P2 = 27, clamp = (v, a, b) => Math.max(a, Math.min(b, v));
   // Warna untuk serpihan dan cahaya
   const PAL = { asas: { a: '#b06a4c', b: '#7d4735', m: '#8f8a8c', glow: '#ffc24a' }, gerudi: { a: '#ffb01e', b: '#d4601a', m: '#c9d2dc', glow: '#ff8a3c' }, spring: { a: '#2fb892', b: '#17736c', m: '#fff0d2', glow: '#a9ff5e' }, magnet: { a: '#e8323f', b: '#8c1a34', m: '#e9eef6', glow: '#6fd8ff' } };
-  let c = null, img = null, dark = null;
-  const ready = new Promise((ok, no) => { const i = new Image(); i.onload = () => { img = i; dark = document.createElement('canvas'); dark.width = i.width; dark.height = i.height; const x = dark.getContext('2d'); x.drawImage(i, 0, 0); x.globalCompositeOperation = 'source-atop'; x.fillStyle = 'rgba(22,18,52,.3)'; x.fillRect(0, 0, i.width, i.height); ok(); }; i.onerror = no; i.src = 'atlas.webp'; });
-  // Lukis satu keping: sendi di (x,y), menghala sudut a, dipanjangkan k kali, jauh = sisi belakang (gelap)
-  function put(n, x, y, a, k = 1, far = false) { const q = MAP[n]; if (!q) return; c.save(); c.translate(x, y); if (k !== 1) { c.rotate(-a); c.scale(1, k); c.rotate(q[6]); } else c.rotate(q[6] - a); c.drawImage(far ? dark : img, q[0], q[1], q[2], q[3], -q[4] / Z, -q[5] / Z, q[2] / Z, q[3] / Z); c.restore(); }
+  Object.assign(PAL, { api: { a: '#4a4256', b: '#ff5a1e', m: '#c3b8b0', glow: '#ffb84a' }, ais: { a: '#58b4f0', b: '#2a55a8', m: '#f2f8ff', glow: '#bdf0ff' } });
+  // TR = tahap rupa part yang sedang dilukis (0 lusuh, 1 kilat, 2 emas), setiap tahap ada atlas sendiri
+  let c = null, TR = 0; const IMG = [], DARK = [], tier = lv => root.CR.tier(lv || 1), of = (p, fn) => { const o = TR; TR = tier(p.lv); fn(); TR = o; };
+  const ready = Promise.all([0, 1, 2].map(h => new Promise((ok, no) => { const i = new Image(); i.onload = () => { const d = document.createElement('canvas'); d.width = i.width; d.height = i.height; const x = d.getContext('2d'); x.drawImage(i, 0, 0); x.globalCompositeOperation = 'source-atop'; x.fillStyle = 'rgba(22,18,52,.3)'; x.fillRect(0, 0, i.width, i.height); IMG[h] = i; DARK[h] = d; ok(); }; i.onerror = no; i.src = `atlas${h || ''}.webp`; })));
+  // Lukis satu keping: sendi di (x,y), menghala sudut a, dipanjangkan k kali, far = sisi belakang (gelap)
+  function put(n, x, y, a, k = 1, far = false) { const q = MAP[TR][n]; if (!q) return; c.save(); c.translate(x, y); if (k !== 1) { c.rotate(-a); c.scale(1, k); c.rotate(q[6]); } else c.rotate(q[6] - a); c.drawImage((far ? DARK : IMG)[TR], q[0], q[1], q[2], q[3], -q[4] / Z, -q[5] / Z, q[2] / Z, q[3] / Z); c.restore(); }
   const ang = (x0, y0, x1, y1) => Math.atan2(x1 - x0, y1 - y0);
   function ik(x0, y0, x1, y1, a, b, side) { // sendi tengah untuk dua tulang panjang a dan b
     let dx = x1 - x0, dy = y1 - y0, d = Math.hypot(dx, dy) || 1; const D = clamp(d, Math.abs(a - b) + 6, a + b - 0.5); const u = (a * a - b * b + D * D) / (2 * D), h = Math.sqrt(Math.max(0, a * a - u * u)), nx = dx / d, ny = dy / d; return [x0 + nx * u - ny * h * side, y0 + ny * u + nx * h * side, x0 + nx * D, y0 + ny * D, d - D];
@@ -34,7 +36,7 @@
   function glow(x, y, T) { c.save(); c.globalCompositeOperation = 'lighter'; for (let i = 0; i < 3; i++) { const k = (T * 0.035 + i / 3) % 1; c.globalAlpha = (1 - k) * 0.55; c.fillStyle = '#45ccff'; c.beginPath(); c.ellipse(x, y + k * 11, 12 - k * 2, 4 - k, 0, 0, TAU); c.fill(); } c.restore(); }
 
   /* Mimik muka: cahaya mata atas visor. [x, y, jarak, saiz] ikut bentuk kepala */
-  const EYE = { asas: [16, -21, 11, 1], gerudi: [17, -24.5, 11, 0.92], spring: [17, -28, 12, 1.12], magnet: [16.5, -25.5, 10.5, 0.9] };
+  const EYE = { asas: [16, -21, 11, 1], gerudi: [17, -24.5, 11, 0.92], spring: [17, -28, 12, 1.12], magnet: [16.5, -25.5, 10.5, 0.9], api: [16.5, -26, 10.5, 0.92], ais: [17, -25, 11, 1] };
   function eyes(s, mood, T) {
     const [X, Y, G, K] = EYE[s], col = PAL[s].glow; c.save(); c.translate(X, Y); c.transform(1, 0.1, 0, 1, 0, 0); c.lineCap = 'round'; c.lineJoin = 'round'; const L = -G / 2, Rr = G / 2, one = (a, dir) => {
       c.beginPath(); if (mood === 'ko') { c.moveTo(a - 3, -3); c.lineTo(a + 3, 3); c.moveTo(a + 3, -3); c.lineTo(a - 3, 3); return 0; } if (mood === 'hurt') { c.moveTo(a - 3 * dir, -3.4); c.lineTo(a + 2.4 * dir, 0); c.lineTo(a - 3 * dir, 3.4); return 0; } if (mood === 'win') { c.arc(a, 2, 3.4, Math.PI, 0); return 0; } if (mood === 'dizzy') { c.arc(a, 0, 3.2, T * 0.2, T * 0.2 + 4.6); return 0; }
@@ -50,7 +52,7 @@
 
   /* Robot penuh. b.parts = set setiap slot; v = pose; o.on(k) = part masih ada; o.look(k) = gegar part longgar */
   function draw(ctx, b, v, T, o) {
-    if (!img) return; o = o || {}; c = ctx; const S = k => b.parts[k].s, on = o.on || (() => true), fx = (k, fn) => { const f = o.look && o.look(k); c.save(); if (f) c.translate(f.dx, f.dy); fn(); c.restore(); }, hx = v.hip[0], hy = v.hip[1], legs = on('kaki'), ls = S('kaki'), act = v.act || '';
+    if (!IMG[0]) return; o = o || {}; c = ctx; const S = k => b.parts[k].s, on = o.on || (() => true), fx = (k, fn) => { const f = o.look && o.look(k); c.save(); if (f) c.translate(f.dx, f.dy); of(b.parts[k], fn); c.restore(); }, hx = v.hip[0], hy = v.hip[1], legs = on('kaki'), ls = S('kaki'), act = v.act || '';
     c.save(); c.imageSmoothingQuality = 'high'; const up = legs && ls === 'gerudi' ? 7 : 0;
     const torso = fn => { c.save(); c.translate(hx, hy - 34 + up); c.rotate(v.lean || 0); fn(); c.restore(); }, SX = 21, SY = -18, NX = -21, NY = -18;
     // sisi jauh: senjata
@@ -62,17 +64,18 @@
     torso(() => { if (!on('tangan')) socket(NX, NY, T); else fx('tangan', () => arm('T', S('tangan'), NX, NY, v.hl[0], v.hl[1], -1, T, act === 'L', false)); }); c.restore();
   }
   // Satu part sahaja (ikon, atau part yang terpelanting). Berpusat di 0,0.
-  function part(ctx, k, s, T = 0) {
-    if (!img) return; c = ctx; c.save(); c.imageSmoothingQuality = 'high';
+  function part(ctx, k, s, T = 0, lv = 1) {
+    if (!IMG[0]) return; c = ctx; TR = tier(lv); c.save(); c.imageSmoothingQuality = 'high';
     if (k === 'kepala') { c.translate(0, 28); put(s + '_kepala', 0, 0, 0); eyes(s, '', 30); } else if (k === 'badan') put(s + '_badan', 0, 0, 0); else if (k === 'tangan') arm('T', s, -34, -10, 24, 2, -1, 1, false, false); else if (k === 'senjata') arm('S', s, -44, -4, 12, -10, 1, 1, false, false);
     else if (s === 'gerudi') { c.translate(0, 25); track(0); } else { leg(s, 9, -38, 21, 30, true, 5); put(s + '_pinggul', 0, -40, 0); leg(s, -9, -37, -15, 30, false, 5); }
     c.restore();
   }
   const REST = { hip: [0, -62], fa: [-20, 0], fb: [21, 0], hl: [22, 16], hw: [60, -6], lean: 0, rot: 0 }, icons = {};
-  function icon(k, s) { // potong ruang kosong supaya part penuh satu ikon
-    const id = k + s; if (icons[id]) return icons[id]; const a = document.createElement('canvas'), N = 520; a.width = a.height = N; const x = a.getContext('2d', { willReadFrequently: true }); x.translate(N / 2, N / 2); x.scale(2.4, 2.4); if (k === 'tangan' || k === 'senjata') { c = x; const K = k === 'tangan' ? 'T' : 'S', a = 2.25, sn = Math.sin(a), cs = Math.cos(a), end = () => { if (K === 'S' && s === 'gerudi') put('mata_0', sn * 30, cs * 30, a); else put(`${s}_hujung${K}`, sn * 32, cs * 32, a); }; x.translate(-34, 30); if (K === 'S' && s !== 'gerudi') end(); put(`${s}_fore${K}`, 0, 0, a); if (K === 'T' || s === 'gerudi') end(); if (K === 'S' && s === 'magnet') { x.translate(sn * 53, cs * 53); disc(x, 0); } } else part(x, k, s, 10);
+  function icon(k, s, lv) { // potong ruang kosong supaya part penuh satu ikon
+    TR = tier(lv); const id = k + s + TR; if (icons[id]) return icons[id]; const a = document.createElement('canvas'), N = 520; a.width = a.height = N; const x = a.getContext('2d', { willReadFrequently: true }); x.translate(N / 2, N / 2); x.scale(2.4, 2.4); if (k === 'tangan' || k === 'senjata') { c = x; const K = k === 'tangan' ? 'T' : 'S', a = 2.25, sn = Math.sin(a), cs = Math.cos(a), end = () => { if (K === 'S' && s === 'gerudi') put('mata_0', sn * 30, cs * 30, a); else put(`${s}_hujung${K}`, sn * 32, cs * 32, a); }; x.translate(-34, 30); if (K === 'S' && s !== 'gerudi') end(); put(`${s}_fore${K}`, 0, 0, a); if (K === 'T' || s === 'gerudi') end(); if (K === 'S' && s === 'magnet') { x.translate(sn * 53, cs * 53); disc(x, 0); } } else part(x, k, s, 10, lv);
     const d = x.getImageData(0, 0, N, N).data; let x0 = N, y0 = N, x1 = 0, y1 = 0; for (let i = 3; i < d.length; i += 4) if (d[i] > 20) { const n = i >> 2, px = n % N, py = n / N | 0; if (px < x0) x0 = px; if (px > x1) x1 = px; if (py < y0) y0 = py; if (py > y1) y1 = py; }
     const w = x1 - x0 + 1, h = y1 - y0 + 1, m = Math.max(w, h), o = document.createElement('canvas'), n = 200; o.width = o.height = n; const q = (n - 6) / m, y = o.getContext('2d'); y.imageSmoothingQuality = 'high'; y.drawImage(a, x0, y0, w, h, (n - w * q) / 2, (n - h * q) / 2, w * q, h * q); return icons[id] = o.toDataURL();
   }
-  root.BOT = { PAL, draw, part, disc, icon, REST, ready };
+  const shot = (ctx, n, lv, a) => { const o = c; c = ctx; TR = tier(lv); put(n, 0, 0, a); c = o; };
+  root.BOT = { PAL, draw, part, disc, shot, icon, REST, ready };
 })(window);

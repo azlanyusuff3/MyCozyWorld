@@ -73,3 +73,7 @@ h1{font-size:62px;color:var(--lamp);-webkit-text-stroke:10px var(--ink);paint-or
 #how ol,#how dl{margin:0;font-size:15px}#how ol{padding-left:24px;display:grid;gap:7px}#how b,#how dt{color:var(--lamp)}#how dt{margin-top:9px}#how dd{margin:0}
 @media(max-height:520px){#stage{height:34vh}h1{font-size:40px}.sheet.clear{gap:8px}.hub{position:absolute;left:12px;top:12px}#hint{top:auto;bottom:calc(10px + env(safe-area-inset-bottom));max-width:38vw;font-size:13px}.ps button{height:38px;max-width:38px}}
 @media(prefers-reduced-motion:reduce){.ps .loose,.bH.go{animation:none}.bH.go{outline:4px solid var(--lamp)}}
+h1 img{display:block;width:min(330px,82vw);margin:0 auto;filter:drop-shadow(0 6px 0 #1b172699)}
+#bonus{font-size:13px;color:#c3cdf2;background:#171c3699;border-radius:11px;padding:9px 12px}#bonus b{color:var(--lamp)}
+.row i.t1,.cell i.t1{color:#9fe3ff}.row i.t0{color:#c0a795}.mini .nw{box-shadow:0 0 0 2px var(--mint)}
+@media(max-height:520px){h1 img{width:auto;height:88px}#stage{height:30vh}}
