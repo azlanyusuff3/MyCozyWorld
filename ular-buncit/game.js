@@ -6,7 +6,7 @@ const INK = '#4a3550', clamp = (v, a, b) => v < a ? a : v > b ? b : v, rnd = (a,
 
 /* ---- simpanan ---- */
 const KEY = 'mycozyworld_ular_buncit_v1';
-let S = { best: 0, bunuh: 0, main: 0, raja: 0, kulit: 'pandan', gaya: 'jelly', lv: 1, mute: false, mus: true };
+let S = { best: 0, bunuh: 0, main: 0, raja: 0, kulit: 'pandan', lv: 1, mute: false, mus: true };
 try { S = Object.assign(S, JSON.parse(localStorage.getItem(KEY) || '{}')); } catch (e) {}
 const simpan = () => { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) {} };
 
@@ -55,21 +55,17 @@ for (const w of ['#ffffff', '#ffb3c8', '#ffe066', '#c9b8ff']) HIAS.push(kotak(12
 HIAS.push(kotak(128, x => { for (let i = 0; i < 3; i++) bulat(x, 64 + Math.cos(i * TAU / 3) * 22, 64 + Math.sin(i * TAU / 3) * 22, 22, '#7fcf78'); }), kotak(128, x => { bulat(x, 64, 64, 40); garis(x, '#ff7b70', '#b8433c'); for (const [a, b, r] of [[50, 50, 9], [80, 58, 8], [60, 82, 9]]) bulat(x, a, b, r, '#fff'); }));
 const rumput = kotak(480, x => { x.fillStyle = '#b4e8a6'; x.fillRect(0, 0, 480, 480); x.fillStyle = '#a9e09b'; x.fillRect(0, 0, 240, 240); x.fillRect(240, 240, 240, 240); x.strokeStyle = '#93d088'; x.lineWidth = 5; x.lineCap = 'round'; for (let i = 0; i < 18; i++) { const a = 20 + i * 137 % 440, b = 30 + i * 167 % 430; x.beginPath(); x.moveTo(a - 8, b - 10); x.lineTo(a, b); x.lineTo(a + 8, b - 10); x.stroke(); } });
 
-/* dua gaya: jelly (gambar ChatGPT, sprites/build.py) dan clay (sprites/clay.py). list.json senaraikan gambar yang ada. */
-const ASAS = { ART, MAKAN, HIAS }, GAYA = {};
-function muatGaya(nama) {
-  if (GAYA[nama]) return GAYA[nama]; const dir = nama === 'clay' ? 'sprites/clay/' : 'sprites/', G = GAYA[nama] = { ART: { ...ASAS.ART }, MAKAN: { ...ASAS.MAKAN }, HIAS: ASAS.HIAS, TANAH: null, logo: null };
-  fetch(dir + 'list.json', { cache: 'no-cache' }).then(r => r.ok ? r.json() : []).catch(() => { delete GAYA[nama]; return []; }).then(l => l.forEach(n => {
-    const i = new Image(); i.onload = () => {
-      const ptg = (w, s, b, f) => Array.from({ length: b }, (_, k) => kotak(s, x => { x.drawImage(i, k * w, 0, w, w, 0, 0, s, s); if (f) f(x, s); }));
-      if (KULIT[n]) G.ART[n] = ptg(320, 320, 7); else if (n === 'makan_besar') G.MAKAN.besar = ptg(256, 128, 6); else if (n === 'makan_kecil') G.MAKAN.kecil = ptg(256, 64, 6);
-      else if (n === 'hiasan') G.HIAS = ptg(256, 160, 6, (x, s) => { x.globalCompositeOperation = 'source-atop'; x.fillStyle = nama === 'clay' ? '#c4e2a680' : '#d8f8b880'; x.fillRect(0, 0, s, s); });   // dipucatkan supaya tak disangka makanan
-      else if (n === 'tanah') G.TANAH = i; else if (n === 'logo') { i.alt = 'Ular Buncit'; G.logo = i; }
-      if (S.gaya === nama) pakaiGaya(G);
-    }; i.src = dir + n + '.webp';
-  })); return G;
-}
-function pakaiGaya(G) { ({ ART, MAKAN, HIAS } = G); if (TANAH !== G.TANAH) { TANAH = G.TANAH; corak = null; } if (G.logo && $('logo').firstChild !== G.logo) $('logo').replaceChildren(G.logo); isiKulit(); }
+/* art clay (sprites/clay.py). list.json senaraikan gambar yang ada. */
+let LUAR = null, PAGAR = null, MAHKOTA = null, corakLuar = null;
+fetch('sprites/clay/list.json', { cache: 'no-cache' }).then(r => r.ok ? r.json() : []).catch(() => []).then(l => l.forEach(n => {
+  const i = new Image(); i.onload = () => {
+    const ptg = (w, s, b, f) => Array.from({ length: b }, (_, k) => kotak(s, x => { x.drawImage(i, k * w, 0, w, w, 0, 0, s, s); if (f) f(x, s); }));
+    if (KULIT[n]) { ART[n] = ptg(320, 320, 7); isiKulit(); } else if (n === 'makan_besar') MAKAN.besar = ptg(256, 128, 6); else if (n === 'makan_kecil') MAKAN.kecil = ptg(256, 64, 6);
+    else if (n === 'hiasan') HIAS = ptg(256, 160, 6, (x, s) => { x.globalCompositeOperation = 'source-atop'; x.fillStyle = '#c9eaa870'; x.fillRect(0, 0, s, s); });   // dipucatkan supaya tak disangka makanan
+    else if (n === 'tanah') { TANAH = i; corak = null; } else if (n === 'luar') { LUAR = i; corakLuar = null; } else if (n === 'pagar') PAGAR = ptg(256, 256, 4); else if (n === 'mahkota') MAHKOTA = i;
+    else if (n === 'logo') { i.alt = 'Ular Buncit'; $('logo').replaceChildren(i); }
+  }; i.src = 'sprites/clay/' + n + '.webp';
+}));
 
 /* ---- keadaan ---- */
 let W = 0, H = 0, D = 1, g = null, mod = 'menu', cam = { x: 0, y: 0, z: 1 }, corak = null, hias = [], bit = [], teks = [], hantu = [], lalu = 0, baki = 0, slow = 0, gegar = 0, tamatT = 0, combo = 0, comboT = 0, pecahRekod = false, rajaT = 0, papanT = 0, toastT = 0, kalahOleh = null, tertinggi = 0, sebelum = [];
@@ -132,15 +128,15 @@ function lukisUlar(x, s, t, lihat) {
     ts.push(o.x, o.y, r * k, i);
   }
   const bul = (dx, dy, l, f) => { x.beginPath(); for (let i = 0; i < ts.length; i += 4) { x.moveTo(ts[i] + dx + ts[i + 2] + l, ts[i + 1] + dy); x.arc(ts[i] + dx, ts[i + 1] + dy, ts[i + 2] + l, 0, TAU); } x.fillStyle = f; x.fill(); };
-  const clay = S.gaya === 'clay'; if (!clay) { bul(4, 9, 1, '#2f5a3a26'); bul(0, 0, 2.5, K.o); }
+  bul(3, 8, 0, '#2f5a3a1c');
   for (let i = 0; i < ts.length; i += 4) { const q = ts[i + 2] * 1.356; x.drawImage(A[((ts[i + 3] / K.lk) | 0) % 2 ? 5 : 4], ts[i] - q, ts[i + 1] - q, q * 2, q * 2); }
-  lukisKepala(x, A, K, s.x, s.y, r * (s.nganga > 0 ? 1.26 : 1.2), s.a, s.nganga > 0 ? 1 : (t + s.id * 0.77) % 3.4 < 0.13 ? 3 : 0, clay); x.globalAlpha = 1;
+  lukisKepala(x, A, s.x, s.y, r * (s.nganga > 0 ? 1.26 : 1.2), s.a, s.nganga > 0 ? 1 : (t + s.id * 0.77) % 3.4 < 0.13 ? 3 : 0); x.globalAlpha = 1;
 }
-function lukisKepala(x, A, K, px, py, r, a, j, clay) {   // bola tak berpusing (kilat kekal atas kiri macam badan), telinga dan muka berpusing
+function lukisKepala(x, A, px, py, r, a, j) {   // bola tak berpusing (kilat kekal atas kiri macam badan), telinga dan muka berpusing
   const q = r * 160 / 105, b = r * 1.356, pusing = n => { x.save(); x.translate(px, py); x.rotate(a); x.drawImage(A[n], -q, -q, q * 2, q * 2); x.restore(); };
-  pusing(6); if (!clay) bulat(x, px, py, r + 2.5, K.o); x.drawImage(A[4], px - b, py - b, b * 2, b * 2); pusing(j);
+  pusing(6); x.drawImage(A[4], px - b, py - b, b * 2, b * 2); pusing(j);
 }
-function mahkota(x, px, py, s) { x.save(); x.translate(px, py); x.scale(s, s); x.beginPath(); x.moveTo(-20, 8); x.lineTo(-24, -14); x.lineTo(-10, -3); x.lineTo(0, -20); x.lineTo(10, -3); x.lineTo(24, -14); x.lineTo(20, 8); x.closePath(); garis(x, '#ffd23f', '#9a6410', 5); bulat(x, 0, 0, 4, '#ff6b8a'); x.restore(); }
+function mahkota(x, px, py, s) { if (MAHKOTA) { const q = 34 * s; x.drawImage(MAHKOTA, px - q, py - q - 5 * s, q * 2, q * 2); return; } x.save(); x.translate(px, py); x.scale(s, s); x.beginPath(); x.moveTo(-20, 8); x.lineTo(-24, -14); x.lineTo(-10, -3); x.lineTo(0, -20); x.lineTo(10, -3); x.lineTo(24, -14); x.lineTo(20, 8); x.closePath(); garis(x, '#ffd23f', '#9a6410', 5); bulat(x, 0, 0, 4, '#ff6b8a'); x.restore(); }
 function lukis(t, dt) {
   const f = mod === 'menu' || !g.aku.hidup && mod !== 'over' && mod !== 'main' ? (g.raja || g.ular.find(s => s.hidup)) : g.aku;
   if (f) {
@@ -150,17 +146,18 @@ function lukis(t, dt) {
   const z = cam.z, gx = gegar > 0 ? rnd(-1, 1) * gegar * 14 : 0, gy = gegar > 0 ? rnd(-1, 1) * gegar * 14 : 0; gegar = Math.max(0, gegar - dt * 2);
   const v = { x0: cam.x - W / 2 / z, x1: cam.x + W / 2 / z, y0: cam.y - H / 2 / z, y1: cam.y + H / 2 / z };
   c.setTransform(D * z, 0, 0, D * z, D * (W / 2 - cam.x * z + gx), D * (H / 2 - cam.y * z + gy));
-  if (!corak) { if (TANAH) { const w = 900, k = document.createElement('canvas'); k.width = k.height = w * 2; const x = k.getContext('2d'); for (const [a, b] of [[0, 0], [1, 0], [0, 1], [1, 1]]) { x.setTransform(a ? -1 : 1, 0, 0, b ? -1 : 1, a ? w * 2 : 0, b ? w * 2 : 0); x.drawImage(TANAH, 0, 0, w, w); } corak = c.createPattern(k, 'repeat'); } else corak = c.createPattern(rumput, 'repeat'); }
-  c.fillStyle = '#6fbf73'; c.fillRect(v.x0 - 30, v.y0 - 30, v.x1 - v.x0 + 60, v.y1 - v.y0 + 60);
+  const jubin = (im, w) => { const k = document.createElement('canvas'); k.width = k.height = w * 2; const x = k.getContext('2d'); for (const [a, b] of [[0, 0], [1, 0], [0, 1], [1, 1]]) { x.setTransform(a ? -1 : 1, 0, 0, b ? -1 : 1, a ? w * 2 : 0, b ? w * 2 : 0); x.drawImage(im, 0, 0, w, w); } return c.createPattern(k, 'repeat'); };
+  if (!corak) corak = TANAH ? jubin(TANAH, 900) : c.createPattern(rumput, 'repeat'); if (!corakLuar && LUAR) corakLuar = jubin(LUAR, 700);
+  c.fillStyle = corakLuar || '#6fbf73'; c.fillRect(v.x0 - 30, v.y0 - 30, v.x1 - v.x0 + 60, v.y1 - v.y0 + 60);
   c.beginPath(); c.arc(0, 0, R, 0, TAU); c.fillStyle = corak; c.fill();
   const dl = (p, m) => p.x > v.x0 - m && p.x < v.x1 + m && p.y > v.y0 - m && p.y < v.y1 + m;
   for (const h of hias) if (dl(h, 50)) { c.save(); c.translate(h.x, h.y); c.rotate(h.a * 0.15); c.drawImage(HIAS[h.k % HIAS.length], -h.s / 2, -h.s / 2, h.s, h.s); c.restore(); }
-  if (Math.hypot(cam.x, cam.y) + Math.hypot(W, H) / 2 / z > R - 60) { const n = 190, p = []; for (let i = 0; i < n; i++) { const a = i / n * TAU, q = { x: Math.cos(a) * (R + 26), y: Math.sin(a) * (R + 26), i }; if (dl(q, 80)) p.push(q); } for (const q of p) bulat(c, q.x, q.y, 54, '#3f8a50'); for (const q of p) bulat(c, q.x, q.y, 49, q.i % 2 ? '#5fb868' : '#6cc473'); for (const q of p) if (q.i % 3 === 0) bulat(c, q.x - 8, q.y - 8, 8, '#ff9db5'); }
+  if (Math.hypot(cam.x, cam.y) + Math.hypot(W, H) / 2 / z > R - 60) { const n = 190, p = []; for (let i = 0; i < n; i++) { const a = i / n * TAU, q = { x: Math.cos(a) * (R + 26), y: Math.sin(a) * (R + 26), i }; if (dl(q, 80)) p.push(q); } if (PAGAR) for (const q of p) { const z = 66 + q.i * 7 % 9; c.drawImage(PAGAR[q.i % 5 === 0 ? 3 : q.i * 7 % 3], q.x - z, q.y - z, z * 2, z * 2); } else { for (const q of p) bulat(c, q.x, q.y, 54, '#3f8a50'); for (const q of p) bulat(c, q.x, q.y, 49, q.i % 2 ? '#5fb868' : '#6cc473'); for (const q of p) if (q.i % 3 === 0) bulat(c, q.x - 8, q.y - 8, 8, '#ff9db5'); } }
   for (const m of g.makan) if (dl(m, 30)) { const b = m.v >= 3, l = Math.min(1, (g.t - m.t) * 5), r = (b ? 21 : 11.5) * (0.4 + 0.6 * l) * (1 + 0.07 * Math.sin(t * 4 + m.f)); if (b) bulat(c, m.x + 2, m.y + 7, r * 0.8, '#2f5a3a24'); c.drawImage((b ? MAKAN.besar : MAKAN.kecil)[m.j], m.x - r, m.y - r, r * 2, r * 2); }
   const u = g.ular.filter(s => s.hidup).sort((a, b) => a.m - b.m);
   for (const s of u) { s.bonjol = s.bonjol || []; if (s.nganga > 0.11 && (!s.bonjol.length || s.bonjol[s.bonjol.length - 1] > s.r * 2.6)) s.bonjol.push(0); if (mod !== 'pause') for (let i = 0; i < s.bonjol.length; i++) s.bonjol[i] += dt * 420; if (s.bonjol[0] > s.p) s.bonjol.shift(); lukisUlar(c, s, t, v); if (s.boost && Math.random() < 0.5 && dl(s, 0)) { U.titik(s, s.r * rnd(1, 5), o); bit.push({ x: o.x + rnd(-1, 1) * s.r, y: o.y + rnd(-1, 1) * s.r, vx: 0, vy: 0, r: rnd(3, 6), t: 0.4, m: 0.4, w: '#fff8c9' }); } }
-  for (const h of hantu) { h.t -= dt; if (h.t <= 0) continue; c.globalAlpha = Math.min(1, h.t * 2); c.save(); c.translate(h.x, h.y - (0.9 - h.t) * 40); c.rotate(h.a + (0.9 - h.t) * 7); lukisKepala(c, ART[h.k], KULIT[h.k], 0, 0, h.r * 1.2, 0, 2, S.gaya === 'clay'); c.restore(); c.globalAlpha = 1; } hantu = hantu.filter(h => h.t > 0);
-  for (const b of bit) { b.t -= dt; b.x += b.vx * dt; b.y += b.vy * dt; b.vx *= 0.94; b.vy *= 0.94; if (b.t > 0) { c.globalAlpha = b.t / b.m; bulat(c, b.x, b.y, b.r * (0.4 + 0.6 * b.t / b.m), b.w); } } c.globalAlpha = 1; bit = bit.filter(b => b.t > 0); if (bit.length > 260) bit.splice(0, bit.length - 260);
+  for (const h of hantu) { h.t -= dt; if (h.t <= 0) continue; c.globalAlpha = Math.min(1, h.t * 2); c.save(); c.translate(h.x, h.y - (0.9 - h.t) * 40); c.rotate(h.a + (0.9 - h.t) * 7); lukisKepala(c, ART[h.k], 0, 0, h.r * 1.2, 0, 2); c.restore(); c.globalAlpha = 1; } hantu = hantu.filter(h => h.t > 0);
+  for (const b of bit) { b.t -= dt; b.x += b.vx * dt; b.y += b.vy * dt; b.vx *= 0.94; b.vy *= 0.94; if (b.t > 0) { c.globalAlpha = b.t / b.m; const q = b.r * (0.4 + 0.6 * b.t / b.m); if (b.k) c.drawImage(ART[b.k][4], b.x - q * 1.36, b.y - q * 1.36, q * 2.72, q * 2.72); else bulat(c, b.x, b.y, q, b.w); } } c.globalAlpha = 1; bit = bit.filter(b => b.t > 0); if (bit.length > 260) bit.splice(0, bit.length - 260);
   c.textAlign = 'center'; c.lineJoin = 'round';
   const tulis = (s, x, y, px, w, a = 1) => { c.globalAlpha = a; c.font = `400 ${px / z}px "Lilita One",Nunito,sans-serif`; c.lineWidth = 4.5 / z; c.strokeStyle = INK; c.strokeText(s, x, y); c.fillStyle = w; c.fillText(s, x, y); c.globalAlpha = 1; };
   for (const s of u) if (dl(s, 60)) { const top = s.y - s.r * 1.7 - 5; if (s === g.raja) mahkota(c, s.x, top - 6, 0.6 + s.r / 60); if (!s.aku) tulis((s.buru && s.buru.aku ? '😤 ' : '') + s.nama, s.x, top - (s === g.raja ? 26 + s.r * 0.5 : 0), 13, s.buru && s.buru.aku ? '#ffb3b3' : '#fff', 0.95); }
@@ -175,11 +172,11 @@ function lukis(t, dt) {
 
 /* ---- peristiwa ---- */
 function toast(s, d = 1.7) { $('toast').textContent = s; $('toast').classList.add('on'); toastT = d; }
-const letup = (x, y, w, n, k) => { for (let i = 0; i < n; i++) { const a = rnd(0, TAU), v = rnd(40, k); bit.push({ x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v, r: rnd(3, 8), t: rnd(0.3, 0.7), m: 0.7, w }); } };
+const letup = (x, y, w, n, k, kulit) => { for (let i = 0; i < n; i++) { const a = rnd(0, TAU), v = rnd(40, k); bit.push({ x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v, r: rnd(3, 8), t: rnd(0.3, 0.7), m: 0.7, w, k: kulit }); } };
 function urus() {
   const a = g.aku;
   for (const e of g.ev) {
-    if (e.e === 'mati') { hantu.push({ x: e.s.x, y: e.s.y, a: e.s.a, r: e.s.r, k: e.s.kulit, t: 0.9 }); for (let i = 0; i < 8; i++) { U.titik(e.s, e.s.p * i / 8, o); letup(o.x, o.y, KULIT[e.s.kulit].a, 3, 170); } }
+    if (e.e === 'mati') { hantu.push({ x: e.s.x, y: e.s.y, a: e.s.a, r: e.s.r, k: e.s.kulit, t: 0.9 }); for (let i = 0; i < 8; i++) { U.titik(e.s, e.s.p * i / 8, o); letup(o.x, o.y, KULIT[e.s.kulit].a, 3, 170, e.s.kulit); } }
     if (mod !== 'main') continue;
     if (e.e === 'makan') { combo = comboT > 0 ? combo + 1 : 0; comboT = 0.9; e.f.v >= 3 ? bunyi.besar() : bunyi.makan(combo); if (e.f.v >= 3) letup(e.f.x, e.f.y, '#fff3b0', 5, 150); }
     if (e.e === 'nyaris') { bunyi.nyaris(e.b); teks.push({ s: 'Nyaris! +' + e.b, x: a.x, y: a.y - a.r * 2.2, p: 17 + e.b, w: '#ffe15c', t: 0.8 }); getar(12); }
@@ -223,14 +220,12 @@ function isiKulit() {
     const b = document.createElement('button'), n = document.createElement('canvas'), x = n.getContext('2d'), K = KULIT[k], A = ART[k]; n.width = 260; n.height = 170; b.type = 'button'; b.append(n);
     b.setAttribute('aria-label', K.nama + (terbuka(k) ? '' : ', terkunci')); b.className = (k === S.kulit ? 'on ' : '') + (terbuka(k) ? '' : 'kunci');
     const t = []; for (let i = 8; i >= 1; i--) t.push([168 - i * 17, 92 + Math.sin(i * 0.75) * 20, 36 * (i > 5 ? 1 - (i - 5) * 0.17 : 1), i]);
-    if (S.gaya !== 'clay') for (const q of t) bulat(x, q[0], q[1], q[2] + 4, K.o); for (const q of t) { const r = q[2] * 1.356; x.drawImage(A[((q[3] / K.lk) | 0) % 2 ? 5 : 4], q[0] - r, q[1] - r, r * 2, r * 2); } lukisKepala(x, A, K, 180, 86, 52, 0, 0, S.gaya === 'clay');
+    for (const q of t) { const r = q[2] * 1.356; x.drawImage(A[((q[3] / K.lk) | 0) % 2 ? 5 : 4], q[0] - r, q[1] - r, r * 2, r * 2); } lukisKepala(x, A, 180, 86, 52, 0, 0);
     b.onclick = () => { audio(); bunyi.klik(); if (terbuka(k)) { S.kulit = k; simpan(); isiKulit(); } info(k); }; return b;
   })); info(lihat);
 }
 const seg = () => { for (const b of $('lv').children) { b.classList.toggle('on', +b.dataset.v === S.lv); b.setAttribute('aria-pressed', +b.dataset.v === S.lv); } };
 for (const b of $('lv').children) b.onclick = () => { S.lv = +b.dataset.v; simpan(); seg(); audio(); bunyi.klik(); };
-const segGaya = () => { for (const b of $('gaya').children) { b.classList.toggle('on', b.dataset.v === S.gaya); b.setAttribute('aria-pressed', b.dataset.v === S.gaya); } };
-for (const b of $('gaya').children) b.onclick = () => { S.gaya = b.dataset.v; simpan(); segGaya(); audio(); bunyi.klik(); pakaiGaya(muatGaya(S.gaya)); };
 const butang = () => { document.querySelectorAll('.mute').forEach(b => { b.textContent = 'Bunyi: ' + (S.mute ? 'tutup' : 'buka'); }); document.querySelectorAll('.mus').forEach(b => { b.textContent = 'Muzik: ' + (S.mus ? 'buka' : 'tutup'); }); };
 document.querySelectorAll('.mute').forEach(b => { b.onclick = () => { S.mute = !S.mute; simpan(); audio(); if (keluar) keluar.gain.value = S.mute ? 0 : 0.8; butang(); }; });
 document.querySelectorAll('.mus').forEach(b => { b.onclick = () => { S.mus = !S.mus; simpan(); audio(); M.enable(S.mus); butang(); }; });
@@ -246,6 +241,6 @@ function gelung(n) {
   if (toastT > 0 && (toastT -= nyata) <= 0) $('toast').classList.remove('on');
   lukis(n / 1000, dt); requestAnimationFrame(gelung);
 }
-window.UB = { get ART() { return ART; }, KULIT, lukisUlar, get g() { return g; }, get mod() { return mod; } };
-butang(); seg(); segGaya(); menu(); pakaiGaya(muatGaya(S.gaya)); requestAnimationFrame(gelung);
+window.UB = { get ART() { return ART; }, KULIT, lukisUlar, lukisMahkota: mahkota, get MAKAN() { return MAKAN; }, get TANAH() { return TANAH; }, get PAGAR() { return PAGAR; }, get HIAS() { return HIAS; }, get g() { return g; }, get mod() { return mod; } };
+butang(); seg(); menu(); requestAnimationFrame(gelung);
 })();

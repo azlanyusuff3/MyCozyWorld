@@ -75,8 +75,33 @@ def hiasan():
     e = Clay().tali([(320, 330), (345, 470), (390, 580)], 28, '#5fae54'); [e.bulat(320 + np.cos(t) * 128, 300 + np.sin(t) * 128, 118, '#6dbb5c', 40) for t in (-1.57, .52, 2.62)]
     f = Clay().bulat(o, o, 240, '#e26a5e', 120); [f.bulat(x, y, r, '#fff3e2', 14, 16) for x, y, r in [(320, 310, 52), (180, 230, 38), (440, 190, 40), (200, 440, 40), (440, 440, 44)]]
     return [k.siap(3) for k in (bunga('#fbf4ea', 9, 170, (95, 50)), bunga('#f2928c', 5, 140, (112, 100)), bunga('#f8d766', 5, 140, (112, 100)), bunga('#bfa0e0', 5, 140, (112, 100)), e, f)]
-def tanah():
-    n = 1024; c = Clay(n); c.H = hingar(n, 60) * 3 + hingar(n, 20) * .8; c.C[:] = hx('#c3e8a0'); c.C *= 1 + .02 * hingar(n, 70)[..., None]; c.A[:] = 1; a = c.siap(0, .45, 0, .04); Image.fromarray((a[..., :3] * 255).astype(np.uint8)).save(D + 'tanah.webp', quality=82, method=6)
+def tompok(c, n, bil, W, r0, r1, h, t, jarak=None):   # kepingan clay nipis ditekan atas tapak
+    ada = []
+    while len(ada) < bil:
+        x, y = rng.uniform(.04, .96, 2) * n; r = rng.uniform(r0, r1)
+        if jarak and any(np.hypot(x - q[0], y - q[1]) < r + q[2] + jarak for q in ada): continue
+        ada.append((x, y, r)); f = rng.uniform(0, 6.3, 3); p = [(x + np.cos(k) * r * (1 + .13 * np.sin(2 * k + f[0]) + .08 * np.sin(3 * k + f[1])), y + np.sin(k) * r * .85 * (1 + .1 * np.sin(2 * k + f[2]))) for k in np.arange(0, 6.28, .08)]
+        c.poli(p, W[rng.integers(len(W))], h, t, 4)
+def tanah():   # dua tapak: dalam arena (cerah, tenang) dan luar pagar (gelap)
+    n = 1024; R_ = lambda c, s: Image.fromarray((c.siap(9, .38, 0, .05)[..., :3] * 255).astype(np.uint8)).save(D + s + '.webp', quality=82, method=6)
+    c = Clay(n); c.H = hingar(n, 60) * 2; c.C[:] = hx('#c3e8a0'); c.A[:] = 1; tompok(c, n, 9, ['#caeca7', '#bce199', '#c7eaa4'], 55, 110, 3.2, 14, 40)
+    for _ in range(9):
+        x, y = rng.uniform(.06, .94, 2) * n
+        for d in (-1, 0, 1): c.tali([(x + d * 5, y), (x + d * 17, y - 24 + abs(d) * 7)], 9, '#a5d280')
+    R_(c, 'tanah')
+    c = Clay(n); c.H = hingar(n, 50) * 4; c.C[:] = hx('#74b277'); c.A[:] = 1; tompok(c, n, 26, ['#7dbb7e', '#6aa86f', '#84c184'], 60, 140, 16, 20); R_(c, 'luar')
+def pagar():   # 3 semak + 1 semak berbunga
+    def semak(W, bunga=None):
+        c = Clay().bulat(o, o, 205, W[0], 90); [c.bulat(o + np.cos(t) * 150, o + np.sin(t) * 150, 88, W[i % 2], 62) for i, t in enumerate(np.arange(0, 6.2, .698))]; [c.bulat(o + np.cos(t) * 72, o + np.sin(t) * 72, 82, W[(i + 1) % 2], 58) for i, t in enumerate(np.arange(.3, 6.4, 1.257))]
+        for x, y in ([(250, 235), (415, 300), (290, 430)] if bunga else []): [c.bulat(x + np.cos(k) * 25, y + np.sin(k) * 25, 21, bunga, 15) for k in np.arange(0, 6.2, 1.257)]; c.bulat(x, y, 15, '#f2b73a', 12)
+        return c.siap(3, 1.)
+    simpan([semak(('#5fae5c', '#54a052')), semak(('#6dbb62', '#5fae5c')), semak(('#54a052', '#4a9450')), semak(('#5fae5c', '#54a052'), '#f7a3b0')], 'pagar', 256)
+def mahkota():
+    c = Clay().poli([(110, 470), (70, 220), (210, 335), (320, 130), (430, 335), (570, 220), (530, 470)], '#f3c03c', 55, 42, 9); [c.bulat(x, y, 34, '#f8d468', 28) for x, y in [(74, 215), (320, 125), (566, 215)]]; c.tali([(125, 480), (515, 480)], 62, '#e9ab2c')
+    [c.bulat(x, 478, 22, w, 18) for x, w in [(210, '#4aa3dc'), (320, '#dd4147'), (430, '#4aa3dc')]]; simpan([c.siap(3, .8)], 'mahkota', 256)
+def tekstur():   # permukaan clay lutsinar, ditindih atas warna butang dan panel dalam CSS
+    n = 512; H = (hingar(n, 20) * 1.1 + hingar(n, 7) * .22 + capjari(n, 5, 70, .5) * .4); j = lambda a: (lambda w: a * (1 - w) + np.roll(a, n // 2, 1) * w)(np.abs(np.linspace(-1, 1, n))[None] ** 4); H = j(H); H = j(H.T.copy()).T; gy, gx = np.gradient(blur(H, 1)); v = np.clip(-(gx * .6 + gy * .8) * 1.5, -1, 1)
+    im = np.dstack([np.where(v < 0, 255, 60)] * 3 + [np.abs(v) * 105]).astype(np.uint8); Image.fromarray(im, 'RGBA').resize((256, 256), Image.LANCZOS).save(D + 'tekstur.webp', quality=80, method=6)
 def logo():
     from PIL import ImageDraw, ImageFont
     f = os.environ.get('LILITA'); 
@@ -93,5 +118,5 @@ def logo():
 if __name__ == '__main__':
     M = [[muka(j) for j in range(4)], [muka(j, '#45414a') for j in range(4)]]
     for n, (a, b) in WARNA.items(): simpan([*M[n == 'panda'], bola(a), bola(b), telinga(n, a, b)], n, 320)
-    dekat = lambda L: [a[45:-45, 45:-45] for a in L]; simpan(dekat(makan_besar()), 'makan_besar', 256); simpan(dekat(makan_kecil()), 'makan_kecil', 256); simpan(hiasan(), 'hiasan', 256); tanah(); logo()
-    l = [*WARNA, 'makan_besar', 'makan_kecil', 'hiasan', 'tanah'] + (['logo'] if os.path.exists(D + 'logo.webp') else []); json.dump(l, open(D + 'list.json', 'w')); print(len(l), 'siap')
+    dekat = lambda L: [a[45:-45, 45:-45] for a in L]; simpan(dekat(makan_besar()), 'makan_besar', 256); simpan(dekat(makan_kecil()), 'makan_kecil', 256); simpan(hiasan(), 'hiasan', 256); tanah(); pagar(); mahkota(); tekstur(); logo()
+    l = [*WARNA, 'makan_besar', 'makan_kecil', 'hiasan', 'tanah', 'luar', 'pagar', 'mahkota'] + (['logo'] if os.path.exists(D + 'logo.webp') else []); json.dump(l, open(D + 'list.json', 'w')); print(len(l), 'siap')
