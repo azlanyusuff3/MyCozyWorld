@@ -14,21 +14,26 @@
     ckt: { nama: 'Char Kuey Teow', cara: 'kacau', masak: 4, tahan: 10, mula: 'Kuali', inti: { udang: 'Udang', telur: 'Telur' }, menu: [[['udang'], 4, 1], [['telur'], 4, 2], [['udang', 'telur'], 6, 4]] },
   };
   const MALAM = 75, SLOT = 3, PERLU = 5, ORANG = 10;
-  const UPGRADE = { kuali: { nama: 'Tempat masak ketiga', info: 'Buat 3 sekali', harga: 120 }, api: { nama: 'Kerja laju', info: 'Siap 30% lagi cepat', harga: 180 }, lampu: { nama: 'Lampu lip-lap', info: 'Lagi ramai datang', harga: 240 }, kerusi: { nama: 'Kerusi', info: 'Pelanggan lagi sabar', harga: 300 }, kanopi: { nama: 'Kanopi automatik', info: 'Hujan? Dia buka sendiri', harga: 380 }, van: { nama: 'Van niaga', info: 'Semua gerai: setiap jualan +RM1', harga: 1200, semua: true } };
-  const BARU = { 3: ['Hati-hati hujan!', 'Bila guruh, tap butang kanopi laju-laju.'], 5: ['Ada yang nak tawar!', 'Muka senyum, boleh tolak. Muka masam, baik bagi kurang.'], 6: ['Gerai sebelah buat promosi!', 'Tap LAUNG untuk panggil orang balik.'] };
-  const kosong = () => ({ hari: 1, up: {}, terbaik: 0, bintang: 0 }), baru = () => ({ v: 3, duit: 0, van: false, pilih: 'apam', gerai: {} }), kini = S => S.gerai[S.pilih] ||= kosong(), ada = (S, u) => u === 'van' ? !!S.van : !!kini(S).up[u];
+  const UPGRADE = { kuali: { nama: 'Tempat masak ketiga', info: 'Buat 3 sekali', harga: 120 }, api: { nama: 'Kerja laju', info: 'Siap 30% lagi cepat', harga: 180 }, lampu: { nama: 'Lampu lip-lap', info: 'Lagi ramai datang', harga: 240 }, kerusi: { nama: 'Kerusi', info: 'Pelanggan lagi sabar', harga: 300 }, kanopi: { nama: 'Kanopi automatik', info: 'Hujan? Dia buka sendiri', harga: 380 }, van: { nama: 'Van niaga', info: 'Semua gerai: setiap jualan +RM1', harga: 1200, semua: true }, radio: { nama: 'Radio', info: 'Semua gerai: pelanggan 10% lagi sabar', harga: 60, semua: true } };
+  /* pekerja: upah dibayar setiap malam dari kutipan */
+  const PEKERJA = { masak: { nama: 'Pak Din', kerja: 'Tukang masak', info: 'Mula masak dan letak inti', upah: 20, setiap: 2.6, rupa: 5 }, hidang: { nama: 'Aina', kerja: 'Pembantu', info: 'Angkat dan hantar bila siap', upah: 15, setiap: 1.8, rupa: 1 }, wang: { nama: 'Cik Ros', kerja: 'Juruwang', info: 'Kira baki dan layan orang tawar', upah: 8, setiap: 1.2, rupa: 9 } };
+  /* satu impian pada satu masa, boleh bayar sikit-sikit */
+  const IMPIAN = [{ id: 'kampung', nama: 'Rumah kampung', harga: 500 }, { id: 'tunang', nama: 'Majlis tunang', harga: 300 }, { id: 'kahwin', nama: 'Majlis kahwin', harga: 1000 }, { id: 'teres', nama: 'Rumah teres', harga: 2200 }, { id: 'banglo', nama: 'Banglo', harga: 5000 }], FAMILY = 10;
+  const BARU = { 2: ['Kira baki', 'Kadang-kadang pelanggan bagi duit besar. Tekan baki yang betul, dapat tip.'], 3: ['Hati-hati hujan!', 'Bila guruh, tap butang kanopi laju-laju.'], 5: ['Ada yang nak tawar!', 'Muka senyum, boleh tolak. Muka masam, baik bagi kurang.'], 6: ['Gerai sebelah buat promosi!', 'Tap LAUNG untuk panggil orang balik.'] };
+  const kosong = () => ({ hari: 1, up: {}, terbaik: 0, bintang: 0 }), baru = () => ({ v: 3, duit: 0, van: false, radio: false, siaran: 0, pilih: 'apam', gerai: {}, kerja: {}, impian: { i: 0, bayar: 0 }, berkat: false, gembira: false, zakat: 0, family: 0 }), lengkap = S => Object.assign(baru(), S), kini = S => S.gerai[S.pilih] ||= kosong(), ada = (S, u) => UPGRADE[u].semua ? !!S[u] : !!kini(S).up[u];
   const dariV2 = o => { const S = baru(); S.duit = o.duit; S.van = !!o.up.van; const { van, ...up } = o.up; S.gerai.apam = { hari: o.hari, up, terbaik: o.terbaik, bintang: o.bintang }; return S; };
   const kunci = a => [...a].sort().join('+'), subset = (a, b) => a.every(x => b.includes(x)), sasaran = h => { const a = 24 + Math.min(h - 1, 12) * 3; return [a, Math.round(a * 1.6), Math.round(a * 2.2)]; };
   function buka(S, r) {
     r = r || Math.random; const g = kini(S), h = g.hari, J = JUALAN[S.pilih];
     return { r, h, J, jual_: S.pilih, menu: J.menu.filter(m => m[2] <= h).map(m => ({ isi: m[0], k: kunci(m[0]), harga: m[1], hari: m[2] })), t: 0, tapak: JADUAL[(h - 1) % 7], sasar: sasaran(h), kuali: Array.from({ length: g.up.kuali ? 3 : 2 }, () => null), pilih: -1, masak: J.masak * (g.up.api ? .7 : 1), orang: Array(SLOT).fill(null), simpan: [], id: 1, lagi: .6, kutip: 0, jual: 0, lari: 0, combo: 0, viral: 0,
-      hujan: h === 3 || (h > 3 && r() < .4) ? 18 + r() * 25 : 0, langit: 'cerah', lt: 0, tarik: 0, promoT: h === 6 || (h > 6 && r() < .6) ? 22 + r() * 25 : 0, promo: 0, laung: 0, ev: [], tamat: false };
+      hujan: h === 3 || (h > 3 && r() < .4) ? 18 + r() * 25 : 0, langit: 'cerah', lt: 0, tarik: 0, promoT: h === 6 || (h > 6 && r() < .6) ? 22 + r() * 25 : 0, promo: 0, laung: 0, baki: null, ev: [], tamat: false,
+      sabar: (g.up.kerusi ? 1.35 : 1) * (S.radio ? 1.1 : 1) * (S.berkat ? 1.1 : 1) * (1 + S.impian.i * .05), viralPerlu: S.gembira ? 6 : 8, kerja: Object.fromEntries(Object.keys(PEKERJA).filter(k => S.kerja[k]).map(k => [k, 1])) };
   }
   const lindung = N => N.tarik >= PERLU;
   function fasa(N, k) { if (!k) return 'kosong'; const c = N.J.cara; if (c === 'balik' && !k.balik && k.t >= N.masak / 2) return 'balik'; if (k.t < N.masak) return c === 'kacau' && k.isi.length ? 'kacau' : 'mentah'; if (k.t >= N.masak + N.J.tahan) return 'hangus'; return c === 'gunting' && k.potong < 3 ? 'gunting' : 'masak'; }
   function datang(S, N) {
     const i = N.orang.findIndex(o => !o); if (i < 0) return; const h = N.h, r = N.r, sibuk = N.orang.filter(Boolean).map(o => o.rupa); let rupa; do rupa = (r() * ORANG) | 0; while (sibuk.includes(rupa));
-    const baharu = N.menu.filter(m => m.hari === h && h > 1), m = baharu.length && r() < .35 ? baharu[(r() * baharu.length) | 0] : N.menu[(r() * N.menu.length) | 0], s = (h === 1 ? 40 : Math.max(20, 32 - h * .8)) * (kini(S).up.kerusi ? 1.35 : 1);
+    const baharu = N.menu.filter(m => m.hari === h && h > 1), m = baharu.length && r() < .35 ? baharu[(r() * baharu.length) | 0] : N.menu[(r() * N.menu.length) | 0], s = (h === 1 ? 40 : Math.max(20, 32 - h * .8)) * N.sabar;
     const o = { id: N.id++, rupa, isi: m.isi, jenis: m.k, harga: m.harga, qty: h > 2 && r() < .22 ? 2 : 1, dapat: 0, sabar: s, maks: s, kurang: 0, tawar: 0, masam: false };
     if (h >= 5 && r() < (h === 5 ? .35 : .2) && !N.orang.some(x => x && x.tawar)) { o.tawar = 8; o.masam = r() < .5; }
     N.orang[i] = o; N.ev.push({ k: 'datang', i }); for (let a = 0; a < N.simpan.length;) if (hulur(S, N, N.simpan[a], 'simpan')) N.simpan.splice(a, 1); else a++;
@@ -37,9 +42,14 @@
   function hulur(S, N, j, dari) {
     let b = -1; N.orang.forEach((o, i) => { if (o && o.jenis === j && (b < 0 || o.sabar < N.orang[b].sabar)) b = i; }); if (b < 0) return false;
     const o = N.orang[b]; o.dapat++; o.tawar = 0; o.sabar = Math.min(o.maks, o.sabar + 5); const siap = o.dapat >= o.qty; N.jual++; N.ev.push({ k: 'hidang', i: b, j, dari, siap });
-    if (siap) { const laju = o.sabar / o.maks > .5; let n = (o.harga + (S.van ? 1 : 0)) * o.qty - o.kurang + (laju ? 1 : 0); if (N.viral > 0) n *= 2; N.combo = laju ? N.combo + (N.viral > 0 ? 0 : 1) : 0; N.kutip += n; N.orang[b] = null; N.ev.push({ k: 'bayar', i: b, n, laju, combo: N.combo }); if (N.combo >= 8) { N.combo = 0; N.viral = 9; N.lagi = 0; N.ev.push({ k: 'viral' }); } }
+    if (siap) { const laju = o.sabar / o.maks > .5; let n = (o.harga + (S.van ? 1 : 0)) * o.qty - o.kurang + (laju ? 1 : 0); if (N.viral > 0) n *= 2; N.combo = laju ? N.combo + (N.viral > 0 ? 0 : 1) : 0; N.kutip += n; N.orang[b] = null; N.ev.push({ k: 'bayar', i: b, n, laju, combo: N.combo }); if (N.combo >= N.viralPerlu) { N.combo = 0; N.viral = 9; N.lagi = 0; N.ev.push({ k: 'viral' }); } if (N.h > 1 && !N.baki && N.r() < .22) mintaBaki(N, n); }
     return true;
   }
+  function mintaBaki(N, n) {
+    const nota = [5, 10, 20, 50, 100].find(x => x > n); if (!nota) return; const b = nota - n; if ('wang' in N.kerja) { N.kutip++; N.ev.push({ k: 'kerja', siapa: 'wang', buat: 'baki' }); return; }
+    const p = [b]; while (p.length < 3) { const x = b + [-2, -1, 1, 2, 5][(N.r() * 5) | 0]; if (x > 0 && x < nota && !p.includes(x)) p.push(x); else if (nota === 5 && p.length < 3) { const y = [1, 2, 3, 4].find(z => !p.includes(z)); p.push(y); } } p.sort((x, y) => x - y); N.baki = { harga: n, nota, baki: b, pilih: p, t: 10 }; N.ev.push({ k: 'baki' });
+  }
+  function jawabBaki(N, v) { const b = N.baki; if (!b) return ''; N.baki = null; if (v === b.baki) { N.kutip++; return 'betul'; } if (v > b.baki) { N.kutip = Math.max(0, N.kutip - (v - b.baki)); return 'lebih'; } N.combo = 0; return 'kurang'; }
   function tapKuali(S, N, i) {
     const k = N.kuali[i], f = fasa(N, k); if (f === 'kosong') { N.kuali[i] = { t: 0, isi: [], potong: 0, balik: false }; N.pilih = i; return 'tuang'; } if (f === 'hangus') { N.kuali[i] = null; return 'buang'; }
     if (f === 'balik') { k.balik = true; return 'balik'; } if (f === 'kacau') { k.t += N.masak * .17; return 'kacau'; } if (f === 'gunting') { k.potong++; return 'gunting'; }
@@ -67,7 +77,7 @@
     if (N.hujan && N.t > N.hujan) { N.hujan = 0; N.langit = 'mendung'; N.lt = 5; N.ev.push({ k: 'mendung' }); if (up.kanopi) N.tarik = PERLU; }
     if (N.langit !== 'cerah' && (N.lt -= dt) <= 0) { if (N.langit === 'mendung') { N.langit = 'hujan'; N.lt = 15; N.ev.push({ k: 'hujan' }); } else { N.langit = 'cerah'; N.tarik = 0; N.ev.push({ k: 'reda' }); } }
     if (N.promoT && N.t > N.promoT) { N.promoT = 0; N.promo = 12; N.ev.push({ k: 'promo' }); }
-    const basah = N.langit === 'hujan' && !lindung(N);
+    pekerja(S, N, dt); if (N.baki && (N.baki.t -= dt) <= 0) N.baki = null; const basah = N.langit === 'hujan' && !lindung(N);
     N.kuali.forEach((k, i) => { if (!k) return; const a = fasa(N, k); if (a === 'balik') return;   // tunggu diterbalikkan, tak hangus
       if (k.isi.length || (c !== 'isi' && k.t < N.masak * (c === 'kacau' ? .3 : .85))) k.t += dt * (a === 'kacau' ? .4 : 1); const b = fasa(N, k); if (a !== b) N.ev.push({ k: b, i }); });
     N.orang.forEach((o, i) => { if (!o) return; if (o.tawar && (o.tawar -= dt) <= 0) o.tawar = 0; o.sabar -= dt * (basah ? 3 : 1); if (o.sabar <= 0) pergi(N, i, 'sabar'); });
@@ -75,15 +85,25 @@
     if (N.t >= MALAM || (N.t >= MALAM - 5 && !N.orang.some(Boolean))) N.tamat = true;
   }
   const bintang = N => N.sasar.filter(s => N.kutip >= s).length;
-  function tutup(S, N) { const g = kini(S); N.tamat = true; const b = bintang(N), rekod = N.kutip > g.terbaik && g.hari > 1; S.duit += N.kutip; g.terbaik = Math.max(g.terbaik, N.kutip); g.bintang += b; g.hari++; return { b, rekod }; }
-  function beli(S, id) { const u = UPGRADE[id]; if (ada(S, id) || S.duit < u.harga) return false; S.duit -= u.harga; if (id === 'van') S.van = true; else kini(S).up[id] = 1; return true; }
-  /* apa patut ditekan sekarang (untuk tangan penunjuk) */
-  function petunjuk(N) {
-    if (N.langit !== 'cerah' && !lindung(N)) return { apa: 'tarik' }; if (N.promo > 0) return { apa: 'laung' }; const { tuju, mau } = agih(N), f = N.kuali.map(k => fasa(N, k));
-    let i = f.findIndex((x, a) => x === 'hangus' || x === 'balik' || x === 'gunting' || (x === 'masak' && tuju[a] && kunci(N.kuali[a].isi) === tuju[a].k)); if (i >= 0) return { apa: 'kuali', i };
-    i = tuju.findIndex((m, a) => m && N.kuali[a] && !subset(m.isi, N.kuali[a].isi)); if (i >= 0) return { apa: 'inti', inti: tuju[i].isi.find(x => !N.kuali[i].isi.includes(x)) };
-    i = f.indexOf('kacau'); if (i >= 0) return { apa: 'kuali', i }; if (mau.length && (i = f.indexOf('kosong')) >= 0) return { apa: 'kuali', i }; if (mau.length && N.simpan.length < 3 && (i = f.indexOf('masak')) >= 0) return { apa: 'kuali', i }; return null;
+  function tutup(S, N) { const g = kini(S); N.tamat = true; const b = bintang(N), rekod = N.kutip > g.terbaik && g.hari > 1; const u = Math.min(upah(S), S.duit + N.kutip); S.duit += N.kutip - u; S.berkat = S.gembira = false; g.terbaik = Math.max(g.terbaik, N.kutip); g.bintang += b; g.hari++; return { b, rekod, upah: u }; }
+  function beli(S, id) { const u = UPGRADE[id]; if (ada(S, id) || S.duit < u.harga) return false; S.duit -= u.harga; if (u.semua) S[id] = true; else kini(S).up[id] = 1; return true; }
+  /* kerja yang sedang menunggu: angkat (benda dah siap) dan masak (mula atau tambah inti) */
+  function kerjaAngkat(N, tuju, f) { const i = f.findIndex((x, a) => x === 'hangus' || x === 'balik' || x === 'gunting' || (x === 'masak' && tuju[a] && kunci(N.kuali[a].isi) === tuju[a].k)); return i < 0 ? null : { apa: 'kuali', i }; }
+  function kerjaMasak(N, tuju, mau, f) { let i = tuju.findIndex((m, a) => m && N.kuali[a] && !subset(m.isi, N.kuali[a].isi)); if (i >= 0) return { apa: 'inti', inti: tuju[i].isi.find(x => !N.kuali[i].isi.includes(x)) }; if ((i = f.indexOf('kacau')) >= 0) return { apa: 'kuali', i }; return mau.length && (i = f.indexOf('kosong')) >= 0 ? { apa: 'kuali', i } : null; }
+  function petunjuk(N) {   // untuk tangan penunjuk
+    if (N.langit !== 'cerah' && !lindung(N)) return { apa: 'tarik' }; if (N.promo > 0) return { apa: 'laung' }; const { tuju, mau } = agih(N), f = N.kuali.map(k => fasa(N, k)); const p = kerjaAngkat(N, tuju, f) || kerjaMasak(N, tuju, mau, f); if (p) return p;
+    const i = mau.length && N.simpan.length < 3 ? f.indexOf('masak') : -1; return i >= 0 ? { apa: 'kuali', i } : null;
   }
-  const api = { HARI, TAPAK, JADUAL, JUALAN, MALAM, UPGRADE, BARU, PERLU, SLOT, ORANG, baru, dariV2, kini, ada, kunci, sasaran, buka, lindung, fasa, tapKuali, tapInti, tawar, tarik, laung, step, bintang, tutup, beli, petunjuk };
+  function pekerja(S, N, dt) {
+    for (const k in N.kerja) {
+      if ((N.kerja[k] -= dt) > 0) continue; let p = null; if (k === 'wang') { const i = N.orang.findIndex(o => o && o.tawar && o.tawar < 7); if (i >= 0) { tawar(N, i, N.orang[i].masam); p = { apa: 'tawar', i }; } }
+      else { const { tuju, mau } = agih(N), f = N.kuali.map(q => fasa(N, q)); p = k === 'hidang' ? kerjaAngkat(N, tuju, f) : kerjaMasak(N, tuju, mau, f); if (p && p.apa === 'inti') { const i = tapInti(N, p.inti); p = i < 0 ? null : { ...p, i }; } else if (p) p.hasil = tapKuali(S, N, p.i); }
+      if (p) { N.kerja[k] = PEKERJA[k].setiap * (p.hasil === 'kacau' || p.hasil === 'gunting' ? .35 : 1); N.ev.push({ k: 'kerja', siapa: k, ...p }); } else N.kerja[k] = .3;
+    }
+  }
+  const upah = S => Object.keys(PEKERJA).reduce((n, k) => n + (S.kerja[k] ? PEKERJA[k].upah : 0), 0);
+  const kiraZakat = S => Math.max(1, Math.ceil(S.duit * .025)), bayarZakat = S => { const n = kiraZakat(S); if (S.berkat || S.duit < n) return 0; S.duit -= n; S.zakat += n; S.berkat = true; return n; }, belanja = S => { if (S.gembira || S.duit < FAMILY) return 0; S.duit -= FAMILY; S.family += FAMILY; S.gembira = true; return FAMILY; };
+  function bayarImpian(S, n) { const m = IMPIAN[S.impian.i]; if (!m) return null; n = Math.min(n, S.duit, m.harga - S.impian.bayar); if (n <= 0) return null; S.duit -= n; S.impian.bayar += n; const siap = S.impian.bayar >= m.harga; if (siap) { S.impian.i++; S.impian.bayar = 0; } return { n, siap, id: m.id, nama: m.nama }; }
+  const api = { HARI, TAPAK, JADUAL, JUALAN, MALAM, UPGRADE, BARU, PERLU, SLOT, ORANG, baru, dariV2, kini, ada, kunci, sasaran, buka, lindung, fasa, tapKuali, tapInti, tawar, tarik, laung, step, bintang, tutup, beli, petunjuk, PEKERJA, IMPIAN, FAMILY, lengkap, jawabBaki, upah, kiraZakat, bayarZakat, belanja, bayarImpian };
   if (typeof module !== 'undefined') module.exports = api; else root.LM = api;
 })(typeof window !== 'undefined' ? window : this);
