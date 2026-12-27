@@ -44,7 +44,7 @@
 
 | Done | File | ITEMS |
 |---|---|---|
-| [ ] | `makan_besar.png` | with tiny happy faces: (1) strawberry; (2) frosted donut, no face; (3) chocolate chip cookie; (4) watermelon slice; (5) green onde-onde ball covered in coconut; (6) egg tart |
+| [x] | `makan_besar.png` | with tiny happy faces: (1) strawberry; (2) frosted donut, no face; (3) chocolate chip cookie; (4) watermelon slice; (5) green onde-onde ball covered in coconut; (6) egg tart |
 | [ ] | `makan_kecil.png` | very simple, no faces: (1) red berry; (2) yellow star candy; (3) blue gumball; (4) lavender jelly bean; (5) orange star candy; (6) white marshmallow |
 | [ ] | `hiasan.png` | seen from directly above, flat garden decorations, no faces: (1) white daisy; (2) coral flower; (3) yellow flower; (4) lavender flower; (5) clover; (6) red mushroom cap with white dots |
 
