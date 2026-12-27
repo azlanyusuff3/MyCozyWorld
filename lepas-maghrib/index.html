@@ -4,27 +4,25 @@
 <script src="../assets/ios-audio.js"></script>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
-<meta name="theme-color" content="#1d2350">
+<meta name="theme-color" content="#2b2560">
 <title>Lepas Maghrib | MyCozyWorld</title>
 <link rel="manifest" href="../manifest.json">
 <link rel="icon" href="../assets/icons/icon-192.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Lilita+One&family=Nunito:wght@700;800;900&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Lilita+One&family=Nunito:wght@800;900&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="style.css">
 </head>
 <body>
-<div id="app">
-  <main id="rumah" class="skrin"></main>
-  <main id="niaga" class="skrin sorok">
-    <header id="hud"><button id="jeda" type="button" aria-label="Jeda">II</button><div><small id="hTapak"></small><b id="hJam"></b></div><div class="kanan"><small>Adunan</small><b id="hAdunan"></b></div><div><small>Kutipan</small><b id="hDuit"></b></div></header>
-    <div id="bar"><i></i><em title="ATM tutup"></em></div>
-    <section id="babak"><div id="langit"></div><div id="hujanFx"></div><div id="pesaing"></div><div id="orang"></div><div id="kaunter"></div><div id="kanopi"></div><button id="tarik" type="button" class="sorok"></button><div id="berita" role="status"></div><div id="tawar" class="sorok"></div></section>
-    <section id="dapur"><div id="dulang"></div><div id="kuali"></div><div id="bawah"><button data-inti="kacang" type="button"></button><button data-inti="jagung" type="button"></button><button id="laung" type="button"></button><button id="tutup" type="button">Tutup awal</button></div></section>
-  </main>
-  <div id="lapis" class="sorok" role="dialog" aria-modal="true"></div>
-  <div id="toast" role="status"></div>
-</div>
+<canvas id="dunia"></canvas>
+<div id="buih"></div>
+<div id="hud" class="sorok"><button id="jeda" type="button" aria-label="Jeda">II</button><div id="sasar"><i></i><span></span><span></span><span></span></div><b id="duit">RM0</b></div>
+<div id="masa" class="sorok"><i></i></div>
+<div id="berita" role="status"></div>
+<button id="aksi" class="sorok" type="button"></button>
+<div id="tangan" class="sorok" aria-hidden="true">👆</div>
+<main id="rumah"></main>
+<div id="lapis" class="sorok" role="dialog" aria-modal="true"></div>
 <script src="core.js"></script>
-<script src="game.js"></script>
+<script type="module" src="game.js"></script>
 </body>
 </html>
