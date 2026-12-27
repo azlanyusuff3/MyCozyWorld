@@ -6,40 +6,62 @@ const INK = '#4a3550', clamp = (v, a, b) => v < a ? a : v > b ? b : v, rnd = (a,
 
 /* ---- simpanan ---- */
 const KEY = 'mycozyworld_ular_buncit_v1';
-let S = { best: 0, bunuh: 0, main: 0, raja: 0, kulit: 'pandan', lv: 1, mute: false, mus: true };
+let S = { best: 0, bunuh: 0, main: 0, raja: 0, makan: 0, nyaris: 0, kulit: 'pandan', lv: 1, mute: false, mus: true };
 try { S = Object.assign(S, JSON.parse(localStorage.getItem(KEY) || '{}')); } catch (e) {}
 const simpan = () => { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) {} };
 
-/* ---- ular: a/b = warna dua belang, o = garis luar, lk = lebar belang (bilangan bola) ---- */
+/* ---- ular: a/b = warna asas, corak = susunan bola badan (a = bola pertama), muka = set muka clay, buka = [statistik, sasaran, ayat]. Rupa bola, telinga dan topi ada dalam sprites/clay.py (ULAR) ---- */
 const KULIT = {
-  pandan: { nama: 'Pandan', a: '#8fdc6f', b: '#c9f2a0', o: '#3f7d3a', lk: 3 },
-  oren: { nama: 'Oren', a: '#ffa24d', b: '#ffd08a', o: '#a8501c', lk: 2, buka: ['best', 100, 'Capai panjang 100'] },
-  lebah: { nama: 'Lebah', a: '#ffd83d', b: '#6b4a35', o: '#5a3a22', lk: 2, telinga: 'sesungut', buka: ['bunuh', 10, 'Kalahkan 10 ular'] },
-  awan: { nama: 'Awan', a: '#9fd4ff', b: '#ffffff', o: '#4a7fb5', lk: 2, buka: ['main', 15, 'Main 15 kali'] },
-  laut: { nama: 'Laut', a: '#3fc9bd', b: '#a6f0e2', o: '#1c706d', lk: 3, buka: ['best', 300, 'Capai panjang 300'] },
-  koko: { nama: 'Koko', a: '#a9714b', b: '#ffe6c4', o: '#5e3823', lk: 2, telinga: 'beruang', buka: ['bunuh', 40, 'Kalahkan 40 ular'] },
-  panda: { nama: 'Panda', a: '#ffffff', b: '#4d4a57', o: '#38353f', lk: 3, telinga: 'panda', buka: ['best', 700, 'Capai panjang 700'] },
-  naga: { nama: 'Naga', a: '#f4574d', b: '#ffc93f', o: '#8a2020', lk: 2, telinga: 'tanduk', buka: ['raja', 180, 'Pakai mahkota 3 minit'] },
+  pandan: { nama: 'Pandan', kump: 'Asal', a: '#7fbf4d', b: '#cfe39a', corak: 'aaabbb' },
+  oren: { nama: 'Oren', kump: 'Asal', a: '#ee8b35', b: '#f8c793', corak: 'aabb', buka: ['best', 100, 'Capai panjang 100'] },
+  lebah: { nama: 'Lebah', kump: 'Asal', a: '#f0bd35', b: '#70472f', corak: 'aabb', buka: ['bunuh', 10, 'Kalahkan 10 ular'] },
+  awan: { nama: 'Awan', kump: 'Asal', a: '#79b9e3', b: '#f3f1ea', corak: 'aabb', buka: ['main', 15, 'Main 15 kali'] },
+  laut: { nama: 'Laut', kump: 'Asal', a: '#35b3a8', b: '#a8ddd0', corak: 'aaabbb', buka: ['best', 300, 'Capai panjang 300'] },
+  koko: { nama: 'Koko', kump: 'Asal', a: '#94613f', b: '#ecd2ab', corak: 'aabb', buka: ['bunuh', 40, 'Kalahkan 40 ular'] },
+  panda: { nama: 'Panda', kump: 'Asal', a: '#f1ede4', b: '#45414a', corak: 'aaabbb', muka: 'panda', buka: ['best', 700, 'Capai panjang 700'] },
+  naga: { nama: 'Naga', kump: 'Asal', a: '#d8483f', b: '#efb23c', corak: 'aabb', muka: 'garang', buka: ['raja', 180, 'Pakai mahkota 3 minit'] },
+  tembikai: { nama: 'Tembikai', kump: 'Buah', a: '#79bf55', b: '#e8564f', corak: 'aaacbbbc' },
+  strawberi: { nama: 'Strawberi', kump: 'Buah', a: '#e0434b', b: '#f9c3c6', corak: 'aaab' },
+  manggis: { nama: 'Manggis', kump: 'Buah', a: '#7a3a63', b: '#f6efe2', corak: 'aaab', muka: 'gelap', buka: ['best', 150, 'Capai panjang 150'] },
+  nanas: { nama: 'Nanas', kump: 'Buah', a: '#f2bd38', b: '#f8dc86', corak: 'aaab', buka: ['nyaris', 30, 'Dapat 30 kali Nyaris'] },
+  durian: { nama: 'Durian', kump: 'Buah', a: '#a3b545', b: '#f6d873', corak: 'aaaab', buka: ['nyaris', 100, 'Dapat 100 kali Nyaris'] },
+  donat: { nama: 'Donat', kump: 'Manis', a: '#f49db0', b: '#dca268', corak: 'aab' },
+  lapis: { nama: 'Kuih Lapis', kump: 'Manis', a: '#f08aa2', b: '#fbf3e6', corak: 'abc', buka: ['makan', 150, 'Makan 150 makanan'] },
+  onde: { nama: 'Onde-onde', kump: 'Manis', a: '#74b04a', b: '#8a5230', corak: 'aaab', buka: ['makan', 500, 'Makan 500 makanan'] },
+  aiskrim: { nama: 'Aiskrim', kump: 'Manis', a: '#f6a9b8', b: '#fbeecb', corak: 'aabbcc', buka: ['makan', 1200, 'Makan 1200 makanan'] },
+  kucing: { nama: 'Kucing', kump: 'Haiwan', a: '#a9a6ab', b: '#f4eee4', corak: 'aaab', muka: 'misai' },
+  arnab: { nama: 'Arnab', kump: 'Haiwan', a: '#f7f2ea', b: '#f9c6cc', corak: 'aabb', muka: 'lentik' },
+  lembu: { nama: 'Lembu', kump: 'Haiwan', a: '#f5f0e6', b: '#45414a', corak: 'ab', buka: ['main', 5, 'Main 5 kali'] },
+  kumbang: { nama: 'Kumbang', kump: 'Haiwan', a: '#dc3f3a', b: '#3a333c', corak: 'aaab', buka: ['bunuh', 5, 'Kalahkan 5 ular'] },
+  zirafah: { nama: 'Zirafah', kump: 'Haiwan', a: '#f0c053', b: '#9a5f36', corak: 'aaab', buka: ['best', 200, 'Capai panjang 200'] },
+  harimau: { nama: 'Harimau', kump: 'Haiwan', a: '#ef8f35', b: '#3a2f33', corak: 'aaab', muka: 'garang', buka: ['bunuh', 25, 'Kalahkan 25 ular'] },
+  pelangi: { nama: 'Pelangi', kump: 'Hebat', a: '#e5544d', b: '#4fa3dc', corak: 'aabbccddeeff', muka: 'lentik', buka: ['makan', 2500, 'Makan 2500 makanan'] },
+  unikorn: { nama: 'Unikorn', kump: 'Hebat', a: '#f7f2ec', b: '#f7a8bd', corak: 'aabbccdd', muka: 'lentik', buka: ['raja', 60, 'Pakai mahkota 1 minit'] },
+  robot: { nama: 'Robot', kump: 'Hebat', a: '#bcc6d1', b: '#4f8fc4', corak: 'aab', muka: 'robot', buka: ['main', 40, 'Main 40 kali'] },
+  hantu: { nama: 'Hantu Comel', kump: 'Hebat', a: '#f4f2f8', b: '#cfc6ea', corak: 'aaab', buka: ['bunuh', 70, 'Kalahkan 70 ular'] },
+  ninja: { nama: 'Ninja', kump: 'Hebat', a: '#3b3b47', b: '#d8403f', corak: 'aaaab', muka: 'ninja', buka: ['nyaris', 300, 'Dapat 300 kali Nyaris'] },
+  galaksi: { nama: 'Galaksi', kump: 'Hebat', a: '#343a78', b: '#7450a8', corak: 'aabb', muka: 'gelap', buka: ['best', 1000, 'Capai panjang 1000'] },
+  emas: { nama: 'Bos Emas', kump: 'Hebat', a: '#f2b92e', b: '#fbe08a', corak: 'aaab', muka: 'cermin', buka: ['raja', 600, 'Pakai mahkota 10 minit'] },
 };
-const terbuka = k => { const b = KULIT[k].buka; return !b || S[b[0]] >= b[1]; };
+if (!KULIT[S.kulit]) S.kulit = 'pandan';
+const terbuka = k => { const b = KULIT[k].buka; return !b || S[b[0]] >= b[1]; }, maju = k => { const b = KULIT[k].buka; return b ? Math.min(1, S[b[0]] / b[1]) : 1; };
 
-/* ---- gambar. ART[ular] = [muka buka, nganga, pening, pejam, bola A, bola B, telinga], kotak 320 menghadap KANAN (jejari kepala 105, jejari bola 118).
-   Kepala = telinga + bola A yang sama dengan badan + muka, jadi kepala dan badan sentiasa sepadan. Lukisan kod ni cuma sementara tunggu gambar siap dimuat. ---- */
+/* ---- gambar. ART[ular] = [telinga, topi, bola a, bola b, ...], WAJAH[set] = [buka, nganga, pening, pejam]. Kotak 256 menghadap KANAN (jejari kepala 84, jejari bola 94.4).
+   Kepala = telinga + bola a yang sama dengan badan + muka + topi. Lukisan kod ni cuma sementara tunggu gambar siap dimuat. ---- */
+const WAJAH = {};
 let ART = {}, MAKAN = { besar: [], kecil: [] }, HIAS = [];
 let TANAH = null;
 const kotak = (s, f) => { const k = document.createElement('canvas'); k.width = k.height = s; const x = k.getContext('2d'); f(x); return k; };
 const bulat = (x, px, py, r, f) => { x.beginPath(); x.arc(px, py, r, 0, TAU); if (f) { x.fillStyle = f; x.fill(); } };
-const telinga = K => kotak(320, x => { for (const s of [-1, 1]) { if (K.telinga === 'beruang' || K.telinga === 'panda') bulat(x, 82, 160 + s * 78, 35, K.telinga === 'panda' ? K.b : K.a); else if (K.telinga) bulat(x, 48, 160 + s * 44, 15, K.b); } });
-const wajahKod = (K, j) => kotak(320, x => {
-  x.lineCap = 'round';
-  for (const s of [-1, 1]) {
-    const ex = 185, ey = 160 + s * 44; if (K.telinga === 'panda') bulat(x, ex - 3, ey, 39, K.b); x.strokeStyle = K.telinga === 'panda' ? '#fff' : INK; x.lineWidth = 8;
-    if (j > 1) { x.beginPath(); x.arc(ex - 10, ey, 20, j === 3 ? -1.1 : 0, j === 3 ? 1.1 : 5); x.stroke(); } else { bulat(x, ex, ey, 29, '#fff'); bulat(x, ex + 5, ey, 20, INK); bulat(x, ex, ey - 8, 7, '#fff'); }
-    bulat(x, 223, 160 + s * 65, 13, '#ff8f8a');
-  }
-  if (j === 1) bulat(x, 240, 160, 17, '#8e2f3c'); else { x.strokeStyle = INK; x.lineWidth = 6; x.beginPath(); x.arc(230, 160, 13, -1, 1); x.stroke(); }
+const wajahKod = j => kotak(256, x => {
+  x.lineCap = 'round'; x.strokeStyle = INK; x.lineWidth = 6;
+  for (const s of [-1, 1]) { const ex = 148, ey = 128 + s * 35; if (j > 1) { x.beginPath(); x.arc(ex - 8, ey, 16, j === 3 ? -1.1 : 0, j === 3 ? 1.1 : 5); x.stroke(); } else { bulat(x, ex, ey, 23, '#fff'); bulat(x, ex + 4, ey, 16, INK); bulat(x, ex, ey - 6, 6, '#fff'); } bulat(x, 178, 128 + s * 52, 10, '#ff8f8a'); }
+  if (j === 1) bulat(x, 192, 128, 13, '#8e2f3c'); else { x.beginPath(); x.arc(184, 128, 10, -1, 1); x.stroke(); }
 });
-for (const n in KULIT) { const K = KULIT[n], B = w => kotak(320, x => bulat(x, 160, 160, 118, w)); ART[n] = [...[0, 1, 2, 3].map(j => wajahKod(K, j)), B(K.a), B(K.b), telinga(K)]; }
+WAJAH.biasa = [0, 1, 2, 3].map(wajahKod);
+const kosongan = kotak(1, () => {});
+for (const n in KULIT) { const K = KULIT[n], B = w => kotak(256, x => bulat(x, 128, 128, 94, w)); ART[n] = [kosongan, kosongan, B(K.a), B(K.b)]; }
+const bolaKe = (n, i) => { const A = ART[n], q = KULIT[n].corak; return A[Math.min(A.length - 1, 2 + q.charCodeAt(i % q.length) - 97)]; };
 const muka = (x, cx, cy, s = 1) => { bulat(x, cx - 13 * s, cy, 5 * s, INK); bulat(x, cx + 13 * s, cy, 5 * s, INK); x.strokeStyle = INK; x.lineWidth = 3 * s; x.lineCap = 'round'; x.beginPath(); x.arc(cx, cy + 3 * s, 6 * s, 0.3, Math.PI - 0.3); x.stroke(); };
 const garis = (x, f, o, w = 6) => { x.fillStyle = f; x.fill(); x.strokeStyle = o; x.lineWidth = w; x.lineJoin = 'round'; x.stroke(); };
 MAKAN.besar = [
@@ -60,7 +82,7 @@ let LUAR = null, PAGAR = null, MAHKOTA = null, corakLuar = null;
 fetch('sprites/clay/list.json', { cache: 'no-cache' }).then(r => r.ok ? r.json() : []).catch(() => []).then(l => l.forEach(n => {
   const i = new Image(); i.onload = () => {
     const ptg = (w, s, b, f) => Array.from({ length: b }, (_, k) => kotak(s, x => { x.drawImage(i, k * w, 0, w, w, 0, 0, s, s); if (f) f(x, s); }));
-    if (KULIT[n]) { ART[n] = ptg(320, 320, 7); isiKulit(); } else if (n === 'makan_besar') MAKAN.besar = ptg(256, 128, 6); else if (n === 'makan_kecil') MAKAN.kecil = ptg(256, 64, 6);
+    if (n.startsWith('ular_')) { ART[n.slice(5)] = ptg(256, 256, i.width / 256); segarKulit(); } else if (n.startsWith('muka_')) { WAJAH[n.slice(5)] = ptg(256, 256, 4); segarKulit(); } else if (n === 'makan_besar') MAKAN.besar = ptg(256, 128, 6); else if (n === 'makan_kecil') MAKAN.kecil = ptg(256, 64, 6);
     else if (n === 'hiasan') HIAS = ptg(256, 160, 6, (x, s) => { x.globalCompositeOperation = 'source-atop'; x.fillStyle = '#c9eaa870'; x.fillRect(0, 0, s, s); });   // dipucatkan supaya tak disangka makanan
     else if (n === 'tanah') { TANAH = i; corak = null; } else if (n === 'luar') { LUAR = i; corakLuar = null; } else if (n === 'pagar') PAGAR = ptg(256, 256, 4); else if (n === 'mahkota') MAHKOTA = i;
     else if (n === 'logo') { i.alt = 'Ular Buncit'; $('logo').replaceChildren(i); }
@@ -120,7 +142,7 @@ function bacaInput() {
 /* ---- lukis ---- */
 const o = {};
 function lukisUlar(x, s, t, lihat) {
-  const K = KULIT[s.kulit], A = ART[s.kulit], r = s.r, jr = r * 0.6, n = Math.max(3, Math.ceil(s.p / jr)), ts = [];
+  const r = s.r, jr = r * 0.6, n = Math.max(3, Math.ceil(s.p / jr)), ts = [];
   if (s.selamat > 0 && g && g.t > 0.1) x.globalAlpha = 0.55 + 0.35 * Math.sin(t * 14);
   for (let i = n; i >= 1; i--) {
     U.titik(s, i * jr, o); if (lihat && (o.x < lihat.x0 - 70 || o.x > lihat.x1 + 70 || o.y < lihat.y0 - 70 || o.y > lihat.y1 + 70)) continue;
@@ -129,16 +151,23 @@ function lukisUlar(x, s, t, lihat) {
   }
   const bul = (dx, dy, l, f) => { x.beginPath(); for (let i = 0; i < ts.length; i += 4) { x.moveTo(ts[i] + dx + ts[i + 2] + l, ts[i + 1] + dy); x.arc(ts[i] + dx, ts[i + 1] + dy, ts[i + 2] + l, 0, TAU); } x.fillStyle = f; x.fill(); };
   bul(3, 8, 0, '#2f5a3a1c');
-  for (let i = 0; i < ts.length; i += 4) { const q = ts[i + 2] * 1.356; x.drawImage(A[((ts[i + 3] / K.lk) | 0) % 2 ? 5 : 4], ts[i] - q, ts[i + 1] - q, q * 2, q * 2); }
-  lukisKepala(x, A, s.x, s.y, r * (s.nganga > 0 ? 1.26 : 1.2), s.a, s.nganga > 0 ? 1 : (t + s.id * 0.77) % 3.4 < 0.13 ? 3 : 0); x.globalAlpha = 1;
+  for (let i = 0; i < ts.length; i += 4) { const q = ts[i + 2] * 1.356; x.drawImage(bolaKe(s.kulit, ts[i + 3]), ts[i] - q, ts[i + 1] - q, q * 2, q * 2); }
+  lukisKepala(x, s.kulit, s.x, s.y, r * (s.nganga > 0 ? 1.26 : 1.2), s.a, s.nganga > 0 ? 1 : (t + s.id * 0.77) % 3.4 < 0.13 ? 3 : 0); x.globalAlpha = 1;
 }
-function lukisKepala(x, A, px, py, r, a, j) {   // bola tak berpusing (kilat kekal atas kiri macam badan), telinga dan muka berpusing
-  const q = r * 160 / 105, b = r * 1.356, pusing = n => { x.save(); x.translate(px, py); x.rotate(a); x.drawImage(A[n], -q, -q, q * 2, q * 2); x.restore(); };
-  pusing(6); x.drawImage(A[4], px - b, py - b, b * 2, b * 2); pusing(j);
+function lukisKepala(x, n, px, py, r, a, j) {   // bola tak berpusing (cahaya kekal atas kiri macam badan); telinga, muka dan topi berpusing
+  const A = ART[n], q = r * 128 / 84, b = r * 1.356, pusing = im => { if (im.width < 2) return; x.save(); x.translate(px, py); x.rotate(a); x.drawImage(im, -q, -q, q * 2, q * 2); x.restore(); };
+  pusing(A[0]); x.drawImage(A[2], px - b, py - b, b * 2, b * 2); pusing((WAJAH[KULIT[n].muka] || WAJAH.biasa)[j]); pusing(A[1]);
+}
+/* contoh ular untuk menu dan koleksi: menggeliat ikut t */
+function lukisContoh(n, k, t, j = 0) {
+  const x = n.getContext('2d'), w = n.width, h = n.height, r = Math.min(h * 0.235, w * 0.135), bil = Math.max(6, Math.floor((w - r * 3.1) / (r * 0.62))); x.clearRect(0, 0, w, h);
+  const kx = w - r * 1.9, y = i => h * 0.53 + Math.sin(i * 0.62 - t * 4) * h * 0.1 * Math.min(1, i / 3);
+  for (let i = bil; i >= 1; i--) { const e = bil - i, q = r * 0.84 * (e < 4 ? 0.5 + e * 0.125 : 1) * 1.356; x.drawImage(bolaKe(k, i), kx - i * r * 0.62 - q, y(i) - q, q * 2, q * 2); }
+  lukisKepala(x, k, kx, y(0), r, Math.sin(t * 4 + 0.5) * 0.1, j);
 }
 function mahkota(x, px, py, s) { if (MAHKOTA) { const q = 34 * s; x.drawImage(MAHKOTA, px - q, py - q - 5 * s, q * 2, q * 2); return; } x.save(); x.translate(px, py); x.scale(s, s); x.beginPath(); x.moveTo(-20, 8); x.lineTo(-24, -14); x.lineTo(-10, -3); x.lineTo(0, -20); x.lineTo(10, -3); x.lineTo(24, -14); x.lineTo(20, 8); x.closePath(); garis(x, '#ffd23f', '#9a6410', 5); bulat(x, 0, 0, 4, '#ff6b8a'); x.restore(); }
 function lukis(t, dt) {
-  const f = mod === 'menu' || !g.aku.hidup && mod !== 'over' && mod !== 'main' ? (g.raja || g.ular.find(s => s.hidup)) : g.aku;
+  const f = mod === 'menu' || mod === 'koleksi' || !g.aku.hidup && mod !== 'over' && mod !== 'main' ? (g.raja || g.ular.find(s => s.hidup)) : g.aku;
   if (f) {
     const z = Math.min(W, H) / clamp(430 + f.r * 7.5, 560, 790), kk = Math.min(1, dt * (mod === 'menu' ? 2 : 14)), ty = mod === 'menu' && H > W ? f.y + H * 0.02 / cam.z : f.y;
     cam.x += (f.x - cam.x) * kk; cam.y += (ty - cam.y) * kk; cam.z += (z - cam.z) * Math.min(1, dt * 1.5);
@@ -156,8 +185,8 @@ function lukis(t, dt) {
   for (const m of g.makan) if (dl(m, 30)) { const b = m.v >= 3, l = Math.min(1, (g.t - m.t) * 5), r = (b ? 21 : 11.5) * (0.4 + 0.6 * l) * (1 + 0.07 * Math.sin(t * 4 + m.f)); if (b) bulat(c, m.x + 2, m.y + 7, r * 0.8, '#2f5a3a24'); c.drawImage((b ? MAKAN.besar : MAKAN.kecil)[m.j], m.x - r, m.y - r, r * 2, r * 2); }
   const u = g.ular.filter(s => s.hidup).sort((a, b) => a.m - b.m);
   for (const s of u) { s.bonjol = s.bonjol || []; if (s.nganga > 0.11 && (!s.bonjol.length || s.bonjol[s.bonjol.length - 1] > s.r * 2.6)) s.bonjol.push(0); if (mod !== 'pause') for (let i = 0; i < s.bonjol.length; i++) s.bonjol[i] += dt * 420; if (s.bonjol[0] > s.p) s.bonjol.shift(); lukisUlar(c, s, t, v); if (s.boost && Math.random() < 0.5 && dl(s, 0)) { U.titik(s, s.r * rnd(1, 5), o); bit.push({ x: o.x + rnd(-1, 1) * s.r, y: o.y + rnd(-1, 1) * s.r, vx: 0, vy: 0, r: rnd(3, 6), t: 0.4, m: 0.4, w: '#fff8c9' }); } }
-  for (const h of hantu) { h.t -= dt; if (h.t <= 0) continue; c.globalAlpha = Math.min(1, h.t * 2); c.save(); c.translate(h.x, h.y - (0.9 - h.t) * 40); c.rotate(h.a + (0.9 - h.t) * 7); lukisKepala(c, ART[h.k], 0, 0, h.r * 1.2, 0, 2); c.restore(); c.globalAlpha = 1; } hantu = hantu.filter(h => h.t > 0);
-  for (const b of bit) { b.t -= dt; b.x += b.vx * dt; b.y += b.vy * dt; b.vx *= 0.94; b.vy *= 0.94; if (b.t > 0) { c.globalAlpha = b.t / b.m; const q = b.r * (0.4 + 0.6 * b.t / b.m); if (b.k) c.drawImage(ART[b.k][4], b.x - q * 1.36, b.y - q * 1.36, q * 2.72, q * 2.72); else bulat(c, b.x, b.y, q, b.w); } } c.globalAlpha = 1; bit = bit.filter(b => b.t > 0); if (bit.length > 260) bit.splice(0, bit.length - 260);
+  for (const h of hantu) { h.t -= dt; if (h.t <= 0) continue; c.globalAlpha = Math.min(1, h.t * 2); c.save(); c.translate(h.x, h.y - (0.9 - h.t) * 40); c.rotate(h.a + (0.9 - h.t) * 7); lukisKepala(c, h.k, 0, 0, h.r * 1.2, 0, 2); c.restore(); c.globalAlpha = 1; } hantu = hantu.filter(h => h.t > 0);
+  for (const b of bit) { b.t -= dt; b.x += b.vx * dt; b.y += b.vy * dt; b.vx *= 0.94; b.vy *= 0.94; if (b.t > 0) { c.globalAlpha = b.t / b.m; const q = b.r * (0.4 + 0.6 * b.t / b.m); if (b.k) c.drawImage(ART[b.k][2], b.x - q * 1.36, b.y - q * 1.36, q * 2.72, q * 2.72); else bulat(c, b.x, b.y, q, b.w); } } c.globalAlpha = 1; bit = bit.filter(b => b.t > 0); if (bit.length > 260) bit.splice(0, bit.length - 260);
   c.textAlign = 'center'; c.lineJoin = 'round';
   const tulis = (s, x, y, px, w, a = 1) => { c.globalAlpha = a; c.font = `400 ${px / z}px "Lilita One",Nunito,sans-serif`; c.lineWidth = 4.5 / z; c.strokeStyle = INK; c.strokeText(s, x, y); c.fillStyle = w; c.fillText(s, x, y); c.globalAlpha = 1; };
   for (const s of u) if (dl(s, 60)) { const top = s.y - s.r * 1.7 - 5; if (s === g.raja) mahkota(c, s.x, top - 6, 0.6 + s.r / 60); if (!s.aku) tulis((s.buru && s.buru.aku ? '😤 ' : '') + s.nama, s.x, top - (s === g.raja ? 26 + s.r * 0.5 : 0), 13, s.buru && s.buru.aku ? '#ffb3b3' : '#fff', 0.95); }
@@ -178,8 +207,8 @@ function urus() {
   for (const e of g.ev) {
     if (e.e === 'mati') { hantu.push({ x: e.s.x, y: e.s.y, a: e.s.a, r: e.s.r, k: e.s.kulit, t: 0.9 }); for (let i = 0; i < 8; i++) { U.titik(e.s, e.s.p * i / 8, o); letup(o.x, o.y, KULIT[e.s.kulit].a, 3, 170, e.s.kulit); } }
     if (mod !== 'main') continue;
-    if (e.e === 'makan') { combo = comboT > 0 ? combo + 1 : 0; comboT = 0.9; e.f.v >= 3 ? bunyi.besar() : bunyi.makan(combo); if (e.f.v >= 3) letup(e.f.x, e.f.y, '#fff3b0', 5, 150); }
-    if (e.e === 'nyaris') { bunyi.nyaris(e.b); teks.push({ s: 'Nyaris! +' + e.b, x: a.x, y: a.y - a.r * 2.2, p: 17 + e.b, w: '#ffe15c', t: 0.8 }); getar(12); }
+    if (e.e === 'makan') { S.makan++; combo = comboT > 0 ? combo + 1 : 0; comboT = 0.9; e.f.v >= 3 ? bunyi.besar() : bunyi.makan(combo); if (e.f.v >= 3) letup(e.f.x, e.f.y, '#fff3b0', 5, 150); }
+    if (e.e === 'nyaris') { S.nyaris++; bunyi.nyaris(e.b); teks.push({ s: 'Nyaris! +' + e.b, x: a.x, y: a.y - a.r * 2.2, p: 17 + e.b, w: '#ffe15c', t: 0.8 }); getar(12); }
     if (e.e === 'pagar') bunyi.pagar();
     if (e.e === 'raja' && g.t > 3) { bunyi.raja(); toast('Kau raja sekarang! 👑'); }
     if (e.e === 'dendam' && e.ke === a) toast(e.s.nama + ' nak balas dendam!');
@@ -199,10 +228,10 @@ function hudKini(dt) {
 }
 
 /* ---- aliran ---- */
-const tunjuk = id => { for (const k of ['menu', 'pause', 'over']) $(k).classList.toggle('hidden', k !== id); $('hud').classList.toggle('hidden', id !== null); };
+const tunjuk = id => { for (const k of ['menu', 'pause', 'over', 'koleksi']) $(k).classList.toggle('hidden', k !== id); $('hud').classList.toggle('hidden', id !== null); };
 function kosong() { bit = []; teks = []; hantu = []; slow = baki = gegar = combo = comboT = rajaT = tertinggi = papanT = 0; pecahRekod = false; jari.id = bJari = null; inp.a = null; $('toast').classList.remove('on'); }
 function mula() { audio(); bunyi.klik(); kosong(); S.main++; simpan(); sebelum = U.KULIT.filter(terbuka); g = U.buat({ lv: S.lv, kulit: S.kulit }); cam.x = cam.y = 0; mod = 'main'; tunjuk(null); }
-function menu() { kosong(); g = U.buat({ lv: 1 }); g.aku.hidup = false; g.aku.matiT = 0; for (let i = 0; i < 240; i++) { U.langkah(g, 1 / 60, null); } g.ev.length = 0; mod = 'menu'; if (g.raja) { cam.x = g.raja.x; cam.y = g.raja.y; } tunjuk('menu'); isiKulit(); }
+function menu() { kosong(); g = U.buat({ lv: 1 }); g.aku.hidup = false; g.aku.matiT = 0; for (let i = 0; i < 240; i++) { U.langkah(g, 1 / 60, null); } g.ev.length = 0; mod = 'menu'; if (g.raja) { cam.x = g.raja.x; cam.y = g.raja.y; } tunjuk('menu'); isiMenu(); }
 function jeda() { if (mod !== 'main' || !g.aku.hidup) return; mod = 'pause'; jari.id = bJari = null; tunjuk('pause'); }
 function sambung() { mod = 'main'; tunjuk(null); lalu = performance.now(); }
 function kiraRekod() { const lama = S.best; S.best = Math.max(S.best, tertinggi); S.raja += Math.round(rajaT); rajaT = 0; simpan(); return lama; }
@@ -210,20 +239,29 @@ function tamat() {
   mod = 'over'; const lama = kiraRekod(), m = tertinggi, a = g.aku;
   $('oT').textContent = kalahOleh ? 'Terlanggar ' + kalahOleh.nama : 'Habis!'; $('oP').textContent = m;
   $('oR').textContent = m > lama ? 'Rekod baru!' : m === lama ? 'Sama dengan rekod kau!' : (lama - m + 1) + ' lagi nak pecah rekod';
-  $('oS').textContent = 'Kalahkan ' + a.bunuh + ' ular'; const b = U.KULIT.filter(k => terbuka(k) && !sebelum.includes(k)); $('oU').textContent = b.length ? 'Ular baru: ' + b.map(k => KULIT[k].nama).join(', ') + '!' : '';
+  $('oS').textContent = 'Kalahkan ' + a.bunuh + ' ular'; const b = U.KULIT.filter(k => terbuka(k) && !sebelum.includes(k)); $('oU').textContent = b.length ? 'Ular baru: ' + b.map(k => KULIT[k].nama).join(', ') + '!' : ayatDekat();
   tunjuk('over'); $('hud').classList.add('hidden');
 }
-function isiKulit() {
-  if (mod !== 'menu') return; let lihat = S.kulit;
-  const info = k => { const b = KULIT[k].buka; $('kInfo').textContent = terbuka(k) ? KULIT[k].nama + (S.best ? ' · Rekod ' + S.best : '') : `${b[2]} (${Math.min(S[b[0]], b[1])}/${b[1]})`; };
-  $('kulit').replaceChildren(...U.KULIT.map(k => {
-    const b = document.createElement('button'), n = document.createElement('canvas'), x = n.getContext('2d'), K = KULIT[k], A = ART[k]; n.width = 260; n.height = 170; b.type = 'button'; b.append(n);
-    b.setAttribute('aria-label', K.nama + (terbuka(k) ? '' : ', terkunci')); b.className = (k === S.kulit ? 'on ' : '') + (terbuka(k) ? '' : 'kunci');
-    const t = []; for (let i = 8; i >= 1; i--) t.push([168 - i * 17, 92 + Math.sin(i * 0.75) * 20, 36 * (i > 5 ? 1 - (i - 5) * 0.17 : 1), i]);
-    for (const q of t) { const r = q[2] * 1.356; x.drawImage(A[((q[3] / K.lk) | 0) % 2 ? 5 : 4], q[0] - r, q[1] - r, r * 2, r * 2); } lukisKepala(x, A, 180, 86, 52, 0, 0);
-    b.onclick = () => { audio(); bunyi.klik(); if (terbuka(k)) { S.kulit = k; simpan(); isiKulit(); } info(k); }; return b;
-  })); info(lihat);
+/* ---- menu ular dan koleksi ---- */
+const KUMP = ['Asal', 'Buah', 'Manis', 'Haiwan', 'Hebat'], JUMLAH = U.KULIT.length; let lihat = S.kulit, segarT = 0;
+const ayatDekat = () => { const k = U.KULIT.filter(k => !terbuka(k)).sort((a, b) => maju(b) - maju(a))[0]; return k ? KULIT[k].nama + ' hampir terbuka: ' + KULIT[k].buka[2].toLowerCase() + ' (' + S[KULIT[k].buka[0]] + '/' + KULIT[k].buka[1] + ')' : ''; };
+function isiMenu() { $('kNama').textContent = KULIT[S.kulit].nama; $('kInfo').textContent = S.best ? 'Rekod ' + S.best : ''; $('bKoleksi').textContent = 'Koleksi ular ' + U.KULIT.filter(terbuka).length + '/' + JUMLAH; }
+function tukar(d) { const l = U.KULIT.filter(terbuka); S.kulit = l[(l.indexOf(S.kulit) + d + l.length) % l.length]; simpan(); audio(); bunyi.klik(); isiMenu(); }
+function pilih(k) {
+  lihat = k; audio(); bunyi.klik(); if (terbuka(k)) { S.kulit = k; simpan(); }
+  for (const b of $('kGrid').querySelectorAll('button')) { b.classList.toggle('on', b.dataset.k === S.kulit); b.classList.toggle('lihat', b.dataset.k === k); b.setAttribute('aria-pressed', b.dataset.k === S.kulit); } isiLihat();
 }
+function isiLihat() { const K = KULIT[lihat], ok = terbuka(lihat); $('lNama').textContent = K.nama; $('lInfo').textContent = ok ? 'Sedang dipakai' : K.buka[2] + ' (' + S[K.buka[0]] + '/' + K.buka[1] + ')'; $('lBar').hidden = ok; $('lBar').firstElementChild.style.width = maju(lihat) * 100 + '%'; }
+function koleksi() {
+  audio(); bunyi.klik(); lihat = S.kulit; mod = 'koleksi'; tunjuk('koleksi'); $('hud').classList.add('hidden'); $('kKira').textContent = U.KULIT.filter(terbuka).length + '/' + JUMLAH;
+  $('kGrid').replaceChildren(...KUMP.flatMap(q => { const h = document.createElement('h3'); h.textContent = q; return [h, ...U.KULIT.filter(k => KULIT[k].kump === q).map(k => {
+    const b = document.createElement('button'), n = document.createElement('canvas'), s = document.createElement('span'); n.width = 220; n.height = 130; b.type = 'button'; b.dataset.k = k; s.textContent = KULIT[k].nama; b.append(n, s); if (!terbuka(k)) { b.className = 'kunci'; b.setAttribute('aria-label', KULIT[k].nama + ', terkunci'); } b.onclick = () => pilih(k); return b;
+  })]; }));
+  for (const b of $('kGrid').querySelectorAll('button')) b.classList.toggle('on', b.dataset.k === S.kulit); isiLihat(); lukisGrid(); $('kGrid').scrollTop = 0;
+}
+const lukisGrid = () => { for (const b of $('kGrid').querySelectorAll('button')) lukisContoh(b.firstChild, b.dataset.k, 0.4); };
+function segarKulit() { clearTimeout(segarT); segarT = setTimeout(() => { if (mod === 'koleksi') lukisGrid(); }, 60); }
+$('kKiri').onclick = () => tukar(-1); $('kKanan').onclick = () => tukar(1); $('bKoleksi').onclick = $('kCanvas').onclick = koleksi; $('kTutup').onclick = () => { bunyi.klik(); mod = 'menu'; tunjuk('menu'); $('hud').classList.add('hidden'); isiMenu(); };
 const seg = () => { for (const b of $('lv').children) { b.classList.toggle('on', +b.dataset.v === S.lv); b.setAttribute('aria-pressed', +b.dataset.v === S.lv); } };
 for (const b of $('lv').children) b.onclick = () => { S.lv = +b.dataset.v; simpan(); seg(); audio(); bunyi.klik(); };
 const butang = () => { document.querySelectorAll('.mute').forEach(b => { b.textContent = 'Bunyi: ' + (S.mute ? 'tutup' : 'buka'); }); document.querySelectorAll('.mus').forEach(b => { b.textContent = 'Muzik: ' + (S.mus ? 'buka' : 'tutup'); }); };
@@ -239,7 +277,8 @@ function gelung(n) {
   if (mod !== 'pause') { bacaInput(); baki = Math.min(baki + dt, 0.07); while (baki >= 1 / 60) { U.langkah(g, 1 / 60, inp); baki -= 1 / 60; urus(); } if (mod === 'main' && g.aku.hidup) hudKini(dt); if (mod === 'main' && !g.aku.hidup && n - tamatT > 900) tamat(); }
   else dt = 0;
   if (toastT > 0 && (toastT -= nyata) <= 0) $('toast').classList.remove('on');
-  lukis(n / 1000, dt); requestAnimationFrame(gelung);
+  lukis(n / 1000, dt); const tk = n / 1000, kejip = tk % 3.2 < 0.13 ? 3 : tk % 3.2 > 2.5 ? 1 : 0; if (mod === 'menu') lukisContoh($('kCanvas'), S.kulit, tk, kejip); else if (mod === 'koleksi') lukisContoh($('lCanvas'), lihat, tk, kejip);
+  requestAnimationFrame(gelung);
 }
 window.UB = { get ART() { return ART; }, KULIT, lukisUlar, lukisMahkota: mahkota, get MAKAN() { return MAKAN; }, get TANAH() { return TANAH; }, get PAGAR() { return PAGAR; }, get HIAS() { return HIAS; }, get g() { return g; }, get mod() { return mod; } };
 butang(); seg(); menu(); requestAnimationFrame(gelung);

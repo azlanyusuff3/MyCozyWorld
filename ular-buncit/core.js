@@ -15,7 +15,7 @@ const SIFAT = {
   penakut: { serang: 0, takut: 330, ikon: '😰' }, dendam: { serang: 0.04, takut: 0, ikon: '😤' },
 };
 const NAMA = ['Pak Mat Laju', 'Cik Bedah', 'Tok Gulung', 'Mak Lilit', 'Abang Boost', 'Kiah Kenyang', 'Ajis Lapar', 'Bob Donut', 'Lela Licin', 'Amin Ngap', 'Nana Nyam', 'Dol Jem', 'Wak Pusing', 'Yaya Comel', 'Jali Jeli', 'Pian Panjang', 'Cik Cendol', 'Busu Bulat'];
-const KULIT = ['pandan', 'oren', 'lebah', 'awan', 'laut', 'koko', 'panda', 'naga'];
+const KULIT = ['pandan', 'oren', 'lebah', 'awan', 'laut', 'koko', 'panda', 'naga', 'tembikai', 'strawberi', 'nanas', 'manggis', 'durian', 'donat', 'onde', 'aiskrim', 'lapis', 'kucing', 'arnab', 'lembu', 'kumbang', 'zirafah', 'harimau', 'pelangi', 'unikorn', 'robot', 'ninja', 'hantu', 'galaksi', 'emas'];
 const clamp = (v, a, b) => v < a ? a : v > b ? b : v, beza = (a, b) => { let d = (b - a) % TAU; if (d > Math.PI) d -= TAU; if (d < -Math.PI) d += TAU; return d; };
 const jejari = m => Math.min(48, 18 + 0.95 * Math.sqrt(m)), panjang = m => 110 + 7 * Math.pow(m, 0.85);
 
@@ -39,8 +39,8 @@ class Grid {
 function buat({ lv = 1, kulit = 'pandan', nama = 'Kau', rand = Math.random } = {}) {
   const g = { lv, L: LV[lv], rand, t: 0, ular: [], makan: [], ev: [], id: 1, bg: new Grid(CFG.R), mg: new Grid(CFG.R), raja: null };
   g.aku = lahir(g, { nama, kulit, aku: true, m: CFG.mula, x: 0, y: 0 });
-  const nm = NAMA.slice().sort(() => rand() - 0.5), sf = ['tamak', 'samseng', 'penakut', 'dendam'];
-  for (let i = 0; i < g.L.n; i++) lahir(g, { nama: nm[i], sifat: sf[i % 4], kulit: KULIT[(i + (rand() * 2 | 0)) % KULIT.length], m: CFG.mula + rand() ** 2 * g.L.besar });
+  const nm = NAMA.slice().sort(() => rand() - 0.5), sf = ['tamak', 'samseng', 'penakut', 'dendam'], kl = KULIT.filter(k => k !== kulit).sort(() => rand() - 0.5);   // tiada AI pakai ular yang sama dengan pemain
+  for (let i = 0; i < g.L.n; i++) lahir(g, { nama: nm[i], sifat: sf[i % 4], kulit: kl[i % kl.length], m: CFG.mula + rand() ** 2 * g.L.besar });
   while (g.makan.length < CFG.makanan) tabur(g);
   return g;
 }

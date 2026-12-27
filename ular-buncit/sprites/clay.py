@@ -30,33 +30,121 @@ class Clay:
 def simpan(L, nama, z):
     j = Image.new('RGBA', (z * len(L), z)); [j.paste(Image.fromarray((a * 255).astype(np.uint8), 'RGBA').resize((z, z), Image.LANCZOS), (i * z, 0)) for i, a in enumerate(L)]; j.save(D + nama + '.webp', quality=88, method=6)
 INK = '#33262e'; o = N / 2; R = 210
-def muka(j, tompok=None):
-    c = Clay(); q = '#f3ece0' if tompok else INK
+PI = np.pi; F = lambda x, y: (o + x, o + y)
+def muka(j, set='biasa'):   # j: 0 buka, 1 nganga, 2 pening, 3 pejam
+    c = Clay(); q = '#f3ece0' if set in ('panda', 'cermin', 'gelap') else INK
+    if set == 'ninja': c.poli([F(-60, -165), F(105, -172), F(128, -90), F(136, 0), F(128, 90), F(105, 172), F(-60, 165), F(-40, 0)], '#f2c9a0', 16, 22, 12)
+    if set == 'robot':
+        c.poli([F(-30, -150), F(105, -140), F(120, 0), F(105, 140), F(-30, 150)], '#2b3440', 18, 18, 14)
+        for s in (-1, 1):
+            if j == 2: [c.tali([F(38 - 28, s * 78 - 28 * k), F(38 + 28, s * 78 + 28 * k)], 15, '#ff7d6b') for k in (-1, 1)]
+            elif j == 3: c.tali([F(38, s * 78 - 34), F(38, s * 78 + 34)], 15, '#6fe3f0')
+            else: c.bulat(*F(38, s * 78), 37, '#6fe3f0', 16, 24); c.bulat(*F(28, s * 78 - 10), 11, '#ffffff', 6)
+        if j == 1: c.bulat(*F(160, 0), 26, '#2b3440', 8, 9, 44)
+        else: [c.bulat(*F(162, y), 9, '#2b3440', 7) for y in (-28, 0, 28)]
+        return c.siap(1, .4, .38, .35)
     for s in (-1, 1):
         ex, ey = o + .24 * R, o + s * .42 * R
-        if tompok: c.bulat(ex - 6, ey, 78, tompok, 16, 26, 68)
-        if j in (0, 1): c.bulat(ex, ey, 58, '#fffaf0', 24, 40); c.bulat(ex + 9, ey, 41, INK, 20, 32); c.bulat(ex + 1, ey - 15, 13, '#ffffff', 8); c.bulat(ex + 24, ey + 13, 6, '#ffffff', 5)
-        elif j == 2: c.tali([(ex + np.cos(t) * (4 + t * 3.6), ey + np.sin(t) * (4 + t * 3.6)) for t in np.arange(0, 13, .15)], 15, q)
+        if set == 'panda': c.bulat(ex - 6, ey, 78, '#45414a', 16, 26, 68)
+        if set == 'cermin' and j != 2:
+            s == -1 and c.tali([F(50, -60), F(50, 60)], 20, '#2c2a33'); c.tali([(ex - 20, ey + s * 50), (ex - 85, ey + s * 92)], 17, '#2c2a33'); c.bulat(ex, ey, 70, '#2c2a33', 26, 30, 66); c.tali([(ex - 34, ey - 22), (ex - 12, ey - 42)], 13, '#8f96b8')
+        elif j in (0, 1):
+            if set == 'lentik': [c.tali([(ex - 48 * np.cos(t), ey + s * 48 * np.sin(t)), (ex - 82 * np.cos(t), ey + s * 82 * np.sin(t))], 12, INK) for t in (.35, .85, 1.35)]
+            c.bulat(ex, ey, 58, '#fffaf0', 24, 40); c.bulat(ex + 9, ey, 41, INK, 20, 32); c.bulat(ex + 1, ey - 15, 13, '#ffffff', 8); c.bulat(ex + 24, ey + 13, 6, '#ffffff', 5)
+            if set == 'garang': c.tali([(ex - 28, ey + s * 58), (ex - 36, ey - s * 2), (ex - 14, ey - s * 52)], 24, INK)
+        elif j == 2: c.tali([(ex + np.cos(t) * (4 + t * 3.6), ey + np.sin(t) * (4 + t * 3.6)) for t in np.arange(0, 13, .15)], 15, q if set != 'cermin' else INK)
         else: c.tali([(ex - 22 + 44 * np.cos(t), ey + 44 * np.sin(t)) for t in np.arange(-1.15, 1.16, .05)], 17, q)
-        c.bulat(o + .6 * R, o + s * .62 * R, 27, '#ff8f8a', 11, 18)
+        if set == 'misai': [c.tali([F(118, s * 88 + k * 16), F(150 - abs(k) * 6, s * 150 + k * 30)], 9, '#fffaf0') for k in (-1, 0, 1)]
+        elif set != 'ninja': c.bulat(o + .6 * R, o + s * .62 * R, 27, '#ff8f8a', 11, 18)
+    if set == 'ninja': c.poli([F(112, -175), F(190, -90), F(208, 0), F(190, 90), F(112, 175), F(136, 90), F(146, 0), F(136, -90)], '#3b3b47', 16, 20, 8); return c.siap(2, .5, .38, .3)
+    m = INK if set != 'gelap' else '#f3ece0'
     if j == 1: c.bulat(o + .76 * R, o, 34, '#8e2f3c', 7, 9, 50); c.bulat(o + .7 * R, o, 16, '#ff9a96', 9, 14, 28)
-    else: c.tali([(o + .73 * R + 13 * abs(np.sin(t)), o + t * 9.6) for t in np.arange(-np.pi, np.pi + .1, .1)], 13, INK)
+    else: c.tali([(o + .73 * R + 13 * abs(np.sin(t)), o + t * 9.6) for t in np.arange(-PI, PI + .1, .1)], 13, m)
+    if set == 'misai': c.bulat(*F(128, 0), 15, '#ff8f8a', 11, None, 21)
+    if set == 'garang': [c.poli([F(163, s * 24), F(166, s * 44), F(192, s * 33)], '#fffaf0', 10, 8, 3) for s in (-1, 1)]
     return c.siap(2, .5, .38, .3)
-def telinga(n, a, b):
-    c = Clay(); x = o
-    if n == 'pandan':
-        for s in (-1, 1): c.poli([(x - 185, o), (x - 235, o + s * 66), (x - 306, o + s * 76), (x - 262, o + s * 22)], '#4e9a3a', 18, 22)
-    if n == 'oren': c.poli([(x - 185, o + 12), (x - 235, o + 24), (x - 306, o - 50), (x - 240, o - 56), (x - 190, o - 20)], '#4e9a3a', 18, 22)
-    for s in (-1, 1):
-        if n == 'lebah': c.tali([(x - 150, o + s * 60), (x - 215, o + s * 78), (x - 262, o + s * 62)], 18, b); c.bulat(x - 268, o + s * 60, 27, a)
-        if n == 'awan': c.bulat(x - 215, o + s * 42, 46, b, 28)
-        if n == 'laut': [c.bulat(x - 26 + k * 40, o + s * (226 + (k == 0) * 26), 33, b, 22) for k in (-1, 1, 0)]
-        if n in ('koko', 'panda'): c.bulat(x - 156, o + s * 156, 70, b if n == 'panda' else a, 38, 46); n == 'koko' and c.bulat(x - 166, o + s * 164, 38, b, 14, 20)
-        if n == 'naga': c.poli([(x - 130, o + s * 90), (x - 190, o + s * 150), (x - 296, o + s * 128), (x - 236, o + s * 104), (x - 190, o + s * 50)], b, 26, 26)
-    if n == 'awan': c.bulat(x - 248, o, 50, b, 34)
-    return c.siap(1, .7, .45)
-bola = lambda w: Clay().bulat(o, o, 236, w, 150).siap(6, 1.15, .62)
-WARNA = {'pandan': ('#7fbf4d', '#cfe39a'), 'oren': ('#ee8b35', '#f8c793'), 'lebah': ('#f0bd35', '#70472f'), 'awan': ('#79b9e3', '#f3f1ea'), 'laut': ('#35b3a8', '#a8ddd0'), 'koko': ('#94613f', '#ecd2ab'), 'panda': ('#f1ede4', '#45414a'), 'naga': ('#d8483f', '#efb23c')}
+MUKA = ['biasa', 'panda', 'garang', 'cermin', 'ninja', 'robot', 'lentik', 'misai', 'gelap']
+
+# --- permukaan bola
+def bola(w, f=None, spek=.16): c = Clay().bulat(o, o, 236, w, 150); f and f(c); return c.siap(6, 1.15, .62, spek)
+def taburan(n, r=205, m=0.): return [(o + np.cos(i * 2.4 + m) * r * np.sqrt((i + .5) / n), o + np.sin(i * 2.4 + m) * r * np.sqrt((i + .5) / n), i) for i in range(n)]
+def biji(w, n, a, b, h=10): return lambda c: [c.bulat(x, y, a, w, h, None, b, np.degrees(np.arctan2(y - o, x - o))) for x, y, i in taburan(n)]
+def batang(W, n=22, p=26, t=14): return lambda c: [c.tali([(x, y), (x + p * np.cos(i * 1.7), y + p * np.sin(i * 1.7))], t, W[i % len(W)]) for x, y, i in taburan(n, 196)]
+def belang(w, n=5, t=24):   # belang melengkung ikut bola
+    def f(c):
+        for k in np.linspace(-.78, .78, n): h = 222 * np.sqrt(1 - k * k); c.tali([(o + k * 225 + 13 * np.sin(u * 7 + k * 9), o + u * h) for u in np.linspace(-1, 1, 40)], t, w)
+    return f
+def loreng(w):   # loreng harimau/kucing: dari tepi ke dalam, tirus
+    def f(c):
+        for t in np.arange(0, 6.2, .5236): u = np.array([np.cos(t), np.sin(t)]); v = np.array([-u[1], u[0]]); L = 105 if round(t / .5236) % 2 else 70; c.poli([np.array([o, o]) + u * 228 + v * 21, np.array([o, o]) + u * (228 - L) + v * 6, np.array([o, o]) + u * 228 - v * 21], w, 9, 12, 5)
+    return f
+def tompokan(w, L): return lambda c: [c.poli([(o + x + np.cos(k) * r * (1 + .2 * np.sin(3 * k + x)), o + y + np.sin(k) * r * (.85 + .15 * np.cos(2 * k + y))) for k in np.arange(0, 6.28, .1)], w, 9, 14, 4) for x, y, r in L]
+def duri(w): return lambda c: [(c.bulat(x, y, 34, w, 40, 34)) for x, y, i in taburan(30, 212)]
+def bintang(W, n=9): return lambda c: [c.poli([(x + np.cos(k * PI / 5 + i) * (9 if k % 2 else 22) * s, y + np.sin(k * PI / 5 + i) * (9 if k % 2 else 22) * s) for k in range(10)], W[i % len(W)], 10, 9, 2) if i % 3 else c.bulat(x, y, 9, W[i % len(W)], 8) for x, y, i in taburan(n * 2, 200) for s in [1 + .35 * (i % 2)]]
+def petak(w):   # corak nanas
+    def f(c):
+        for d in (-1, 1): [c.tali([(o + k + d * u, o + u) for u in range(-230, 231, 20) if (k + d * u) ** 2 + u * u < 224 ** 2], 11, w) for k in range(-300, 301, 86)]
+        [c.bulat(o + x, o + y, 12, '#8a5a22', 10) for i in range(-3, 4) for j in range(-6, 7) for x, y in [(i * 86 + (j % 2) * 43, j * 43)] if x * x + y * y < 200 ** 2]
+    return f
+def paku(c): [c.bulat(o + np.cos(t) * 170, o + np.sin(t) * 170, 19, '#8d98a6', 14) for t in np.arange(.4, 6.6, .785)]; c.tali([(o + np.cos(t) * 112, o + np.sin(t) * 112) for t in np.arange(0, 6.4, .1)], 11, '#9aa5b3')
+def lingkar(w): return lambda c: c.tali([(o + np.cos(t) * t * 11.5, o + np.sin(t) * t * 11.5) for t in np.arange(1, 18.5, .1)], 26, w)
+
+# --- telinga (bawah kepala) dan topi (atas kepala, belakang mata)
+def dua(f): return lambda c: [f(c, s) for s in (-1, 1)]
+daun = lambda c, s: c.poli([F(-185, 0), F(-235, s * 66), F(-306, s * 76), F(-262, s * 22)], '#4e9a3a', 18, 22)
+def daun1(c): c.poli([F(-185, 12), F(-235, 24), F(-306, -50), F(-240, -56), F(-190, -20)], '#4e9a3a', 18, 22)
+def sesungut(a, b): return dua(lambda c, s: (c.tali([F(-150, s * 60), F(-215, s * 78), F(-262, s * 62)], 18, b), c.bulat(*F(-268, s * 60), 27, a)))
+def gebu(w): return lambda c: ([c.bulat(*F(-215, s * 42), 46, w, 28) for s in (-1, 1)], c.bulat(*F(-248, 0), 50, w, 34))
+def sirip(w): return dua(lambda c, s: [c.bulat(*F(-26 + k * 40, s * (226 + (k == 0) * 26)), 33, w, 22) for k in (-1, 1, 0)])
+def bulatT(a, b=None): return dua(lambda c, s: (c.bulat(*F(-156, s * 156), 70, a, 38, 46), b and c.bulat(*F(-166, s * 164), 38, b, 14, 20)))
+def tanduk(w): return dua(lambda c, s: c.poli([F(-130, s * 90), F(-190, s * 150), F(-296, s * 128), F(-236, s * 104), F(-190, s * 50)], w, 26, 26))
+def runcing(a, b): return dua(lambda c, s: (c.poli([F(-70, s * 185), F(-185, s * 262), F(-205, s * 70)], a, 34, 34, 9), c.poli([F(-105, s * 188), F(-176, s * 236), F(-186, s * 130)], b, 10, 14, 6)))
+def panjangT(a, b): return dua(lambda c, s: (c.bulat(*F(-225, s * 92), 92, a, 34, 36, 40, s * -14), c.bulat(*F(-232, s * 95), 66, b, 10, 14, 19, s * -14)))
+def lembuT(c): dua(lambda c, s: (c.bulat(*F(-95, s * 222), 40, '#45414a', 24, 28, 62, s * 22), c.poli([F(-165, s * 105), F(-262, s * 128), F(-282, s * 76), F(-236, s * 92), F(-190, s * 60)], '#f0dcb4', 26, 24)))(c)
+def zirafahT(c): dua(lambda c, s: (c.bulat(*F(-110, s * 215), 34, '#f0c053', 22, 26, 56, s * 25), c.tali([F(-180, s * 62), F(-262, s * 72)], 26, '#f0c053'), c.bulat(*F(-270, s * 73), 27, '#8a5230')))(c)
+def nanasT(c): [c.poli([F(-170 * np.cos(t) + 22 * np.sin(t), 170 * np.sin(t) + 22 * np.cos(t)), F(-L * np.cos(t), L * np.sin(t)), F(-170 * np.cos(t) - 22 * np.sin(t), 170 * np.sin(t) - 22 * np.cos(t))], w, 26, 20, 3) for t, L, w in [(-.62, 280, '#4e9a3a'), (.62, 280, '#4e9a3a'), (-.32, 305, '#5dab47'), (.32, 305, '#5dab47'), (0, 316, '#6dbb55')]]
+def ikat(c): [c.poli([F(-190, s * 8), F(-250, s * 60 - 12), F(-308, s * 52 + 14), F(-296, s * 16 + 14), F(-240, s * 14)], '#d8403f', 18, 18, 5) for s in (-1, 1)]; c.bulat(*F(-208, 0), 30, '#c23434', 26)
+def antena(c): c.tali([F(-190, 0), F(-262, 0)], 20, '#8d98a6'); c.bulat(*F(-276, 0), 32, '#f0564a'); [c.bulat(*F(-10, s * 218), 42, '#8d98a6', 24, 20, 26) for s in (-1, 1)]
+def unikornT(c): dua(lambda c, s: c.poli([F(-90, s * 175), F(-190, s * 245), F(-185, s * 90)], '#f7f2ec', 28, 30, 8))(c); [c.bulat(*F(-215 - 12 * (i % 2), y), 44, w, 30) for i, (y, w) in enumerate([(-70, '#f7a8bd'), (0, '#c4a8e8'), (70, '#9fd9d0')])]
+def mahkotaDaun(w, n=5, L=128, x0=-118): return lambda c: ([c.poli([F(x0 + 26 * np.cos(t - .9), 26 * np.sin(t - .9)), F(x0 + L * .62 * np.cos(t - .28), L * .62 * np.sin(t - .28)), F(x0 + L * np.cos(t), L * np.sin(t)), F(x0 + L * .62 * np.cos(t + .28), L * .62 * np.sin(t + .28)), F(x0 + 26 * np.cos(t + .9), 26 * np.sin(t + .9))], w, 16, 18, 4) for t in np.arange(n) * 2 * PI / n + PI], c.bulat(*F(x0, 0), 20, w, 24))
+def tangkai(c): c.tali([F(-110 + 52 * np.cos(t) * (1 - t / 13), 52 * np.sin(t) * (1 - t / 13)) for t in np.arange(0, 9, .15)], 20, '#4e9a3a')
+def ceri(c): c.bulat(*F(-105, 0), 74, '#fff6e6', 22, 30); [c.bulat(*F(-105 + 60 * np.cos(t), 60 * np.sin(t)), 26, '#fff6e6', 18) for t in np.arange(0, 6.2, .785)]; c.bulat(*F(-105, 0), 44, '#d8303f', 44); c.tali([F(-112, -10), F(-150, -48), F(-196, -50)], 11, '#4e7a34')
+def tandukUni(c): c.poli([F(-60, -40), F(-60, 40), F(-226, 0)], '#f7cf5a', 40, 34, 6); [c.tali([F(-78 - i * 32, -34 + i * 7), F(-94 - i * 32, 34 - i * 7)], 9, '#e0a52e') for i in range(4)]
+def butir(c): batang(['#fff6e0', '#ffd34f', '#6fc0e4', '#8fd07a'], 9, 26, 15)(type('G', (), {'tali': lambda s, p, t, w: c.tali([(x * .42 + o * .58 - 105, y * .62 + o * .38) for x, y in p], t, w)})())
+def tompokTopi(w): return lambda c: c.poli([F(-190, -60), F(-120, -128), F(-40, -110), F(-62, -40), F(-120, -10)], w, 10, 16, 10)
+def loregTopi(w): return lambda c: [c.poli([F(-60 - i * 44, -52 + i * 6), F(-78 - i * 44, 0), F(-60 - i * 44, 52 - i * 6), F(-44 - i * 44, 0)], w, 11, 12, 5) for i in range(3)]
+def antenaKumbang(c): c.tali([F(-205, 0), F(-40, 0)], 13, '#3a333c')
+
+# nama: (senarai bola, telinga, topi). Bola pertama juga jadi kepala. Corak badan, muka dan syarat buka ada dalam game.js (KULIT)
+B = bola
+ULAR = {
+    'pandan': (lambda: [B('#7fbf4d'), B('#cfe39a')], dua(daun), None), 'oren': (lambda: [B('#ee8b35'), B('#f8c793')], daun1, None),
+    'lebah': (lambda: [B('#f0bd35'), B('#70472f')], sesungut('#f0bd35', '#70472f'), None), 'awan': (lambda: [B('#79b9e3'), B('#f3f1ea')], gebu('#f3f1ea'), None),
+    'laut': (lambda: [B('#35b3a8'), B('#a8ddd0')], sirip('#a8ddd0'), None), 'koko': (lambda: [B('#94613f'), B('#ecd2ab')], bulatT('#94613f', '#ecd2ab'), None),
+    'panda': (lambda: [B('#f1ede4'), B('#45414a')], bulatT('#45414a'), None), 'naga': (lambda: [B('#d8483f'), B('#efb23c')], tanduk('#efb23c'), None),
+    'tembikai': (lambda: [B('#79bf55', belang('#2f7a3c')), B('#e8564f', biji('#3a2a2a', 15, 13, 8)), B('#eef0c8')], None, tangkai),
+    'strawberi': (lambda: [B('#e0434b', biji('#ffe08a', 20, 11, 7)), B('#f9c3c6')], None, mahkotaDaun('#4e9a3a')),
+    'nanas': (lambda: [B('#f2bd38', petak('#d99526')), B('#f8dc86')], nanasT, None),
+    'manggis': (lambda: [B('#7a3a63'), B('#f6efe2', belang('#e6dac6', 4, 16))], None, mahkotaDaun('#7fae4c', 4, 118)),
+    'durian': (lambda: [B('#a3b545', duri('#b5c552')), B('#f6d873')], daun1, None),
+    'donat': (lambda: [B('#f49db0', batang(['#fff6e0', '#ffd34f', '#6fc0e4', '#8fd07a'])), B('#dca268')], None, butir),
+    'onde': (lambda: [B('#74b04a', batang(['#fdf8ea'], 34, 22, 12)), B('#8a5230')], None, None),
+    'aiskrim': (lambda: [B('#f6a9b8'), B('#fbeecb'), B('#8a5a3f')], None, ceri), 'lapis': (lambda: [B('#f08aa2'), B('#fbf3e6'), B('#8ccb78')], None, None),
+    'kucing': (lambda: [B('#a9a6ab', loreng('#77747d')), B('#f4eee4')], runcing('#a9a6ab', '#f7b0b0'), loregTopi('#77747d')),
+    'arnab': (lambda: [B('#f7f2ea'), B('#f9c6cc')], panjangT('#f7f2ea', '#f7a9b2'), None),
+    'lembu': (lambda: [B('#f5f0e6', tompokan('#45414a', [(-120, -90, 74), (110, -140, 52), (130, 80, 78), (-90, 130, 62), (10, 10, 34)])), B('#f5f0e6', tompokan('#45414a', [(-150, 40, 60), (40, -150, 66), (60, 130, 70), (160, -30, 48)]))], lembuT, tompokTopi('#45414a')),
+    'kumbang': (lambda: [B('#dc3f3a', tompokan('#3a333c', [(-120, -100, 44), (110, -120, 40), (-130, 90, 40), (120, 110, 46), (0, 0, 40), (0, -190, 30), (0, 190, 30)])), B('#3a333c')], sesungut('#3a333c', '#3a333c'), antenaKumbang),
+    'zirafah': (lambda: [B('#f0c053', tompokan('#9a5f36', [(-130, -80, 56), (-20, -150, 46), (110, -100, 58), (-10, -20, 46), (150, 30, 46), (-140, 70, 50), (-30, 110, 54), (90, 130, 52)])), B('#f7dc9a')], zirafahT, None),
+    'harimau': (lambda: [B('#ef8f35', loreng('#3a2f33')), B('#f9e6c8')], bulatT('#ef8f35', '#f9e6c8'), loregTopi('#3a2f33')),
+    'pelangi': (lambda: [B(w) for w in ('#e5544d', '#f0903c', '#f3cc45', '#76bf5a', '#4fa3dc', '#9a76d0')], gebu('#fbf6ee'), None),
+    'unikorn': (lambda: [B('#f7f2ec'), B('#f7a8bd'), B('#c4a8e8'), B('#9fd9d0')], unikornT, tandukUni),
+    'robot': (lambda: [B('#bcc6d1', paku, .34), B('#4f8fc4', None, .3)], antena, None), 'ninja': (lambda: [B('#3b3b47'), B('#d8403f')], ikat, None),
+    'hantu': (lambda: [B('#f4f2f8'), B('#cfc6ea')], gebu('#cfc6ea'), None),
+    'galaksi': (lambda: [B('#343a78', bintang(['#ffe58a', '#ffffff', '#9fd4ff'])), B('#7450a8', bintang(['#ffc2dc', '#ffffff'], 7))], sesungut('#ffe58a', '#7450a8'), None),
+    'emas': (lambda: [B('#f2b92e', None, .5), B('#fbe08a', lingkar('#f0c04a'), .45)], None, None),
+}
+def lapis(f): c = Clay(); f and f(c); return c.siap(1, .7, .45)
+def ular(n): b, t, a = ULAR[n]; simpan([lapis(t), lapis(a), *b()], 'ular_' + n, 256)
 star = lambda r1, r2: [(o + np.cos(i * np.pi / 5 - np.pi / 2) * (r2 if i % 2 else r1), o + 8 + np.sin(i * np.pi / 5 - np.pi / 2) * (r2 if i % 2 else r1)) for i in range(10)]
 def wajah(c, y=0, s=1.): [c.bulat(o + k * 70 * s, o + y, 21 * s, INK, 13) and c.bulat(o + k * 70 * s - 6, o + y - 7, 6, '#ffffff', 4) for k in (-1, 1)]; [c.bulat(o + k * 112 * s, o + y + 38 * s, 20 * s, '#ff9a92', 7) for k in (-1, 1)]; return c.tali([(o + 26 * s * np.cos(t), o + y + 16 + 24 * s * np.sin(t)) for t in np.arange(.2, 3, .1)], 12, INK)
 def makan_besar():
@@ -116,7 +204,10 @@ def logo():
     for m, w in H: c.tambah(m, w, 40, 34)
     a = Image.fromarray((c.siap(16, .8, .5) * 255).astype(np.uint8), 'RGBA'); a = a.crop(a.getbbox()); a.thumbnail((900, 700), Image.LANCZOS); a.save(D + 'logo.webp', quality=88, method=6)
 if __name__ == '__main__':
-    M = [[muka(j) for j in range(4)], [muka(j, '#45414a') for j in range(4)]]
-    for n, (a, b) in WARNA.items(): simpan([*M[n == 'panda'], bola(a), bola(b), telinga(n, a, b)], n, 320)
+    import sys
+    from multiprocessing import Pool
+    with Pool(2) as P: P.map(ular, sys.argv[1:] or list(ULAR), 1)   # beri nama ular untuk buat semula yang itu sahaja
+    for m in MUKA: simpan([muka(j, m) for j in range(4)], 'muka_' + m, 256)
+    if sys.argv[1:]: sys.exit()
     dekat = lambda L: [a[45:-45, 45:-45] for a in L]; simpan(dekat(makan_besar()), 'makan_besar', 256); simpan(dekat(makan_kecil()), 'makan_kecil', 256); simpan(hiasan(), 'hiasan', 256); tanah(); pagar(); mahkota(); tekstur(); logo()
-    l = [*WARNA, 'makan_besar', 'makan_kecil', 'hiasan', 'tanah', 'luar', 'pagar', 'mahkota'] + (['logo'] if os.path.exists(D + 'logo.webp') else []); json.dump(l, open(D + 'list.json', 'w')); print(len(l), 'siap')
+    l = [*('muka_' + m for m in MUKA), *('ular_' + n for n in ULAR), 'makan_besar', 'makan_kecil', 'hiasan', 'tanah', 'luar', 'pagar', 'mahkota'] + (['logo'] if os.path.exists(D + 'logo.webp') else []); json.dump(l, open(D + 'list.json', 'w')); print(len(l), 'siap')

@@ -25,13 +25,18 @@
   <div class="top"><a class="hub" href="../">‹ Games</a><span><button class="mus link" type="button"></button><button class="mute link" type="button"></button></span></div>
   <h1 id="logo">Ular<br>Buncit</h1>
   <div class="bawah">
-    <div id="kulit" role="group" aria-label="Pilih ular"></div>
-    <p id="kInfo"></p>
+    <div id="pilihan"><button id="kKiri" type="button" aria-label="Ular sebelum">‹</button><div><canvas id="kCanvas" width="480" height="200"></canvas><b id="kNama"></b><small id="kInfo"></small></div><button id="kKanan" type="button" aria-label="Ular seterusnya">›</button></div>
+    <button id="bKoleksi" type="button"></button>
     <div class="seg" id="lv" role="group" aria-label="Tahap AI"><button data-v="0" type="button">Mudah</button><button data-v="1" type="button">Sedang</button><button data-v="2" type="button">Susah</button></div>
     <button id="go" class="big" type="button">Main</button>
     <p id="cara"></p>
   </div>
 </main>
+<section id="koleksi" class="sheet hidden" aria-label="Koleksi ular">
+  <div class="top"><button id="kTutup" class="hub" type="button">‹ Siap</button><h2>Koleksi ular</h2><b id="kKira"></b></div>
+  <div id="kLihat"><canvas id="lCanvas" width="600" height="240"></canvas><div><b id="lNama"></b><p id="lInfo"></p><i id="lBar"><i></i></i></div></div>
+  <div id="kGrid"></div>
+</section>
 <section id="pause" class="sheet dim hidden"><h2>Pause</h2><button id="pGo" class="big" type="button">Sambung</button><button id="pQuit" class="big putih" type="button">Menu</button><span><button class="mus link" type="button"></button><button class="mute link" type="button"></button></span></section>
 <section id="over" class="sheet dim hidden"><h2 id="oT"></h2><b id="oP"></b><p id="oR"></p><p id="oS"></p><p id="oU"></p><button id="oGo" class="big" type="button">Main lagi</button><button id="oQuit" class="big putih" type="button">Menu</button></section>
 <script src="core.js"></script>
