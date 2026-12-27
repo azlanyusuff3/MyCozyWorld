@@ -157,7 +157,7 @@ function lukis(t, dt) {
   c.fillStyle = '#6fbf73'; c.fillRect(v.x0 - 30, v.y0 - 30, v.x1 - v.x0 + 60, v.y1 - v.y0 + 60);
   c.beginPath(); c.arc(0, 0, R, 0, TAU); c.fillStyle = corak; c.fill();
   const dl = (p, m) => p.x > v.x0 - m && p.x < v.x1 + m && p.y > v.y0 - m && p.y < v.y1 + m;
-  for (const h of hias) if (dl(h, 50)) { c.save(); c.translate(h.x, h.y); c.rotate(h.a * 0.15); c.drawImage(HIAS[h.k % HIAS.length], -h.s / 2, -h.s / 2, h.s, h.s); c.restore(); }
+  for (const h of hias) if (dl(h, 50)) { c.save(); c.globalAlpha = 0.5; c.translate(h.x, h.y); c.rotate(h.a * 0.15); c.drawImage(HIAS[h.k % HIAS.length], -h.s / 2, -h.s / 2, h.s, h.s); c.restore(); }
   if (Math.hypot(cam.x, cam.y) + Math.hypot(W, H) / 2 / z > R - 60) { const n = 190, p = []; for (let i = 0; i < n; i++) { const a = i / n * TAU, q = { x: Math.cos(a) * (R + 26), y: Math.sin(a) * (R + 26), i }; if (dl(q, 80)) p.push(q); } for (const q of p) bulat(c, q.x, q.y, 54, '#3f8a50'); for (const q of p) bulat(c, q.x, q.y, 49, q.i % 2 ? '#5fb868' : '#6cc473'); for (const q of p) if (q.i % 3 === 0) bulat(c, q.x - 8, q.y - 8, 8, '#ff9db5'); }
   for (const m of g.makan) if (dl(m, 30)) { const b = m.v >= 3, l = Math.min(1, (g.t - m.t) * 5), r = (b ? 21 : 11.5) * (0.4 + 0.6 * l) * (1 + 0.07 * Math.sin(t * 4 + m.f)); if (b) bulat(c, m.x + 2, m.y + 7, r * 0.8, '#2f5a3a24'); c.drawImage((b ? MAKAN.besar : MAKAN.kecil)[m.j], m.x - r, m.y - r, r * 2, r * 2); }
   const u = g.ular.filter(s => s.hidup).sort((a, b) => a.m - b.m);

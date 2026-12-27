@@ -2,12 +2,12 @@
 python3 ular-buncit/sprites/build.py --semak   semak sahaja, tak tulis apa-apa"""
 import json, os, sys
 import numpy as np
-from PIL import Image
+from PIL import Image, ImageFilter
 D = os.path.dirname(os.path.abspath(__file__)); S = D + '/sheets/'; SEMAK = '--semak' in sys.argv
 ULAR = ['pandan', 'oren', 'lebah', 'awan', 'laut', 'koko', 'panda', 'naga']; LAIN = ['makan_besar', 'makan_kecil', 'hiasan']
 siap, gagal = [], 0
-def kunci(im):  # buang magenta
-    a = np.asarray(im.convert('RGB')).astype(np.float32); m = np.clip((np.minimum(a[..., 0], a[..., 2]) - a[..., 1]) / 255, 0, 1); m[m < .25] = 0; al = 1 - m; al[al < .12] = 0
+def kunci(im):  # buang magenta di latar dan 4px tepinya sahaja, supaya warna lavender dalam gambar kekal
+    a = np.asarray(im.convert('RGB')).astype(np.float32); m = np.clip((np.minimum(a[..., 0], a[..., 2]) - a[..., 1]) / 255, 0, 1); m[m < .25] = 0; m[np.asarray(Image.fromarray(((m > .8) * 255).astype(np.uint8)).filter(ImageFilter.MaxFilter(9))) == 0] = 0; al = 1 - m; al[al < .12] = 0
     c = np.clip((a - m[..., None] * np.array([255, 0, 255])) / np.maximum(al, .12)[..., None], 0, 255); return Image.fromarray(np.dstack([c, al * 255]).astype(np.uint8), 'RGBA')
 for n in ULAR + LAIN + ['logo', 'tanah', 'card']:
     f = S + n + '.png'
