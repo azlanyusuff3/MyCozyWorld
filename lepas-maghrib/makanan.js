@@ -2,6 +2,7 @@
 import * as T from './lib/three.module.min.js';
 import { TINGGI } from './grafik.js';
 import { mat, kaca, kotak, putar, air, tapakBayang, suasana, padat } from './cantik.js';
+import { adaLukisan, makananKad, tempatKad, bekasKad, gambarKad } from './lukisan.js';
 export { mat, kaca, kotak, putar, air, tapakBayang };
 const M = {}; export const nyala = c => M['n' + c] ||= new T.MeshBasicMaterial({ color: c, toneMapped: false });
 export const G = { kotak: new T.BoxGeometry(1, 1, 1), bola: new T.SphereGeometry(1, TINGGI ? 32 : 20, TINGGI ? 22 : 14), bolaK: new T.SphereGeometry(1, TINGGI ? 14 : 8, TINGGI ? 10 : 6), sil: new T.CylinderGeometry(1, 1, 1, TINGGI ? 40 : 28), silK: new T.CylinderGeometry(1, 1, 1, 10), kon: new T.ConeGeometry(1, 1, 24), kap: new T.CapsuleGeometry(.05, .3, 4, 10) };
@@ -40,10 +41,11 @@ const BUAT = {
   ckt(g) { const m = hid('#fff'), A = [C('#f6ead0'), C('#a8632c'), C('#57301a')], n = kumpul(0, .03, 0, g); for (let i = 0; i < 9; i++) { const r = .1 + (i % 4) * .055, o = m3(GMI, m, Math.cos(i * 2.2) * .07, .01 + (i % 3) * .03, Math.sin(i * 2.2) * .07, r, r, r * .9, n); pus(o, Math.PI / 2 + Math.sin(i * 3) * .28, Math.cos(i * 2) * .25, 0); } for (let i = 0; i < 6; i++) pus(m3(G.kap, mat(i % 2 ? '#3f9e42' : '#f4f3e4'), Math.cos(i * 1.7) * .17, .115, Math.sin(i * 1.7) * .15, .35, .42, .35, n), 1.57, 0, i); const u = kumpul(0, .15, 0, g); [[-.12, -.08, .3], [.11, -.03, 2.2], [-.02, .13, 4]].forEach(([x, z, r]) => { const o = m3(GD, mat('#ff7f50'), x, 0, z, 1, 1, 1, u); pus(o, Math.PI / 2, 0, r); }); const t = kumpul(0, .14, 0, g); [[.15, .1], [-.16, .06], [.02, -.17]].forEach(([x, z], i) => { pus(m3(G.bola, mat('#ffd23c'), x, 0, z, .085, .028, .065, t), .2, i, 0); m3(G.bola, mat('#fffbe8'), x + .05, .01, z + .02, .04, .02, .035, t); }); g.bhg = { udang: u, telur: t }; return s => { warna(m, ...A, s); n.rotation.y = u.rotation.y = t.rotation.y = s.goyang || 0; u.visible = s.isi.includes('udang'); t.visible = s.isi.includes('telur'); }; },
 };
 BUAT.air = TINGGI ? BUAT.airHalus : BUAT.airRingkas;
-export function makanan(f, s) { const g = new T.Group(); g.kemas = BUAT[f](g); g.kemas({ p: 1, q: 0, isi: [], potong: 3, ...s }); return g; }
+export function makanan(f, s) { const ad = adaLukisan(f), g = ad ? makananKad(f) : new T.Group(); if (!ad) g.kemas = BUAT[f](g); g.kemas({ p: 1, q: 0, isi: [], potong: 3, ...s }); return g; }
 
 /* tempat masak bawah makanan. y = tinggi makanan di atasnya */
 export function tempat(f, ibu) {
+  if (adaLukisan(f)) return tempatKad(f, ibu);
   const g = kumpul(0, 0, 0, ibu), besi = mat('#4b3b42'), dlm = mat('#6d5a62');
   if (f === 'apam') { m3(G.sil, besi, 0, .02, 0, .43, .08, .43, g); m3(G.sil, dlm, 0, .055, 0, .37, .04, .37, g); m3(G.kotak, mat('#7a3f2d'), 0, .05, .5, .1, .06, .2, g); g.y = .1; }
   else if (f === 'lekor' || f === 'gunting') { m3(new T.CylinderGeometry(.44, .38, .16, 28), besi, 0, .06, 0, 1, 1, 1, g); m3(G.sil, mat('#e3a02c'), 0, .125, 0, .4, .04, .4, g); for (const x of [-.47, .47]) m3(G.kotak, mat('#7a3f2d'), x, .1, 0, .1, .04, .16, g); g.minyak = true; g.y = .14; }
@@ -55,9 +57,11 @@ export function tempat(f, ibu) {
   return g;
 }
 /* bekas inti atas kaunter */
+const WARNA = { ayam: '#b5622a', telur: '#ffd23c', sayur: '#2f9e46', seri: '#3da34a', karipap: '#dc9238', onde: '#59ab3f', timun: '#7ec458', udang: '#ff7f50' };
 const ISI = { kacang: ['b', '#a5602c'], jagung: ['b', '#ffd21f'], cili: ['c', '#d92f1f'], mayo: ['c', '#fff3cf'], kuah: ['c', '#d9822b'], pedas: ['s', '#d9361f'], keju: ['s', '#ffd83d'], sirap: ['a', '#e8294f'], oren: ['a', '#ff8a1c'], melon: ['a', '#7fd04a'] };
 export function bekas(f, n, x, ibu) {
   const g = kumpul(x, 1.01, .7, ibu), i = ISI[n];
+  if (adaLukisan(f)) { bekasKad(f, n, g); g.warna = i ? i[1] : WARNA[n]; return g; }
   if (i && i[0] === 'a' && !TINGGI) { m3(G.sil, mat('#c9d3da'), 0, .04, 0, .3, .08, .3, g); m3(G.sil, mat(i[1]), 0, .33, 0, .255, .48, .255, g); const w = m3(new T.CylinderGeometry(.285, .285, .64, 26, 1, true), new T.MeshLambertMaterial({ color: '#ffffff', transparent: true, opacity: .28, depthWrite: false }), 0, .4, 0, 1, 1, 1, g); w.renderOrder = 2; m3(G.sil, mat('#ffffff'), 0, .74, 0, .3, .05, .3, g); m3(G.bola, mat('#ffcf4a'), 0, .8, 0, .06, .06, .06, g); for (let a = 0; a < 3; a++) m3(G.kotak, mat('#f3fcff'), Math.cos(a * 2) * .13, .57, Math.sin(a * 2) * .13, .11, .1, .11, g).rotation.y = a; m3(G.kotak, mat('#7c8a94'), 0, .13, .31, .06, .06, .1, g); g.warna = i[1]; g.scale.setScalar(.74); return g; }
   if (i && i[0] === 'a') {
     tapakBayang(g, 0, .006, .02, .5); m3(putar([[0, 0], [.27, 0], [.3, .015], [.3, .04], [.25, .06], [.25, .1], [0, .1]]), mat('#c98a4c', { jenis: 'kayu' }), 0, 0, 0, 1, 1, 1, g);
@@ -75,13 +79,13 @@ export function bekas(f, n, x, ibu) {
   if (i && i[0] === 'b') { m3(G.bola, mat(i[1]), 0, .22, 0, .29, .14, .29, g); const im = new T.InstancedMesh(new T.SphereGeometry(.052, 6, 5), mat(i[1]), 34), o = new T.Object3D(); for (let a = 0; a < 34; a++) { const q = a * 2.4, r = Math.sqrt((a + .5) / 34) * .25; o.position.set(Math.cos(q) * r, .24 + Math.sqrt(.09 - r * r) * .38, Math.sin(q) * r); o.updateMatrix(); im.setMatrixAt(a, o.matrix); } g.add(im); }
   else if (i && i[0] === 'c') { m3(G.sil, mat(i[1]), 0, .235, 0, .3, .03, .3, g); const o = m3(G.silK, mat('#cfd6da'), .12, .36, -.04, .02, .36, .02, g); o.rotation.z = -.5; }
   else if (i) { m3(G.kon, mat(i[1]), 0, .33, 0, .28, .26, .28, g); m3(G.bola, mat(i[1]), 0, .22, 0, .3, .07, .3, g); }
-  else { for (let a = 0; a < 3; a++) { const h = makanan(f, { isi: [n] }).bhg[n], bx = new T.Box3().setFromObject(h), ct = bx.getCenter(new T.Vector3()), w = kumpul(Math.cos(a * 2.1 + .5) * .11, .23 + a * .03, Math.sin(a * 2.1 + .5) * .11, g); h.position.sub(new T.Vector3(ct.x, bx.min.y, ct.z)); w.add(h); w.rotation.y = a * 1.9; w.scale.setScalar(.95); } g.warna = { ayam: '#b5622a', telur: '#ffd23c', sayur: '#2f9e46', seri: '#3da34a', karipap: '#dc9238', onde: '#59ab3f', timun: '#7ec458', udang: '#ff7f50' }[n]; }
+  else { for (let a = 0; a < 3; a++) { const h = makanan(f, { isi: [n] }).bhg[n], bx = new T.Box3().setFromObject(h), ct = bx.getCenter(new T.Vector3()), w = kumpul(Math.cos(a * 2.1 + .5) * .11, .23 + a * .03, Math.sin(a * 2.1 + .5) * .11, g); h.position.sub(new T.Vector3(ct.x, bx.min.y, ct.z)); w.add(h); w.rotation.y = a * 1.9; w.scale.setScalar(.95); } g.warna = WARNA[n]; }
   return g;
 }
 /* gambar 2D dari model sebenar, untuk kad menu dan pesanan */
 let R2, S2, K2; const siapG = {};
 export function gambar(f, isi) {
-  const k = f + ':' + [...isi].sort().join('+'); if (siapG[k]) return siapG[k];
+  const k = f + ':' + [...isi].sort().join('+'); if (siapG[k]) return siapG[k]; if (adaLukisan(f)) return siapG[k] = gambarKad(f, isi);
   if (!R2) { R2 = new T.WebGLRenderer({ antialias: true, alpha: true, preserveDrawingBuffer: true }); R2.setSize(264, 240, false); if (TINGGI) { R2.toneMapping = T.NeutralToneMapping; } S2 = new T.Scene(); if (TINGGI) S2.environment = suasana(R2); S2.add(new T.HemisphereLight('#ffffff', '#d8b8a0', TINGGI ? 1.7 : 2.7)); const d = new T.DirectionalLight('#fff3dc', 1.8); d.position.set(-1, 3, 2); S2.add(d); K2 = new T.PerspectiveCamera(24, 1.1, .1, 20); }
   const g = makanan(f, { isi: isi.length ? isi : [] }); S2.add(g); const jauh = f === 'air' ? 1.75 : f === 'satay' ? 1.95 : 1.8, y = f === 'air' ? .28 : .03; K2.position.set(0, y + (f === 'air' ? .5 : jauh * .82), f === 'air' ? jauh : jauh * .62); K2.lookAt(0, y, 0); R2.render(S2, K2); siapG[k] = R2.domElement.toDataURL('image/png'); S2.remove(g); return siapG[k];
 }

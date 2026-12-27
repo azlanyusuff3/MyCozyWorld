@@ -2,9 +2,17 @@
 python3 lepas-maghrib/sprites/makanan.py --semak   semak sahaja"""
 import os, sys
 import numpy as np
-from PIL import Image
+from PIL import Image, ImageDraw
 D = os.path.dirname(os.path.abspath(__file__)); S = D + '/sheets/'; SEMAK = '--semak' in sys.argv
 NAMA = ['apam', 'satay', 'ckt', 'lekor', 'gunting', 'nasi', 'kuih', 'bekas1', 'bekas2']; ASAS = {'apam': 3, 'satay': 3, 'ckt': 3, 'lekor': 3, 'gunting': 4}
+def sayur(h):
+    """Mangkuk sayur (kotak 5) terlukis jadi telur. Timbun semula dengan sayur dari f_nasi kotak 4."""
+    s = Image.open(D + '/makan_nasi.webp').crop((0, 512, 512, 1024)); s = s.crop(s.getbbox())
+    w = Image.new('RGBA', (1024, 1024)); ImageDraw.Draw(w).ellipse((190, 338, 834, 642), fill=(38, 74, 20, 255)); h.alpha_composite(w.resize((512, 512), Image.LANCZOS), (512, 512))
+    letak = [(-88, -52), (0, -64), (88, -50), (-104, -22), (100, -20), (-48, -34), (46, -34), (-62, 0), (62, 0), (0, -14), (0, 14), (-20, -44), (28, -8)]
+    for i, (x, y) in enumerate(letak):
+        t = s.resize((int(s.width * 1.12), int(s.height * 1.12)), Image.LANCZOS).rotate([0, 25, -20, 180, 160][i % 5], expand=True, resample=Image.BICUBIC); h.alpha_composite(t, (768 + x - t.width // 2, 768 + y - t.height // 2))
+    return h
 siap = gagal = 0
 for n in NAMA:
     f = S + 'f_' + n + '.png'
@@ -25,5 +33,8 @@ for n in NAMA:
         if max(cx) - min(cx) > 26 or max(cy) - min(cy) > 34: mas.append('asas tak setempat')
     if mas: print('XX ', n, '; '.join(mas)); gagal += 1; continue
     print('OK ', n, [f'{x[2] - x[0]}x{x[3] - x[1]}' for x in bb]); siap += 1
-    if not SEMAK: c = np.clip((a - m[..., None] * np.array([255, 0, 255])) / np.maximum(al, .1)[..., None], 0, 255); Image.fromarray(np.dstack([c, al * 255]).astype(np.uint8)).save(f'{D}/makan_{n}.webp', quality=88, method=6)
+    if not SEMAK:
+        c = np.clip((a - m[..., None] * np.array([255, 0, 255])) / np.maximum(al, .1)[..., None], 0, 255); h = Image.fromarray(np.dstack([c, al * 255]).astype(np.uint8))
+        if n == 'bekas2': h = sayur(h)
+        h.save(f'{D}/makan_{n}.webp', quality=88, method=6)
 print(siap, 'daripada', len(NAMA), 'siap'); sys.exit(1 if gagal else 0)
