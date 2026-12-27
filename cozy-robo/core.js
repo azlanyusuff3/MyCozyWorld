@@ -84,7 +84,7 @@
     const rl = bot.rule || '', B = bot.parts, body = PART.badan[B.badan.s], b = buff || 1, core = Math.round(body.core * mult(B.badan.lv) * b), p = {};
     for (const k of SLOTS) if (k !== 'badan') { const mx = Math.round(RULE.part * PART[k][B[k].s].hp * mult(B[k].lv) * b); p[k] = { hp: mx, max: mx, on: true, loose: false }; }
     return { rl, big: rl === 'gergasi' ? 1.28 : 1, fury: 0, re: {}, hold: null, bot, body, x, y: 0, vx: 0, vy: 0, face, hp: core, max: core, p, meter: 0, guard: 100, guardT: 0, st: 'idle', t: 0, mv: null, mvId: '', serial: 0, hit: false, conn: false, stun: 0,
-      combo: 0, juggle: 0, inv: 0, tgt: 'badan', loot: [], buf: { l: 0, h: 0, s: 0, u: 0, t: 0 }, tapT: 99, tapDir: 0, lastX: 0, backT: 0, air2: 0, disc: 0, dirX: 0, burn: 0, cold: 0, ice: 0, oil: 0, psn: 0, slip: 0, ghost: 0, shrug: 0, saved: 0, furyT: 0, dua: 0, stat: { hit: 0, dmg: 0, tear: 0 } };
+      combo: 0, juggle: 0, inv: 0, tgt: 'badan', loot: [], buf: { l: 0, h: 0, s: 0, u: 0, t: 0 }, tapT: 99, tapDir: 0, lastX: 0, backT: 0, air2: 0, disc: 0, dirX: 0, burn: 0, cold: 0, ice: 0, oil: 0, psn: 0, slip: 0, ghost: 0, shrug: 0, saved: 0, furyT: 0, dua: 0, mag: 0, stat: { hit: 0, dmg: 0, tear: 0, clean: 0, sp: 0, thr: 0, air: 0, par: 0, ks: {}, first: '', cb: {} } };
   }
 
   class Game {
@@ -104,7 +104,7 @@
       return [Object.assign({ id: 'S', special: 1, heavy: 1, step: 0 }, PART.kepala[B.kepala.s].S), mult(B.kepala.lv)];
     }
     start(f, id) {
-      if (id === 'S') { f.meter -= COST; this.stop = 10; }
+      if (id === 'S') { f.meter -= COST; this.stop = 10; f.stat.sp++; }
       const [m, k] = this.move(f, id); this.set(f, 'atk'); f.mv = m; f.mvId = id; f.pow = k; f.hit = f.conn = false; f.serial++; if (!m.air) f.vx = 0;
       this.emit(id === 'S' ? 'special' : 'swing', { i: this.f.indexOf(f), id });
     }
@@ -145,7 +145,7 @@
 
     control(f, o, n, live) {
       if (f.burn > 0) { f.burn--; if (live && f.burn % 15 === 0) { const d = 5 * mult(o.bot.parts.badan.lv); f.hp = Math.max(1, f.hp - d * 0.7); for (const k in f.p) if (f.p[k].on) { f.p[k].hp = Math.max(1, f.p[k].hp - d); this.shaky(f, k); } } }
-      for (const k of ['oil', 'slip', 'ghost', 'ice']) if (f[k] > 0) f[k]--; if (f.psn > 0) { f.psn--; if (live && f.psn % 20 === 0) f.hp = Math.max(1, f.hp - 7 * mult(o.bot.parts.senjata.lv)); }
+      for (const k of ['oil', 'slip', 'ghost', 'ice', 'mag']) if (f[k] > 0) f[k]--; if (f.psn > 0) { f.psn--; if (live && f.psn % 20 === 0) f.hp = Math.max(1, f.hp - 7 * mult(o.bot.parts.senjata.lv)); }
  if (f.cold > 0) { f.cold--; if (this.tick % 3 === 0) return; } // sejuk: satu pertiga lebih perlahan
       f.t++; if (f.inv > 0) f.inv--; const L = this.legs(f), x = n.x || 0, slow = f.body.walk * (f.rl === 'gergasi' ? 0.82 : 1 + f.fury * 0.06);
       if (live && f.rl) {
@@ -214,13 +214,19 @@
       }
       if (f.x < WALL || f.x > W - WALL) { f.x = clamp(f.x, WALL, W - WALL); if (f.st === 'air' && Math.abs(f.vx) > 7) { f.vx *= -0.45; this.emit('wall', { x: f.x, y: f.y + 70 }); this.slam(f, o); } }
     }
-    slam(f, o) { if (this.phase !== 'fight') return; const k = this.pw(o, 'senjata', 'spring') * 38 * mult(o.bot.parts.senjata.lv) * (this.bonus(o, 'spring') ? 2 : 1); if (k && f.lastBy === 'H') { f.hp = Math.max(1, f.hp - k); this.emit('slamhit', { i: this.f.indexOf(f), x: f.x, y: f.y + 70, dmg: Math.round(k) }); } }
-    ignite(o, f, n) { if (n > 0) { if (o.oil > 0) { o.oil = 0; o.hp = Math.max(1, o.hp - 60 * mult(f.bot.parts.badan.lv)); this.emit('boom', { x: o.x, y: o.y + 60 }); this.emit('oilfire', { i: this.f.indexOf(o) }); } if (!o.burn) this.emit('burn', { i: this.f.indexOf(o) }); o.burn = Math.min(420, Math.max(o.burn, 0) + n * (this.bonus(f, 'api') ? 2 : 1)); } }
+    slam(f, o) { if (this.phase !== 'fight') return; if (f.burn > 0 && f.lastBy === 'H' && this.pw(o, 'senjata', 'spring')) { f.burn = 0; this.burst(f, o, 62); this.combo(o, f, 'bom'); } const k = this.pw(o, 'senjata', 'spring') * 38 * mult(o.bot.parts.senjata.lv) * (this.bonus(o, 'spring') ? 2 : 1); if (k && f.lastBy === 'H') { f.hp = Math.max(1, f.hp - k); this.emit('slamhit', { i: this.f.indexOf(f), x: f.x, y: f.y + 70, dmg: Math.round(k) }); } }
+    ignite(o, f, n) { if (n > 0) { if (o.oil > 0) { o.oil = 0; this.burst(o, f, 60); this.combo(f, o, 'minyakapi'); } if (!o.burn) this.emit('burn', { i: this.f.indexOf(o) }); o.burn = Math.min(420, Math.max(o.burn, 0) + n * (this.bonus(f, 'api') ? 2 : 1)); } }
     // Part atas lantai: part lawan boleh dibaling, part sendiri boleh dipasang balik
     near(f) { const i = this.f.indexOf(f); let b = null, m = 78; if (f.y > 0) return null; for (const q of this.fl) { const d = Math.abs(q.x - f.x); if (d < m && q.y < 40 && !(q.by === i && f.p[q.k].on)) { m = d; b = q; } } return b; }
     grab(f, q) { const i = this.f.indexOf(f); this.fl = this.fl.filter(z => z !== q); if (q.by === i) { const p = f.p[q.k]; p.on = true; p.hp = p.max * 0.45; p.loose = false; const o = this.f[1 - i]; o.loot = o.loot.filter(z => z !== q.k); delete f.re[q.k]; this.set(f, 'block'); f.stun = 30; this.emit('refit', { i, k: q.k, x: f.x, y: f.y + AIMY[q.k] }); } else { f.hold = q; this.set(f, 'block'); f.stun = 9; this.emit('grab', { i }); } }
     floor() { for (const q of this.fl) { if (q.y <= 26 && !q.vy && Math.abs(q.vx) < 0.05) continue; q.x += q.vx; q.y += q.vy; q.vy -= 0.6; q.a += q.va; if (q.y < 26) { q.y = 26; if (q.vy < -3) this.emit('clank', { x: q.x }); q.vy *= -0.42; q.vx *= 0.62; q.va *= 0.5; if (Math.abs(q.vy) < 1) q.vy = 0; } if (q.y <= 26 && !q.vy) { q.vx *= 0.7; q.va = 0; } q.x = clamp(q.x, WALL, W - WALL); }
       for (const f of this.f) if (f.hold && (f.st === 'air' || f.st === 'dizzy')) { const q = f.hold; f.hold = null; Object.assign(q, { x: f.x, y: f.y + 120, vx: -f.face * 3, vy: 6, va: 0.2 }); this.fl.push(q); } }
+    combo(f, o, id) { f.stat.cb[id] = 1; this.emit('combo', { i: this.f.indexOf(f), id, x: o.x, y: o.y }); }
+    burst(o, f, d) { o.hp = Math.max(1, o.hp - d * mult(f.bot.parts.badan.lv)); this.emit('boom', { x: o.x, y: o.y + 60 }); }
+    volt(f, o) { // pukulan elektrik: semak minyak, lepas tu magnet
+      if (o.oil > 0) { o.oil = 0; this.spread(f, o, 'badan', 24 * mult(f.bot.parts.badan.lv), 1); o.jolt = 1; this.combo(f, o, 'litar'); }
+      else if (o.mag > 0) { o.mag = 0; const n = Math.min(30, o.meter); o.meter -= n; f.meter = Math.min(100, f.meter + 15 + n); this.combo(f, o, 'arus'); }
+    }
     puddle(f, x, r, t) { t *= this.bonus(f, 'minyak') ? 2 : 1; const i = this.f.indexOf(f), q = this.pd.find(q => q.i === i && Math.abs(q.x - x) < 60); if (q) { q.r = Math.max(q.r, r); q.t = Math.max(q.t, t); return; } this.pd.push({ i, x, r, t }); if (this.pd.length > 6) this.pd.shift(); this.emit('oil', { x }); }
     puddles() { // bergerak atas minyak = tergelincir. Berdiri diam atau lompat, selamat.
       this.pd = this.pd.filter(q => --q.t > 0); for (const q of this.pd) { const f = this.f[q.i], o = this.f[1 - q.i]; if (o.slip > 0 || o.y > 0 || !(o.st === 'dash' || o.st === 'walk' && o.t > 14) || Math.abs(o.x - q.x) > q.r || o.inv > 0 || this.pw(o, 'kaki', 'minyak') || this.pw(o, 'kaki', 'hantu')) continue;
@@ -228,7 +234,7 @@
     }
     leech(f, d) { if (d <= 0 || f.hp <= 0 || f.hp >= f.max) return; f.hp = Math.min(f.max, f.hp + d); this.emit('leech', { i: this.f.indexOf(f) }); }
     spread(f, o, tgt, d, all) { const l = Object.keys(o.p).filter(k => k !== tgt && o.p[k].on); if (!l.length) return; d *= this.bonus(f, 'elektrik') ? 2 : 1; const q = all ? l : [l[this.tick % l.length]]; for (const k of q) { o.p[k].hp = Math.max(1, o.p[k].hp - d); this.shaky(o, k); } this.emit('arc', { i: this.f.indexOf(o), a: tgt, b: q }); }
-    chill(o, n) { if (n > 0) { if (!o.cold) this.emit('cold', { i: this.f.indexOf(o) }); o.cold = Math.max(o.cold, n); } }
+    chill(o, n) { if (n > 0) { if (o.burn > 0) { const f = this.f[1 - this.f.indexOf(o)], q = mult(f.bot.parts.badan.lv); o.burn = 0; for (const k in o.p) if (o.p[k].on) { o.p[k].hp = Math.max(1, o.p[k].hp - 34 * q); this.shaky(o, k); } o.hp = Math.max(1, o.hp - 40 * q); this.emit('steam', { x: o.x, y: o.y + 80 }); this.combo(f, o, 'wap'); } if (!o.cold) this.emit('cold', { i: this.f.indexOf(o) }); o.cold = Math.max(o.cold, n); } }
     shaky(o, k) { const p = o.p[k]; if (!p.loose && p.hp <= p.max * RULE.loose) { p.loose = true; this.emit('loose', { i: this.f.indexOf(o), k, x: o.x, y: o.y + AIMY[k] }); } }
     push() {
       const [a, b] = this.f; if (this.f.some(f => this.pw(f, 'kaki', 'hantu') || f.ghost > 0)) return; if (Math.abs(a.y - b.y) > 110 || [a, b].some(f => f.st === 'down' || f.st === 'air' || f.mv && f.mv.leap)) return;
@@ -263,7 +269,7 @@
       if (guard) {
         o.face = f.x >= o.x ? 1 : -1;
         if (o.st !== 'block' && o.backT <= 8 && !m.pierce) { // block tepat
-          this.stop = 14; o.meter = Math.min(100, o.meter + 15); this.set(o, 'idle'); o.inv = 8; if (!p) { this.set(f, 'hurt'); f.stun = 30; f.vx = -dir * 6; f.y = 0; f.vy = 0; } this.emit('parry', { x, y, i: 1 - i }); return;
+          this.stop = 14; o.meter = Math.min(100, o.meter + 15); this.set(o, 'idle'); o.inv = 8; if (!p) { this.set(f, 'hurt'); f.stun = 30; f.vx = -dir * 6; f.y = 0; f.vy = 0; } o.stat.par++; this.emit('parry', { x, y, i: 1 - i }); return;
         }
         o.guard -= m.gd * (o.body.guard || 1); o.guardT = 70; o.vx = dir * Math.abs(m.kb) * 1.1 * o.body.kb; this.stop = Math.min(8, m.stop); f.meter = Math.min(100, f.meter + 2);
         const chip = Math.round(m.dmg * pow * (m.pierce || (m.special ? 0.1 : 0))); if (chip) { this.hurt(f, o, tgt, chip, 1); o.hp = Math.max(1, o.hp); }
@@ -274,19 +280,23 @@
       if (o.rl === 'gergasi' && m.light && o.y <= 0) { this.hurt(f, o, tgt, m.dmg * pow * 0.8, 0, m); this.stop = 4; this.emit('hit', { x, y, i, id: m.id, armor: 1, dmg: 0 }); if (o.hp > 0) return; }
       if (o.st === 'atk' && o.mv.armor && m.light) { this.hurt(f, o, tgt, m.dmg * pow * 0.5, 1); this.stop = 4; this.emit('hit', { x, y, i, id: m.id, armor: 1, dmg: 0 }); if (o.hp > 0) return; }
       const counter = o.st === 'atk' && o.t < o.mv.s + o.mv.a && !o.combo, air = o.y > 0 || o.st === 'air';
-      o.combo++; const dmg = m.dmg * pow * Math.max(0.4, 1 - 0.09 * (o.combo - 1)) * (counter ? 1.2 : 1);
-      o.lastBy = m.id; const tore = this.hurt(f, o, tgt, dmg, 0, m); f.stat.hit++; f.stat.dmg += dmg;
+      o.combo++; let dmg = m.dmg * pow * Math.max(0.4, 1 - 0.09 * (o.combo - 1)) * (counter ? 1.2 : 1);
+      o.lastBy = m.id; o.jolt = 0; if (o.ice > 0 && m.heavy && !m.freeze) { o.ice = 0; dmg *= 1.6; if (tgt !== 'badan') o.p[tgt].hp = Math.max(1, o.p[tgt].hp - dmg * 0.5); this.emit('shatter', { x: o.x, y: o.y + 85 }); this.combo(f, o, 'pecah'); }
+      const tore = this.hurt(f, o, tgt, dmg, 0, m); f.stat.hit++; f.stat.dmg += dmg; if (m.id === 'A') f.stat.air++; if (m.id === 'T') f.stat.thr++;
       f.meter = Math.min(100, f.meter + (m.special ? 0 : m.dmg * 0.12 * f.body.meter)); o.meter = Math.min(100, o.meter + m.dmg * 0.07 * o.body.meter);
       this.stop = m.stop + (counter ? 3 : 0) + (tore ? 14 : 0); o.face = -dir;
       this.emit('hit', { x, y, i, id: m.id, heavy: m.special ? 2 : m.heavy ? 1 : 0, dmg: Math.round(dmg), counter, tgt });
       const i0 = m.id[0]; if (i0 === 'L') { this.ignite(o, f, 42 * this.pw(f, 'tangan', 'api')); if (m.id === 'L3') this.chill(o, 90 * this.pw(f, 'tangan', 'ais')); const mg = Math.min(o.meter, 5 * this.pw(f, 'tangan', 'magnet')); o.meter -= mg; f.meter = Math.min(100, f.meter + mg); }
-      if (i0 === 'L') { const e = this.pw(f, 'tangan', 'elektrik'); if (e) this.spread(f, o, tgt, dmg * 0.5 * e); if (m.id === 'L3' && this.pw(f, 'tangan', 'minyak')) this.puddle(f, o.x, 50, 240 * this.pw(f, 'tangan', 'minyak')); this.leech(f, dmg * 0.18 * this.pw(f, 'tangan', 'hantu') * (this.bonus(f, 'hantu') ? 2 : 1)); }
-      if (i0 === 'H') { const e = this.pw(f, 'senjata', 'elektrik'); if (e) this.spread(f, o, tgt, dmg * 0.3 * e, 1); }
+      if (i0 === 'L') { const e = this.pw(f, 'tangan', 'elektrik'); if (e) { this.spread(f, o, tgt, dmg * 0.5 * e); this.volt(f, o); } if (m.id === 'L3' && this.pw(f, 'tangan', 'minyak')) this.puddle(f, o.x, 50, 240 * this.pw(f, 'tangan', 'minyak')); { const h = this.pw(f, 'tangan', 'hantu'), tox = h && o.psn > 0; if (tox && !(f.sdt > this.tick - 240)) { f.sdt = this.tick; this.combo(f, o, 'sedut'); } this.leech(f, dmg * 0.18 * h * (this.bonus(f, 'hantu') ? 2 : 1) * (tox ? 3 : 1)); } }
+      if (i0 === 'H') { const e = this.pw(f, 'senjata', 'elektrik'); if (e) { this.spread(f, o, tgt, dmg * 0.3 * e, 1); this.volt(f, o); } }
+      if (m.bolt) this.volt(f, o); if (m.pull || i0 === 'L' && this.pw(f, 'tangan', 'magnet') || i0 === 'H' && this.pw(f, 'senjata', 'magnet')) o.mag = 150;
       if (!p && f.hp > 1) { const e = this.pw(o, 'badan', 'elektrik'); if (e) { f.hp = Math.max(1, f.hp - dmg * 0.15 * e); this.emit('zapback', { i, x: f.x, y: f.y + 95 }); } }
       if (m.burn) this.ignite(o, f, m.burn * KT[tier(f.bot.parts[i0 === 'S' ? 'kepala' : 'senjata'].lv)]);
       if (!p) { this.chill(f, 30 * this.pw(o, 'badan', 'ais')); if (m.light && this.pw(o, 'badan', 'spring') && !m.air) f.vx = -dir * 6 * this.pw(o, 'badan', 'spring'); }
+      if (m.freeze) this.chill(o, 60);
       if (m.freeze && !tore && !air) { this.set(o, 'hurt'); o.stun = m.hs * (i0 === 'S' ? KT[tier(f.bot.parts.kepala.lv)] : 1); o.ice = o.stun; o.vx = 0; o.cold = Math.max(o.cold, o.stun + 60); this.emit('freeze', { i: 1 - i, x: o.x, y: o.y + 80 }); return; }
       if (m.pull) { this.set(o, 'hurt'); o.stun = m.hs; o.vx = -dir * Math.max(0, Math.abs(o.x - f.x) - 105) * 0.142; o.y = 0; o.vy = 0; f.t = Math.max(f.t, m.s + m.a + m.r - 6); return; }
+      if (o.jolt && !air && !tore) { this.set(o, 'hurt'); o.stun = 58; o.vx = 0; return; }
       if (m.launch || air || tore) { if (air) o.juggle++; this.set(o, 'air'); o.bounced = 0; o.y = Math.max(1, o.y); o.vy = (m.launch || 7) * (air ? 0.75 : 1); o.vx = dir * Math.abs(m.kb) * 0.7 * o.body.kb; }
       else { this.set(o, 'hurt'); o.stun = Math.max(10, m.hs - Math.max(0, o.combo - 4) * 2) + (counter ? 5 : 0); o.vx = dir * m.kb * (m.kb > 0 ? o.body.kb : Math.abs(o.x - f.x) > 100 ? 1 : 0); }
       if (!p && m.kb > 0 && (o.x <= WALL + 4 && dir < 0 || o.x >= W - WALL - 4 && dir > 0)) f.vx = -dir * m.kb * 0.7;
@@ -299,7 +309,7 @@
       const p = o.p[tgt], i = this.f.indexOf(o), was = p.loose, ri = m && (m.id[0] === 'L' ? 1 + 0.5 * this.pw(f, 'tangan', 'gerudi') : m.id === 'H' ? 1 + 0.35 * this.pw(f, 'senjata', 'gerudi') : 1) || 1;
       if (!solid) o.hp = Math.max(0, o.hp - dmg * RULE.toCore); p.hp -= dmg * RULE.toPart * ri * (this.bonus(f, 'gerudi') ? 1.25 : 1); this.shaky(o, tgt); alive(); const reap = m && m.id === 'H' && this.pw(f, 'senjata', 'hantu') && p.hp <= p.max * 0.5; if (reap) p.loose = true;
       if (!chip && m && m.heavy && p.loose && (was || reap || p.hp <= 0)) { // HENTAM / Rampas = cabut elok. Special lain = hancur.
-        p.on = false; p.hp = 0; const clean = !m.special || !!m.clean; if (o.rl === 'cicak' && clean) o.re[tgt] = 660; if (clean) { if (!f.loot.includes(tgt)) f.loot.push(tgt); const d = Math.sign(o.x - f.x) || 1; this.fl.push({ k: tgt, s: o.bot.parts[tgt].s, lv: o.bot.parts[tgt].lv, by: i, x: o.x, y: o.y + AIMY[tgt], vx: d * (3 + (this.tick % 7) * 0.4), vy: 14, a: 0, va: d * 0.23, face: o.face }); if (this.fl.length > 8) this.fl.shift(); } f.stat.tear++; if (this.bonus(f, 'magnet')) { f.hp = Math.min(f.max, f.hp + f.max * 0.12); this.emit('heal', { i: 1 - i, x: f.x, y: f.y + 130, n: Math.round(f.max * 0.12) }); } this.emit('tear', { i, k: tgt, s: o.bot.parts[tgt].s, clean, x: o.x, y: o.y + AIMY[tgt], d: Math.sign(o.x - f.x) || 1 }); return true;
+        p.on = false; p.hp = 0; const clean = !m.special || !!m.clean; if (o.rl === 'cicak' && clean) o.re[tgt] = 660; if (clean) { if (!f.loot.includes(tgt)) f.loot.push(tgt); const d = Math.sign(o.x - f.x) || 1; this.fl.push({ k: tgt, s: o.bot.parts[tgt].s, lv: o.bot.parts[tgt].lv, by: i, x: o.x, y: o.y + AIMY[tgt], vx: d * (3 + (this.tick % 7) * 0.4), vy: 14, a: 0, va: d * 0.23, face: o.face }); if (this.fl.length > 8) this.fl.shift(); } f.stat.tear++; if (!f.stat.first) f.stat.first = tgt; if (clean) { f.stat.clean++; f.stat.ks[tgt] = 1; } if (this.bonus(f, 'magnet')) { f.hp = Math.min(f.max, f.hp + f.max * 0.12); this.emit('heal', { i: 1 - i, x: f.x, y: f.y + 130, n: Math.round(f.max * 0.12) }); } this.emit('tear', { i, k: tgt, s: o.bot.parts[tgt].s, clean, x: o.x, y: o.y + AIMY[tgt], d: Math.sign(o.x - f.x) || 1 }); return true;
       }
       p.hp = Math.max(1, p.hp); return false;
     }
@@ -359,14 +369,14 @@
   /* ---------- Kempen: robot kekal, liga tanpa penamat ---------- */
   const N1 = ['Si', 'Abang', 'Tok', 'Mat', 'Awang', 'Cik', 'Pak', 'Kapten'], N2 = ['Karat', 'Skru', 'Piston', 'Bolt', 'Dentum', 'Gegar', 'Ekzos', 'Radiator', 'Klac', 'Tayar', 'Bateri', 'Gris', 'Kuali', 'Enjin', 'Wayar', 'Zink'];
   const at = (a, r) => a[Math.floor(r() * a.length)];
-  const newSave = () => { const parts = {}; for (const k of SLOTS) parts[k] = { s: 'asas', lv: 1 }; return { v: 1, parts, bag: [], cap: RULE.slot0, win: 0, lose: 0, streak: 0, best: 0, torn: 0, rival: null, foes: null, boss: 0, bossAt: RULE.bossEvery, bossF: null, g6: 1, got: {}, g5: 1 }; };
+  const newSave = () => { const parts = {}; for (const k of SLOTS) parts[k] = { s: 'asas', lv: 1 }; return { v: 1, parts, bag: [], cap: RULE.slot0, win: 0, lose: 0, streak: 0, best: 0, torn: 0, rival: null, foes: null, boss: 0, bossAt: RULE.bossEvery, bossF: null, g6: 1, got: {}, skru: 0, buku: {}, g5: 1 }; };
   const rankLv = s => 1 + Math.floor(s.win * 0.2); // naik satu level setiap 5 menang
   const baseLv = s => Math.max(1, rankLv(s) - 1); // part asas ikut naik sikit supaya kalah tak buat kau tersekat
   function makeFoe(s, k, r) { // k: 0 mudah, 1 seimbang, 2 susah, 3 lawan slot
     r = r || Math.random; const lv = Math.max(1, rankLv(s) + [-1, 0, 1, 1][k]), parts = {}, open = SETS.slice(1).filter(q => (s.boss || 0) >= BUKA[q]), th = at(open, r);
     for (const c of SLOTS) { const rust = r() < (Math.max(0.1, 0.5 - s.win * 0.01)); parts[c] = { s: rust ? 'asas' : r() < 0.5 ? th : at(open, r), lv: Math.max(1, lv + (r() < 0.12 ? 1 : 0)) }; }
     if (SLOTS.every(c => c === 'badan' || parts[c].s === 'asas')) parts[at(['tangan', 'senjata', 'kaki', 'kepala'], r)].s = th;
-    return { n: at(N1, r) + ' ' + at(N2, r), parts, k, lv, sifat: at(Object.keys(SIFAT), r), hue: Math.floor(r() * 360) };
+    return { n: at(N1, r) + ' ' + at(N2, r), parts, k, lv, sifat: at(Object.keys(SIFAT), r), cab: at(Object.keys(CABAR), r), hue: Math.floor(r() * 360) };
   }
   const foeQ = (s, k) => clamp(0.02 + s.win * 0.011 + [-0.08, 0, 0.14, 0.2][k] + Math.min(0.1, s.streak * 0.012), 0, 0.85);
   const foeBuff = (k, win = 99) => [0.72, 0.84, 1, 1.12][k] * (0.78 + 0.22 * Math.min(1, win / 14)); // mula-mula lembut, penuh selepas 14 menang
@@ -379,6 +389,23 @@
     gergasi: { n: 'Gergasi Besi', t: 'Besar dan tak goyah kena Pukul. Hanya Hentam, Special dan balingan buat dia terhuyung.' },
     marah: { n: 'Enjin Panas', t: 'Setiap 15 saat dia makin laju dan makin kuat. Habiskan cepat.' },
   };
+  // Combo antara set: a = apa yang kena dulu, b = apa yang menyambung. Pemain jumpa sendiri, lepas tu tercatat dalam Buku combo.
+  const COMBO = {
+    minyakapi: { n: 'Minyak Meletup', a: 'minyak', b: 'api', t: 'Lawan yang berminyak kena api. Letupan besar.' },
+    pecah: { n: 'Pecah Berkecai', a: 'ais', b: 'hentam', t: 'Hentam lawan yang sedang beku. Damage naik 60%, part cepat longgar.' },
+    litar: { n: 'Litar Pintas', a: 'minyak', b: 'elektrik', t: 'Lawan yang berminyak kena elektrik. Dia kejang.' },
+    wap: { n: 'Wap Panas', a: 'api', b: 'ais', t: 'Lawan yang terbakar kena sejuk. Semua part dia rosak sekali gus.' },
+    arus: { n: 'Arus Magnet', a: 'magnet', b: 'elektrik', t: 'Lawan yang kena magnet disambung elektrik. Curi bar Special dia.' },
+    sedut: { n: 'Sedut Racun', a: 'racun', b: 'hantu', t: 'Cakar Roh pada lawan yang beracun. Curi nyawa tiga kali ganda.' },
+    bom: { n: 'Bom Api', a: 'api', b: 'spring', t: 'Hempas lawan yang terbakar guna Tukul Spring. Meletup bila cecah lantai.' },
+  };
+  // Cabaran kecil: ok(f, o) dikira bila menang. Ganjaran skru.
+  const CABAR = {
+    tiadaspecial: { t: 'Menang tanpa guna Special', ok: f => !f.stat.sp }, cabut3: { t: 'Cabut elok 3 part', ok: f => f.stat.clean > 2 }, kakitangan: { t: 'Cabut kaki dan tangan dia', ok: f => f.stat.ks.kaki && f.stat.ks.tangan },
+    kepala: { t: 'Cabut kepala dia', ok: f => !!f.stat.ks.kepala }, senjata: { t: 'Cabut senjata dia dulu sebelum part lain', ok: f => f.stat.first === 'senjata' }, baling: { t: 'Baling satu part sampai kena', ok: f => f.stat.thr > 0 },
+    utuh: { t: 'Jangan bagi part kau tercabut', ok: (f, o) => !o.stat.tear }, separuh: { t: 'Menang dengan lebih separuh nyawa', ok: f => f.hp > f.max * 0.5 }, udara: { t: 'Kena 3 tendangan udara', ok: f => f.stat.air > 2 }, tepat: { t: 'Buat 2 block tepat', ok: f => f.stat.par > 1 },
+  };
+  const upCost = lv => 2 + Math.floor(lv / 2), upMax = s => rankLv(s) + 2; // harga skru naik level, had ikut kemajuan
   const next = s => SETS.find(q => BUKA[q] > (s.boss || 0));
   function makeBoss(s, r) { r = r || Math.random; const b = ['dua', 'kebal', 'cicak', 'marah', 'cermin', 'gergasi'], rule = b[(s.boss || 0) % b.length], f = makeFoe(s, 3, r), th = next(s) || at(SETS.slice(1), r); for (const k of SLOTS) f.parts[k] = { s: th, lv: f.lv }; return Object.assign(f, { n: BOS[rule].n, rule, boss: 1 }); }
   const mirror = (f, parts) => { if (f.rule === 'cermin') for (const k of SLOTS) f.parts[k] = { s: parts[k].s, lv: Math.max(f.lv, parts[k].lv) }; return f; };
@@ -400,6 +427,6 @@
 
   const setOf = parts => { const n = {}; for (const k of SLOTS) n[parts[k].s] = (n[parts[k].s] || 0) + 1; return SETS.find(q => n[q] > 2) || null; };
   const note = (s, k, q, lv) => { if (q !== 'asas') s.got[k + '_' + q] = Math.max(s.got[k + '_' + q] || 0, lv); }; // pernah dapat (untuk koleksi & mod 2 orang nanti)
-  const API = { BOS, LVT, makeBoss, mirror, next, note, TAHAP, BONUS, BUKA, tier, setOf, W, WALL, HALF, COST, SLOTS, AIM, SETS, AIMY, RULE, PART, SIFAT, Game, AI, mult, newSave, rankLv, baseLv, makeFoe, foeQ, foeBuff, offers, won, lost, upkeep };
+  const API = { COMBO, CABAR, upCost, upMax, BOS, LVT, makeBoss, mirror, next, note, TAHAP, BONUS, BUKA, tier, setOf, W, WALL, HALF, COST, SLOTS, AIM, SETS, AIMY, RULE, PART, SIFAT, Game, AI, mult, newSave, rankLv, baseLv, makeFoe, foeQ, foeBuff, offers, won, lost, upkeep };
   if (typeof module !== 'undefined') module.exports = API; else root.CR = API;
 })(typeof window !== 'undefined' ? window : globalThis);

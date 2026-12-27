@@ -27,7 +27,7 @@
     if (e > 1) { if (s === 'spring') link('coil', ex + sn * L2, ey + cs * L2, b, e + 4, far); else link('rod', ex + sn * (L2 - 3), ey + cs * (L2 - 3), b, e + 6, far); }
     const end = () => { if (kind === 'S' && s === 'gerudi') put('mata_' + (Math.floor(T * (act ? 1.1 : 0.12)) % 6 + 6) % 6, wx, wy, b, 1, far); else put(`${s}_hujung${kind}`, wx, wy, b, 1, far); if (kind === 'S' && s === 'magnet' && !(o && o.gone)) { c.save(); c.translate(wx + sn * 21, wy + cs * 21); disc(c, act ? T * 3 : T * 0.4, far); c.restore(); } };
     if (kind === 'S' && s !== 'gerudi') { end(); put(`${s}_fore${kind}`, ex, ey, b, 1, far); } else { put(`${s}_fore${kind}`, ex, ey, b, 1, far); end(); }
-    if (kind === 'T' && s === 'magnet' && act) zap(wx + sn * 36, wy + cs * 36, 15, T); skala(KB, () => put(s + '_bahu', x0, y0, clamp(a * 0.35, -0.5, 0.7), 1, far));
+    if (kind === 'T' && s === 'magnet' && act) zap(wx + sn * 36, wy + cs * 36, 15, T); skala(KB, () => put(s + '_bahu', x0, y0, clamp(a * 0.1, -0.12, 0.2), 1, far)); // bahu hampir tetap pada badan
   }
   function zap(x, y, r, T) { c.strokeStyle = '#a5ecff'; c.lineWidth = 2.4; c.lineCap = 'round'; for (let i = 0; i < 3; i++) { const a = i * 2.1 + T * 0.9; c.beginPath(); c.moveTo(x, y); c.lineTo(x + Math.cos(a) * r * 0.5 + 3, y + Math.sin(a) * r * 0.5 - 3); c.lineTo(x + Math.cos(a) * r, y + Math.sin(a) * r); c.stroke(); } }
   function disc(ctx, T, far) { const o = c; c = ctx; put('cakera', 0, 0, T * 0.12, 1, far); c = o; }
@@ -39,13 +39,19 @@
   }
   function glow(x, y, T) { c.save(); c.globalCompositeOperation = 'lighter'; for (let i = 0; i < 3; i++) { const k = (T * 0.035 + i / 3) % 1; c.globalAlpha = (1 - k) * 0.55; c.fillStyle = '#45ccff'; c.beginPath(); c.ellipse(x, y + k * 11, 12 - k * 2, 4 - k, 0, 0, TAU); c.fill(); } c.restore(); }
 
-  /* Mimik muka: cahaya mata atas visor. [x, y, jarak, saiz] ikut bentuk kepala */
-  const EYE = { asas: [16, -21, 11, 1], gerudi: [17, -24.5, 11, 0.92], spring: [17, -28, 12, 1.12], magnet: [16.5, -25.5, 10.5, 0.9], api: [16.5, -26, 10.5, 0.92], ais: [17, -25, 11, 1], elektrik: [16.5, -26, 11, 0.95], minyak: [18, -26.5, 11, 0.9], hantu: [17, -26, 12, 1.12] };
+  /* Mata: dilukis atas satah depan visor, ikut unjuran kamera sebenar model.js (YAW .70, EL .10).
+     Satah muka menghadap +x: bergerak ke kiri muka (z) = bergerak di skrin sebanyak (-UX, +UY). [depan visor, tinggi tengah, jarak mata, separuh tinggi, bentuk] */
+  const YAW = 0.70, EL = 0.10, UX = Math.sin(YAW), UY = Math.cos(YAW) * Math.sin(EL), FX = Math.cos(YAW), FY = Math.sin(YAW) * Math.sin(EL);
+  const unjur = (x, y, z) => [x * FX - z * UX, -(y * Math.cos(EL) - x * FY - z * UY)];
+  const EYE = { asas: [23.6, 25, 9.5, 3.4, 0], gerudi: [24, 25, 9.5, 3.8, 0], spring: [29.1, 28, 10.5, 5.4, 1], magnet: [22.6, 26, 9.5, 3.6, 0], api: [23.6, 26, 9.5, 3.8, 0], ais: [29.1, 25, 10, 4.6, 1], elektrik: [23.6, 26, 9.5, 3.8, 0], minyak: [30.6, 27, 9.5, 4.2, 1], hantu: [28.1, 26, 8.5, 4.6, 0] };
   function eyes(s, mood, T) {
-    const [X, Y, G, K] = EYE[s], col = PAL[s].glow; c.save(); c.translate(X, Y); c.transform(1, 0.1, 0, 1, 0, 0); c.lineCap = 'round'; c.lineJoin = 'round'; const L = -G / 2, Rr = G / 2, one = (a, dir) => {
-      c.beginPath(); if (mood === 'ko') { c.moveTo(a - 3, -3); c.lineTo(a + 3, 3); c.moveTo(a + 3, -3); c.lineTo(a - 3, 3); return 0; } if (mood === 'hurt') { c.moveTo(a - 3 * dir, -3.4); c.lineTo(a + 2.4 * dir, 0); c.lineTo(a - 3 * dir, 3.4); return 0; } if (mood === 'win') { c.arc(a, 2, 3.4, Math.PI, 0); return 0; } if (mood === 'dizzy') { c.arc(a, 0, 3.2, T * 0.2, T * 0.2 + 4.6); return 0; }
-      const h = (T % 190 < 6 ? 0.7 : 5) * K, w = 3.1 * K; if (mood === 'mad') { c.moveTo(a - w, -h * (dir > 0 ? 0.8 : 0.05)); c.lineTo(a + w, -h * (dir > 0 ? 0.05 : 0.8)); c.lineTo(a + w * 0.8, h * 0.8); c.lineTo(a - w * 0.8, h * 0.8); c.closePath(); } else c.ellipse(a, 0, w, h, 0, 0, TAU); return 1; };
-    for (const [a, d] of [[L, 1], [Rr, -1]]) { const f = one(a, d); c.strokeStyle = c.fillStyle = col; c.globalAlpha = 0.28; c.lineWidth = f ? 5 : 7; c.stroke(); c.globalAlpha = 1; if (f) { c.fill(); c.globalAlpha = 0.75; c.fillStyle = '#fff'; c.beginPath(); c.ellipse(a - 0.6, -1.2 * K, 1.1 * K, (T % 190 < 6 ? 0.2 : 1.7) * K, 0, 0, TAU); c.fill(); } else { c.lineWidth = 2.5; c.stroke(); } } c.restore();
+    const [X, Y, Z0, H0, bulat] = EYE[s], col = PAL[s].glow, [ox, oy] = unjur(X, Y, 0); c.save(); c.translate(ox, oy); c.transform(UX, -UY, 0, 1, 0, 0); c.lineCap = 'round'; c.lineJoin = 'round'; // paksi x = kanan muka, y = ke bawah
+    const kelip = T % 190 < 6, W0 = bulat ? 5 : 6.4; for (const d of [-1, 1]) { // -1 = sebelah kiri skrin
+      const a = d * Z0; c.beginPath(); let isi = 1; const h = kelip ? 0.8 : H0;
+      if (mood === 'ko') { c.moveTo(a - 5, -3.4); c.lineTo(a + 5, 3.4); c.moveTo(a + 5, -3.4); c.lineTo(a - 5, 3.4); isi = 0; } else if (mood === 'hurt') { c.moveTo(a + 5 * d, -3.6); c.lineTo(a - 4 * d, 0); c.lineTo(a + 5 * d, 3.6); isi = 0; } else if (mood === 'win') { c.moveTo(a - 5.6, 2.2); c.quadraticCurveTo(a, -5.6, a + 5.6, 2.2); isi = 0; } else if (mood === 'dizzy') { c.ellipse(a, 0, 5, 3.4, 0, T * 0.2, T * 0.2 + 4.6); isi = 0; }
+      else if (bulat && mood !== 'mad') c.ellipse(a, 0, W0, h, 0, 0, TAU); else { const luar = mood === 'mad' ? -1.15 : -0.95, dalam = mood === 'mad' ? 0.05 : -0.45; c.moveTo(a + d * W0, h * luar); c.lineTo(a - d * W0, h * dalam); c.lineTo(a - d * W0 * 0.8, h * 0.85); c.lineTo(a + d * W0 * 0.72, h * 0.85); c.closePath(); } // mata mecha: tajam, dalam lebih rendah
+      c.strokeStyle = c.fillStyle = col; c.globalAlpha = 0.3; c.lineWidth = isi ? 3.6 : 6; c.stroke(); c.globalAlpha = 1; if (isi) { c.fill(); if (!kelip) { c.globalAlpha = 0.7; c.fillStyle = '#fff'; c.beginPath(); c.ellipse(a + d * 0.6, -h * 0.05, W0 * 0.34, h * 0.3, 0, 0, TAU); c.fill(); } } else { c.lineWidth = 2.6; c.stroke(); }
+    } c.restore();
   }
   function socket(x, y, T) { // tempat part tercabut: wayar dan percik
     c.lineCap = 'round'; c.fillStyle = '#14101f'; c.beginPath(); c.arc(x, y, 10, 0, TAU); c.fill(); c.fillStyle = '#3d4152'; c.beginPath(); c.arc(x, y, 7.6, 0, TAU); c.fill(); c.fillStyle = '#0c0a14'; c.beginPath(); c.arc(x, y, 4.6, 0, TAU); c.fill();
@@ -58,23 +64,23 @@
   function draw(ctx, b, v, T, o) {
     if (!IMG[0]) return; o = o || {}; c = ctx; const S = k => b.parts[k].s, on = o.on || (() => true), fx = (k, fn) => { const f = o.look && o.look(k); c.save(); if (f) c.translate(f.dx, f.dy); of(b.parts[k], fn); c.restore(); }, hx = v.hip[0], hy = v.hip[1], legs = on('kaki'), ls = S('kaki'), act = v.act || '';
     c.save(); c.imageSmoothingQuality = 'high'; const up = legs && ls === 'gerudi' ? 9 : 0;
-    const torso = fn => { c.save(); c.translate(hx, hy - 37 + up); c.rotate(v.lean || 0); fn(); c.restore(); }, SX = 25, SY = -20, NX = -26, NY = -20;
+    const torso = fn => { c.save(); c.translate(hx, hy - 37 + up); c.rotate(v.lean || 0); fn(); c.restore(); }, SX = 27, SY = -23, NX = -25, NY = -18;
     // sisi jauh: senjata
     const far = act === 'H' && v.front; const weapon = () => torso(() => { if (!on('senjata')) return socket(SX, SY, T); fx('senjata', () => arm('S', S('senjata'), SX, SY, v.hw[0], v.hw[1], 1, T, act === 'H', !far, { gone: o.disc })); }); if (!far) weapon();
-    if (!legs) socket(hx, hy + 8, T); else fx('kaki', () => { if (ls === 'gerudi') { c.translate((v.fa[0] + v.fb[0]) / 2, Math.min(0, Math.max(v.fa[1], v.fb[1]))); skala(KL, () => { put('gerudi_pinggul', hx - (v.fa[0] + v.fb[0]) / 2, hy + up - 1, 0); track(v.roll || 0); put('gerudi_rok', hx - (v.fa[0] + v.fb[0]) / 2, hy + up, 0); }); } else if (ls === 'hantu') skala(KL, () => { put('ekor', hx, hy + 5 + Math.sin(T * 0.07) * 2, clamp(((v.fa[0] + v.fb[0]) / 2 - hx) * 0.02 + (v.sway || 0), -0.7, 0.7)); put('hantu_rok', hx, hy, 0); }); else { leg(ls, hx + 11, hy + 1, v.fb[0], v.fb[1], true, T); skala(KL, () => put(ls + '_pinggul', hx, hy, 0)); leg(ls, hx - 11, hy + 2, v.fa[0], v.fa[1], false, T); skala(KL, () => put(ls + '_rok', hx, hy, 0)); } });
+    if (!legs) socket(hx, hy + 8, T); else fx('kaki', () => { if (ls === 'gerudi') { c.translate((v.fa[0] + v.fb[0]) / 2, Math.min(0, Math.max(v.fa[1], v.fb[1]))); skala(KL, () => { put('gerudi_pinggul', hx - (v.fa[0] + v.fb[0]) / 2, hy + up - 1, 0); track(v.roll || 0); put('gerudi_rok', hx - (v.fa[0] + v.fb[0]) / 2, hy + up, 0); }); } else if (ls === 'hantu') skala(KL, () => { put('ekor', hx, hy + 5 + Math.sin(T * 0.07) * 2, clamp(((v.fa[0] + v.fb[0]) / 2 - hx) * 0.02 + (v.sway || 0), -0.7, 0.7)); put('hantu_rok', hx, hy, 0); }); else { leg(ls, hx + 10, hy, v.fb[0], v.fb[1] - 3, true, T); skala(KL, () => put(ls + '_pinggul', hx, hy, 0)); leg(ls, hx - 10, hy + 2, v.fa[0], v.fa[1], false, T); skala(KL, () => put(ls + '_rok', hx, hy, 0)); } });
     torso(() => {
       fx('badan', () => skala(1.14, () => put(S('badan') + '_badan', 0, 0, 0))); if (on('kepala')) fx('kepala', () => { c.translate(3 + (v.head || 0) * 0.6, -37); c.rotate(v.ha || 0); c.scale(0.96, 0.96); const s = S('kepala'); put(s + '_kepala', 0, 0, 0); eyes(s, o.mood || '', T); }); else socket(2, -37, T);
     }); if (far) weapon();
-    torso(() => { if (!on('tangan')) socket(NX, NY, T); else fx('tangan', () => arm('T', S('tangan'), NX, NY, v.hl[0], v.hl[1], -1, T, act === 'L', false)); }); c.restore();
+    torso(() => { if (!on('tangan')) socket(NX, NY, T); else fx('tangan', () => arm('T', S('tangan'), NX, NY, v.hl[0], v.hl[1], 1, T, act === 'L', false)); }); c.restore();
   }
   // Satu part sahaja (ikon, atau part yang terpelanting). Berpusat di 0,0.
   function part(ctx, k, s, T = 0, lv = 1) {
     if (!IMG[0]) return; c = ctx; TR = tier(lv); c.save(); c.imageSmoothingQuality = 'high';
-    if (k === 'kepala') { c.translate(0, 28); put(s + '_kepala', 0, 0, 0); eyes(s, '', 30); } else if (k === 'badan') put(s + '_badan', 0, 0, 0); else if (k === 'tangan') arm('T', s, -34, -10, 24, 2, -1, 1, false, false); else if (k === 'senjata') arm('S', s, -44, -4, 12, -10, 1, 1, false, false);
+    if (k === 'kepala') { c.translate(0, 28); put(s + '_kepala', 0, 0, 0); eyes(s, '', 30); } else if (k === 'badan') put(s + '_badan', 0, 0, 0); else if (k === 'tangan') arm('T', s, -34, -12, 26, -2, 1, 1, false, false); else if (k === 'senjata') arm('S', s, -44, -4, 12, -10, 1, 1, false, false);
     else if (s === 'gerudi') { c.translate(0, 25); track(0); } else if (s === 'hantu') put('ekor', 0, -30, 0); else { leg(s, 11, -40, 23, 36, true, 5); skala(KL, () => put(s + '_pinggul', 0, -42, 0)); leg(s, -11, -39, -17, 36, false, 5); skala(KL, () => put(s + '_rok', 0, -42, 0)); }
     c.restore();
   }
-  const REST = { hip: [0, -72], fa: [-25, 0], fb: [25, 0], hl: [20, 20], hw: [66, -6], lean: 0, rot: 0 }, icons = {};
+  const REST = { hip: [0, -74], fa: [-25, 0], fb: [25, 0], hl: [24, -2], hw: [76, -16], lean: 0, rot: 0 }, icons = {};
   function icon(k, s, lv) { // potong ruang kosong supaya part penuh satu ikon
     TR = tier(lv); const id = k + s + TR; if (icons[id]) return icons[id]; const a = document.createElement('canvas'), N = 520; a.width = a.height = N; const x = a.getContext('2d', { willReadFrequently: true }); x.translate(N / 2, N / 2); x.scale(2.4, 2.4); if (k === 'tangan' || k === 'senjata') { c = x; const K = k === 'tangan' ? 'T' : 'S', a = 2.25, sn = Math.sin(a), cs = Math.cos(a), end = () => { if (K === 'S' && s === 'gerudi') put('mata_0', sn * 30, cs * 30, a); else put(`${s}_hujung${K}`, sn * 32, cs * 32, a); }; x.translate(-34, 30); if (K === 'S' && s !== 'gerudi') end(); put(`${s}_fore${K}`, 0, 0, a); if (K === 'T' || s === 'gerudi') end(); if (K === 'S' && s === 'magnet') { x.translate(sn * 53, cs * 53); disc(x, 0); } } else part(x, k, s, 10, lv);
     const d = x.getImageData(0, 0, N, N).data; let x0 = N, y0 = N, x1 = 0, y1 = 0; for (let i = 3; i < d.length; i += 4) if (d[i] > 20) { const n = i >> 2, px = n % N, py = n / N | 0; if (px < x0) x0 = px; if (px > x1) x1 = px; if (py < y0) y0 = py; if (py > y1) y1 = py; }

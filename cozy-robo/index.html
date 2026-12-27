@@ -41,7 +41,7 @@
   <p id="rec"></p>
   <div class="acts">
     <button id="goFight" class="big" type="button">Cari lawan</button>
-    <div class="two"><button id="goShop" class="alt" type="button">Bengkel</button><button id="goHow" class="alt" type="button">Cara main</button></div>
+    <div class="two"><button id="goShop" class="alt" type="button">Bengkel</button><button id="goBuku" class="alt" type="button">Combo</button><button id="goHow" class="alt" type="button">Cara main</button></div>
   </div>
 </main>
 
@@ -65,6 +65,8 @@
     <dt>Pecut</dt><dd>Tekan ◀ atau ▶ dua kali laju.</dd>
     <dt>Combo</dt><dd>Pukul ×3 → Hentam → Special.</dd>
     <dt>Kuasa part</dt><dd>Setiap part ada kuasa sendiri. Baca di Bengkel. Pakai 3 part set sama untuk bonus set. Bonus hilang kalau part tu tercabut.</dd>
+    <dt>Cabaran dan skru</dt><dd>Setiap lawan ada satu cabaran. Berjaya, dapat skru. Bos pun bagi skru. Guna skru di Bengkel untuk naikkan level part yang kau sayang.</dd>
+    <dt>Combo set</dt><dd>Campur dua set untuk cetuskan combo, contohnya minyak dan api. Yang kau jumpa masuk Buku combo.</dd>
     <dt>Tahap</dt><dd>LV 1–4 Lusuh, LV 5–11 Kilat, LV 12 ke atas Emas. Level lawan naik setiap 5 menang. Makin tinggi tahap, makin cantik dan makin kuat kuasa khas dia.</dd>
     <dt>Part hilang</dt><dd>Tiada tangan, pukulan lemah. Tiada kaki, merangkak. Tiada kepala, tiada Special. Sama untuk kau dan lawan.</dd>
     <dt>Kalah</dt><dd>Lawan curi satu part kau dan simpan. Dia akan muncul semula dalam senarai, jadi kau boleh rampas balik.</dd>
@@ -77,6 +79,7 @@
   </dl>
   <button class="alt toMenu" type="button">Faham</button>
 </section>
+<section id="buku" class="sheet hidden"><h2>Buku combo</h2><p id="bukuT"></p><div id="bukuL"></div><button class="alt toMenu" type="button">Kembali</button></section>
 <section id="pause" class="sheet hidden"><h2>Rehat jap</h2><button id="resume" class="big" type="button">Sambung</button><button id="snd" class="alt" type="button"></button><button id="mus" class="alt" type="button"></button><button id="quit" class="alt" type="button">Mengalah (dikira kalah)</button></section>
 <script src="core.js"></script>
 <script src="atlas.js"></script>
