@@ -1,7 +1,7 @@
-# Render model.js -> cozy-robo/atlas.webp + atlas.js
+# Render model.js -> cozy-robo/atlas<tahap>_<hash>.webp + atlas.js, dan kemas kini sw.js
 #   sekali: mkdir -p /tmp/crbuild && cd /tmp/crbuild && npm i three@0.160 esbuild   (atau CRBUILD=folder lain)
 #   python3 cozy-robo/alat/render.py [awalan]     awalan = render semula model tertentu sahaja, contohnya "gerudi_"
-import base64,json,os,subprocess,sys
+import base64,glob,hashlib,json,os,re,subprocess,sys
 from multiprocessing import Pool
 import numpy as np
 from PIL import Image,ImageFilter
@@ -20,15 +20,19 @@ def potong(n):
     q=Image.fromarray(np.dstack([p[...,:3]*255/np.maximum(a,1),a]).clip(0,255).astype('uint8'));r=q.convert('RGB').filter(ImageFilter.UnsharpMask(1.2,50,2));r.putalpha(q.getchannel('A'));b=r.getchannel('A').point(lambda v:255*(v>8)).getbbox()
     if min(b)<2 or max(b)>h//2-2:print('TERPOTONG',n,b)
     return r.crop(b),h//4-b[0],h//4-b[1]
-if __name__=='__main__': # python3 render.py [awalan,awalan2] [tahap 0/1/2]
+if __name__=='__main__': # python3 render.py [sebahagian nama,...] [tahap 0/1/2]
     subprocess.run([B+'/node_modules/.bin/esbuild',D+'/model.js','--bundle','--minify','--outfile='+B+'/m.js','--log-level=error'],check=True,env={**os.environ,'NODE_PATH':B+'/node_modules'})
-    aw=sys.argv[1] if len(sys.argv)>1 else '';H=[int(sys.argv[2])] if len(sys.argv)>2 else [0,1,2];N=kerja(None);K=[(n,h) for h in H for n in N if n.startswith(tuple(aw.split(',')))];c=os.cpu_count() or 2
+    aw=sys.argv[1] if len(sys.argv)>1 else '';H=[int(sys.argv[2])] if len(sys.argv)>2 else [0,1,2];N=kerja(None);K=[(n,h) for h in H for n in N if any(a in n for a in aw.split(','))];c=os.cpu_count() or 2
     with Pool(c) as P:P.map(kerja,[K[i::c] for i in range(c)])
-    MM=[]
+    MM=[];F2=[];BY=[]
     for h in range(3): # satu atlas setiap tahap
         F=sorted([(n,*potong(f'{h}_{n}')) for n in N],key=lambda q:-q[1].height);W=2048;x=y=r=0;M={};S=Image.new('RGBA',(W,6000))
         for n,im,ax,ay in F:
             if x+im.width>W:x=0;y+=r+3;r=0
             S.paste(im,(x,y));M[n]=[x,y,im.width,im.height,ax,ay,round(json.load(open(f'{O}/{h}_{n}.a')),3)];x+=im.width+3;r=max(r,im.height)
-        S=S.crop((0,0,W,y+r));f=D+f'/../atlas{h or ""}.webp';S.save(f,quality=86,method=6,alpha_quality=90);MM.append(M);print(h,S.size,os.path.getsize(f)//1024,'KB',len(M))
-    open(D+'/../atlas.js','w').write('// Dijana oleh alat/render.py: nama -> [x, y, w, h, sendi x, sendi y, sudut], satu peta setiap tahap\nwindow.CR_ATLAS='+json.dumps({'z':Z,'m':MM},separators=(',',':'))+';\n')
+        S=S.crop((0,0,W,y+r));f=f'{O}/a{h}.webp';S.save(f,quality=86,method=6,alpha_quality=90);MM.append(M);b=open(f,'rb').read();F2.append(f'atlas{h}_{hashlib.md5(b).hexdigest()[:8]}.webp');BY.append(b);print(h,S.size,len(b)//1024,'KB',len(M))
+    open(D+'/../atlas.js','w').write('// Dijana oleh alat/render.py: nama -> [x, y, w, h, sendi x, sendi y, sudut], satu peta setiap tahap\nwindow.CR_ATLAS='+json.dumps({'z':Z,'f':F2,'m':MM},separators=(',',':'))+';\n')
+    # nama fail ikut isi: gambar baru = nama baru, jadi cache lama tak mungkin bercampur dengan peta baru
+    for f in glob.glob(D+'/../atlas*.webp'):os.remove(f)
+    for f,b in zip(F2,BY):open(D+'/../'+f,'wb').write(b)
+    s=open(D+'/../../sw.js').read();s=re.sub(r"(?:'cozy-robo/atlas[^']*\.webp', )+",''.join(f"'cozy-robo/{f}', " for f in F2),s);open(D+'/../../sw.js','w').write(s)

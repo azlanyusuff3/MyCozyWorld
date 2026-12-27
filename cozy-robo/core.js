@@ -26,7 +26,7 @@
       hantu: { n: 'Kepala Tengkorak', info: 'Special Ghaib: hilang, muncul di belakang lawan.', hp: 0.9, S: { s: 30, a: 5, r: 20, dmg: 128, hs: 34, bs: 18, kb: 8, stop: 15, gd: 34, rg: 118, back: 30, tele: 1, launch: 10 } },
     },
     badan: {
-      asas: { n: 'Badan Tong', info: 'Tong minyak lama. Biasa je.', core: 800, walk: 1, kb: 1, meter: 1 },
+      asas: { n: 'Badan Prototaip', info: 'Badan asal. Tiada kuasa khas.', core: 800, walk: 1, kb: 1, meter: 1 },
       gerudi: { n: 'Badan Jentolak', info: 'Kulit tebal: pukulan ringan kurang sakit. Berat sikit.', core: 870, walk: 0.9, kb: 0.8, meter: 1 },
       spring: { n: 'Badan Bumper', info: 'Anjal: lawan yang pukul kau tertolak balik. Guard kuat.', core: 880, walk: 1.05, kb: 0.55, meter: 1, guard: 0.6 },
       magnet: { n: 'Badan Dinamo', info: 'Bar Special penuh jauh lebih laju.', core: 800, walk: 1, kb: 1, meter: 1.6 },
@@ -37,7 +37,7 @@
       hantu: { n: 'Badan Bayang', info: 'Nyawa kedua: sekali setiap lawan, bangkit semula bila patut tumbang.', core: 740, walk: 1.04, kb: 1.1, meter: 1 },
     },
     tangan: {
-      asas: { n: 'Tangan Playar', info: 'Pukulan biasa.', hp: 1, L: { s: 6, r: 11, dmg: 34, rg: 112, kb: 4, gd: 8 } },
+      asas: { n: 'Tangan Besi', info: 'Pukulan biasa.', hp: 1, L: { s: 6, r: 11, dmg: 34, rg: 112, kb: 4, gd: 8 } },
       gerudi: { n: 'Tangan Jackhammer', info: 'Penggegar: longgarkan part 50% lebih cepat.', hp: 1.1, L: { s: 4, r: 8, dmg: 33, rg: 106, kb: 3, gd: 16 } },
       spring: { n: 'Tangan Tinju Spring', info: 'Jangkauan paling jauh, lambat sikit.', hp: 0.9, L: { s: 7, r: 14, dmg: 35, rg: 164, kb: 6, gd: 8 } },
       magnet: { n: 'Tangan Magnet', info: 'Tarik lawan rapat dan curi bar Special dia.', hp: 1, L: { s: 6, r: 10, dmg: 35, rg: 122, kb: -3, gd: 8 } },
@@ -48,7 +48,7 @@
       hantu: { n: 'Cakar Roh', info: 'Setiap pukulan curi sedikit nyawa.', hp: 0.85, L: { s: 5, r: 9, dmg: 32, rg: 122, kb: 3, gd: 7 } },
     },
     senjata: {
-      asas: { n: 'Spanar Karat', info: 'Hentaman biasa.', hp: 1, H: { s: 17, a: 5, r: 23, dmg: 92, hs: 30, bs: 18, kb: 7, stop: 13, gd: 30, rg: 140, launch: 10 } },
+      asas: { n: 'Spanar Besar', info: 'Hentaman biasa.', hp: 1, H: { s: 17, a: 5, r: 23, dmg: 92, hs: 30, bs: 18, kb: 7, stop: 13, gd: 30, rg: 140, launch: 10 } },
       gerudi: { n: 'Gerudi Besar', info: 'Tembus block dan rosakkan part lebih teruk.', hp: 1.1, H: { s: 16, a: 6, r: 24, dmg: 100, hs: 30, bs: 20, kb: 6, stop: 14, gd: 40, rg: 136, step: 5, launch: 8.5, pierce: 0.4 } },
       spring: { n: 'Tukul Spring', info: 'Melambung jauh. Terhempas ke lantai atau dinding, sakit lagi.', hp: 1, H: { s: 19, a: 5, r: 22, dmg: 124, hs: 32, bs: 20, kb: 13, stop: 17, gd: 44, rg: 152, launch: 13 } },
       magnet: { n: 'Cakera Magnet', info: 'Dibaling, patah balik, dan boleh kena dua kali.', hp: 0.9, H: { s: 15, a: 3, r: 24, dmg: 60, hs: 30, bs: 16, kb: 4, stop: 11, gd: 22, rg: 390, disc: 1, launch: 8 } },
@@ -59,7 +59,7 @@
       hantu: { n: 'Sabit Roh', info: 'Tuai: part dah boleh dicabut masa baru separuh rosak.', hp: 0.9, H: { s: 18, a: 6, r: 25, dmg: 96, hs: 30, bs: 18, kb: 6, stop: 14, gd: 30, rg: 158, launch: 10 } },
     },
     kaki: {
-      asas: { n: 'Kaki Paip', info: 'Jalan biasa, lompat biasa.', hp: 1, walk: 3.2, jump: 14, jx: 4.6, dash: 10.5 },
+      asas: { n: 'Kaki Besi', info: 'Jalan biasa, lompat biasa.', hp: 1, walk: 3.2, jump: 14, jx: 4.6, dash: 10.5 },
       gerudi: { n: 'Kaki Rantai', info: 'Pecut melanggar lawan. Lompat rendah, susah tercabut.', hp: 1.3, walk: 3.3, jump: 11.5, jx: 5, dash: 14, ram: 1 },
       spring: { n: 'Kaki Spring', info: 'Lompat tinggi dua kali. Tendangan udara 60% lebih kuat.', hp: 0.95, walk: 3.2, jump: 15.8, jx: 5.4, dash: 10.5, dbl: 1 },
       magnet: { n: 'Kaki Apung', info: 'Terapung atas magnet. Gerak paling laju, senang tercabut.', hp: 0.8, walk: 4.2, jump: 14, jx: 5.8, dash: 12.5 },

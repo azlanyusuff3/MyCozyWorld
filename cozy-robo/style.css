@@ -90,3 +90,7 @@ h1 img{display:block;width:min(330px,82vw);margin:0 auto;filter:drop-shadow(0 6p
 #loot .cell{opacity:.45}#loot .cell.on{opacity:1}#loot .cell.on::after{content:"✓";position:absolute;left:6px;top:4px;font:400 18px/1 var(--disp);color:var(--lamp)}
 @media(max-height:520px){#rig{grid-template-columns:86px 1fr 86px}}
 .cell i{z-index:1;-webkit-text-stroke:3px var(--ink);paint-order:stroke fill}
+
+/* Tekan part: kotak terapung di bawah, sentiasa nampak */
+#pickd:not(.pop){display:none}#pickd.pop{position:fixed;z-index:8;left:50%;transform:translateX(-50%);bottom:calc(10px + env(safe-area-inset-bottom));width:min(460px,calc(100vw - 20px));padding:10px;border-radius:18px;background:#0f1328;border:4px solid var(--lamp);box-shadow:0 10px 34px #000c}#pickd .two>*{padding:12px 4px;font-size:18px}
+#rig .cell,#rig .cell *,#store .cell,#store .cell *{touch-action:none}#store .nil{min-height:78px;font-size:11px}#tipS{font-size:13px;color:#c3cdf2}
