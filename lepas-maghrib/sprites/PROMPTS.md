@@ -30,7 +30,7 @@
 | [x] | `budak.png` | a Malay schoolboy about 9, short black hair, yellow t-shirt, navy shorts, white sneakers |
 | [x] | `kakak.png` | a young Malay woman, mint green tudung, cream blouse, long brown skirt, brown shoes |
 | [x] | `pakcik.png` | an elderly Malay man, white kopiah, white moustache, blue checked shirt, brown sarong, sandals |
-| [ ] | `abang.png` | a young Malay man, spiky black hair, plain blue sports jersey, dark grey jeans, white sneakers |
+| [x] | `abang.png` | a young Malay man, spiky black hair, plain blue sports jersey, dark grey jeans, white sneakers |
 | [ ] | `uncle.png` | a Chinese Malaysian uncle, balding with grey side hair, round glasses, green polo shirt, khaki shorts, sandals |
 | [ ] | `aunty.png` | an Indian Malaysian aunty, black hair in a bun, red saree with gold trim, gold bangles |
 | [ ] | `rider.png` | an Indian Malaysian delivery rider, open-face orange helmet, plain orange jacket, black trousers, black shoes |
