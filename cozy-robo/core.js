@@ -12,7 +12,7 @@
 
   const PART = {
     kepala: {
-      asas: { n: 'Kepala Baldi', info: 'Special: Sondol. Terjah pendek dengan kepala.', hp: 1, S: { s: 12, a: 12, r: 22, dmg: 105, hs: 30, bs: 18, kb: 8, stop: 12, gd: 28, rg: 70, rush: 10, launch: 9 } },
+      asas: { n: 'Kepala Helmet', info: 'Special: Sondol. Terjah pendek dengan kepala.', hp: 1, S: { s: 12, a: 12, r: 22, dmg: 105, hs: 30, bs: 18, kb: 8, stop: 12, gd: 28, rg: 70, rush: 10, launch: 9 } },
       gerudi: { n: 'Kepala Gerudi', info: 'Special: Meluru. Tebuk terus menembusi block.', hp: 1.1, S: { s: 16, a: 24, r: 24, dmg: 125, hs: 32, bs: 20, kb: 9, stop: 13, gd: 60, rg: 80, rush: 13, launch: 9, pierce: 0.5, armor: 1 } },
       spring: { n: 'Kepala Spring', info: 'Special: Lompat Hempap. Melambung lepas tu jatuh atas lawan.', hp: 0.9, S: { s: 34, a: 6, r: 22, dmg: 145, hs: 34, bs: 20, kb: 6, stop: 16, gd: 40, rg: 105, back: 95, leap: 1, launch: 12 } },
       magnet: { n: 'Kepala Magnet', info: 'Special: Rampas. Tarik lawan dari jauh, dan cabut part longgar tanpa rosak.', hp: 1, S: { s: 20, a: 4, r: 16, dmg: 62, hs: 46, bs: 16, kb: 0, stop: 12, gd: 25, rg: 370, pull: 1, clean: 1 } },
