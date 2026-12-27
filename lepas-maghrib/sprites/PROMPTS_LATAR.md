@@ -38,7 +38,7 @@ For `f_air.png` and `f_balang.png`: paint the clear plastic and glass with an **
 |---|---|---|
 | [x] | `bg_padang.png` | two-storey Malaysian school building with red roof and warm lit windows, flagpole with no flag, rain trees on both sides, the bottom 40 percent is an empty dusk field and paved lane |
 | [x] | `bg_surau.png` | small white neighbourhood mosque with teal dome, one minaret and warm lit arched windows, coconut trees on both sides, the bottom 40 percent is an empty paved village lane |
-| [ ] | `bg_lrt.png` | elevated concrete city train track crossing the whole width at 32 percent down from the top, no train on it, apartment blocks with lit windows behind, the bottom 40 percent is an empty paved lane under the track |
+| [x] | `bg_lrt.png` | elevated concrete city train track crossing the whole width at 32 percent down from the top, no train on it, apartment blocks with lit windows behind, the bottom 40 percent is an empty paved lane under the track |
 | [ ] | `bg_bank.png` | cosy small bank lobby instead of the outdoors: cream wall, wooden floor, warm lamps, potted plants, one teal cash machine in the exact centre with a blank mint green glowing screen and a blank yellow sign board, a flat empty shelf on top of the machine |
 
 ## Type C: dreams being built (four stages on magenta)
