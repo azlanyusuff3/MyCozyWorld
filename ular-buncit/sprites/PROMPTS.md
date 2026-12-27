@@ -36,7 +36,7 @@
 | [x] | `laut.png` | turquoise (A), pale aqua (B), small rounded fins on both sides of the head |
 | [x] | `koko.png` | milk chocolate brown (A), cream (B), two small round bear ears |
 | [x] | `panda.png` | white (A), charcoal (B), black round panda ears and black eye patches |
-| [ ] | `naga.png` | warm red (A), gold (B), two small golden dragon horns, tiny golden whiskers |
+| [x] | `naga.png` | warm red (A), gold (B), two small golden dragon horns, tiny golden whiskers |
 
 ## B. Food and flowers: 3 sheets
 
