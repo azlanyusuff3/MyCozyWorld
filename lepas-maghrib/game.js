@@ -69,7 +69,7 @@ function mulaNiaga() {
   $('pesaing').innerHTML = (ART.has('pesaing') ? `<img src="${url('pesaing')}" alt="">` : '<div class="olok">🎪</div>') + `<span>${rm(N.p.pesaing)}</span>`;
   $('kuali').className = N.kuali.length === 3 ? 't3' : ''; $('kuali').innerHTML = N.kuali.map((_, i) => `<button type="button" class="kw" data-k="${i}" aria-label="Kuali ${i + 1}"><div class="p ${ART.has('kuali') ? 'art' : ''}" ${ART.has('kuali') ? `style="background-image:url(${url('kuali')})"` : ''}><div class="d"></div></div><div class="c"><i></i></div><div class="t"></div></button>`).join('');
   $('hTapak').textContent = `${N.p.hari} · ${N.T.nama}`; terakhir = performance.now(); lukis(); requestAnimationFrame(gelung);
-  berita(S.hari === 1 ? 'Malam pertama! Tap kuali untuk tuang adunan.' : S.hari === 2 ? 'Gerai sebelah suka buat promosi. Balas dengan LAUNG!' : N.p.peluang >= 60 ? 'Langit gelap malam ni. Siap sedia tarik kanopi.' : 'Dah lepas Maghrib. Jom niaga!', 5000);
+  berita(S.hari === 1 ? 'Malam pertama! Tap kuali untuk tuang adunan.' : S.hari === 2 ? 'Gerai sebelah suka buat promosi. Balas dengan LAUNG!' : N.p.peluang >= 60 ? 'Langit gelap malam ni. Siap sedia tarik kanopi.' : 'Dah lepas Maghrib. Lampu dah pasang, gerai dah buka!', 5000);
 }
 function gelung(t) {
   if (!N) return; let dt = Math.min(.1, (t - terakhir) / 1000); terakhir = t;
