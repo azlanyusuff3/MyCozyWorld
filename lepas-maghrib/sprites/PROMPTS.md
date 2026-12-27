@@ -32,7 +32,7 @@
 | [x] | `pakcik.png` | an elderly Malay man, white kopiah, white moustache, blue checked shirt, brown sarong, sandals |
 | [x] | `abang.png` | a young Malay man, spiky black hair, plain blue sports jersey, dark grey jeans, white sneakers |
 | [x] | `uncle.png` | a Chinese Malaysian uncle, balding with grey side hair, round glasses, green polo shirt, khaki shorts, sandals |
-| [ ] | `aunty.png` | an Indian Malaysian aunty, black hair in a bun, red saree with gold trim, gold bangles |
+| [x] | `aunty.png` | an Indian Malaysian aunty, black hair in a bun, red saree with gold trim, gold bangles |
 | [ ] | `rider.png` | an Indian Malaysian delivery rider, open-face orange helmet, plain orange jacket, black trousers, black shoes |
 | [ ] | `adik.png` | a Chinese Malaysian girl about 7, black hair in two pigtails, bright yellow dress, white shoes |
 | [ ] | `cikgu.png` | a Malay female teacher, light blue tudung, glasses, navy baju kurung with small white flowers, black shoes |
