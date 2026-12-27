@@ -31,7 +31,7 @@
 |---|---|---|
 | [x] | `pandan.png` | fresh pandan green (A), pale lime cream (B), a tiny two-leaf sprout at the back of the head |
 | [x] | `oren.png` | juicy orange (A), light peach (B), a small green orange-leaf at the back of the head |
-| [ ] | `lebah.png` | honey yellow (A), chocolate brown (B), two short bee antennae with round tips |
+| [x] | `lebah.png` | honey yellow (A), chocolate brown (B), two short bee antennae with round tips |
 | [ ] | `awan.png` | sky blue (A), fluffy white (B), a small white cloud tuft at the back of the head |
 | [ ] | `laut.png` | turquoise (A), pale aqua (B), small rounded fins on both sides of the head |
 | [ ] | `koko.png` | milk chocolate brown (A), cream (B), two small round bear ears |
