@@ -14,7 +14,7 @@
   // Bonus bila 4 part set sama masih terpasang
   const BONUS = { asas: 'Degil: terima 12% kurang damage', gerudi: 'Part lawan longgar 25% lebih cepat', spring: 'Hempasan dua kali lebih sakit', magnet: 'Cabut part, nyawa pulih 12%', api: 'Api tahan dua kali lebih lama', ais: 'Lawan yang sejuk kena 20% lebih sakit', elektrik: 'Renjatan merebak dua kali lebih kuat', minyak: 'Lopak minyak tahan dua kali lebih lama', hantu: 'Curi nyawa dua kali ganda', garuda: 'Serangan masa kau di udara 40% lebih sakit' };
   const AIMY = { kepala: 138, tanR: 104, tanL: 108, badan: 88, senjata: 96, kakR: 28, kakL: 32 };
-  const RULE = { part: 185, bonus: 4, belakang: 0.92, loose: 0.34, toPart: 0.95, toCore: 0.42, lvUp: 0.11, slot0: 5, slotMax: 20, bossEvery: 5 };
+  const RULE = { part: 185, bonus: 4, belakang: 0.92, loose: 0.34, toPart: 0.95, toCore: 0.42, lvUp: 0.11, slot0: 15, slotBos: 2, slotMax: 50, bossEvery: 5 };
 
   const PART = {
     kepala: {
@@ -389,7 +389,7 @@
   /* ---------- Kempen: robot kekal, liga tanpa penamat ---------- */
   const N1 = ['Si', 'Abang', 'Tok', 'Mat', 'Awang', 'Cik', 'Pak', 'Kapten'], N2 = ['Karat', 'Skru', 'Piston', 'Bolt', 'Dentum', 'Gegar', 'Ekzos', 'Radiator', 'Klac', 'Tayar', 'Bateri', 'Gris', 'Kuali', 'Enjin', 'Wayar', 'Zink'];
   const at = (a, r) => a[Math.floor(r() * a.length)];
-  const newSave = () => { const parts = {}; for (const k of SLOTS) parts[k] = { s: 'asas', lv: 1 }; parts.senjata.m = 'L'; return { g7: 1, v: 1, parts, bag: [], cap: RULE.slot0, win: 0, lose: 0, streak: 0, best: 0, torn: 0, rival: null, foes: null, boss: 0, bossAt: RULE.bossEvery, bossF: null, g6: 1, got: {}, skru: 0, buku: {}, g5: 1 }; };
+  const newSave = () => { const parts = {}; for (const k of SLOTS) parts[k] = { s: 'asas', lv: 1 }; parts.senjata.m = 'L'; return { g8: 1, g7: 1, v: 1, parts, bag: [], cap: RULE.slot0, win: 0, lose: 0, streak: 0, best: 0, torn: 0, rival: null, foes: null, boss: 0, bossAt: RULE.bossEvery, bossF: null, g6: 1, got: {}, skru: 0, buku: {}, g5: 1 }; };
   const rankLv = s => 1 + Math.floor(s.win * 0.2); // naik satu level setiap 5 menang
   const baseLv = s => Math.max(1, rankLv(s) - 1); // part asas ikut naik sikit supaya kalah tak buat kau tersekat
   function makeFoe(s, k, r) { // k: 0 mudah, 1 seimbang, 2 susah, 3 lawan slot
@@ -437,7 +437,7 @@
     if (s.win >= s.bossAt) l.push(s.bossF = s.bossF || makeBoss(s, r)); // bos yang sama tunggu sampai kau menang
     return s.foes = l;
   }
-  function won(s, foe, loot, torn) { s.win++; s.streak++; s.best = Math.max(s.best, s.streak); s.torn += torn || 0; s.foes = null; const back = foe.stolen; if (foe.stolen) s.rival = null; let buka = null; if (foe.boss) { s.boss = (s.boss || 0) + 1; s.bossF = null; s.bossAt = s.win + RULE.bossEvery; s.cap = Math.min(RULE.slotMax, s.cap + 1); buka = SETS.find(q => BUKA[q] === s.boss) || null; } return { loot: loot.map(k => ({ k: kind(k), slot: k, s: foe.parts[k].s, lv: foe.parts[k].lv })), back, boss: !!foe.boss, buka }; }
+  function won(s, foe, loot, torn) { s.win++; s.streak++; s.best = Math.max(s.best, s.streak); s.torn += torn || 0; s.foes = null; const back = foe.stolen; if (foe.stolen) s.rival = null; let buka = null; if (foe.boss) { s.boss = (s.boss || 0) + 1; s.bossF = null; s.bossAt = s.win + RULE.bossEvery; s.cap = Math.min(RULE.slotMax, s.cap + RULE.slotBos); buka = SETS.find(q => BUKA[q] === s.boss) || null; } return { loot: loot.map(k => ({ k: kind(k), slot: k, s: foe.parts[k].s, lv: foe.parts[k].lv })), back, boss: !!foe.boss, buka }; }
   function lost(s, foe, torn, r) { // musuh curi satu part (utamakan yang dia dah cabut). Part asas tak boleh dicuri.
     r = r || Math.random; s.lose++; s.streak = 0; s.foes = null; if (foe.boss) return null; const can = SLOTS.filter(k => s.parts[k].s !== 'asas'), pr = can.filter(k => torn.includes(k)), k = pr.length ? at(pr, r) : can.length ? at(can, r) : null; if (!k) return null;
     // Rival lama masih pegang part kau? Dia simpan. Seorang rival satu masa, jadi kalau dah ada rival lain, kau tak kena curi lagi.
