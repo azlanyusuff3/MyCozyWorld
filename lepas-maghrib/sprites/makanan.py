@@ -4,7 +4,7 @@ import os, sys
 import numpy as np
 from PIL import Image, ImageDraw
 D = os.path.dirname(os.path.abspath(__file__)); S = D + '/sheets/'; SEMAK = '--semak' in sys.argv
-NAMA = ['apam', 'satay', 'ckt', 'lekor', 'gunting', 'nasi', 'kuih', 'bekas1', 'bekas2']; ASAS = {'apam': 3, 'satay': 3, 'ckt': 3, 'lekor': 3, 'gunting': 4}
+NAMA = ['apam', 'satay', 'ckt', 'lekor', 'gunting', 'nasi', 'kuih', 'bekas1', 'bekas2', 'air', 'balang']; ASAS = {'apam': 3, 'satay': 3, 'ckt': 3, 'lekor': 3, 'gunting': 4}
 def sayur(h):
     """Mangkuk sayur (kotak 5) terlukis jadi telur. Timbun semula dengan sayur dari f_nasi kotak 4."""
     s = Image.open(D + '/makan_nasi.webp').crop((0, 512, 512, 1024)); s = s.crop(s.getbbox())

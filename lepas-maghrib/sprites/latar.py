@@ -1,4 +1,5 @@
-"""Semak helaian dalam PROMPTS_LATAR.md. python3 lepas-maghrib/sprites/latar.py"""
+"""Semak dan potong helaian dalam PROMPTS_LATAR.md (f_* dipotong oleh makanan.py).
+python3 lepas-maghrib/sprites/latar.py --semak   semak sahaja"""
 import os, sys
 import numpy as np
 from PIL import Image
@@ -24,5 +25,9 @@ for n in [*A, *B, *C]:
         s = bb[:A.get(n, 0)]
         if s and max(max(x[j] for x in s) - min(x[j] for x in s) for j in range(4)) > 14: mas.append('cawan/balang tak sama saiz atau tempat')
         if n in C and max(x[3] for x in bb) - min(x[3] for x in bb) > 40: mas.append('garis tanah tak sama')
+    if not mas and '--semak' not in sys.argv and n[:2] != 'f_':
+        D = os.path.dirname(os.path.abspath(__file__)); k = im.resize((1536, 1024), Image.LANCZOS) if im.size != (1536, 1024) else im
+        if n in B: k.save(f'{D}/{n}.webp', quality=82, method=6)
+        else: m = np.clip((np.minimum(a[..., 0], a[..., 2]) - a[..., 1]) / 255, 0, 1); m[m < .12] = 0; al = 1 - m; al[al < .1] = 0; c = np.clip((a - m[..., None] * np.array([255, 0, 255])) / np.maximum(al, .1)[..., None], 0, 255); Image.fromarray(np.dstack([c, al * 255]).astype(np.uint8)).save(f'{D}/{n}.webp', quality=86, method=6)
     print('XX ' if mas else 'OK ', n, '; '.join(mas) or [f'{x[2] - x[0]}x{x[3] - x[1]}' for x in bb]); gagal += bool(mas); siap += not mas
 print(siap, 'daripada 15 siap'); sys.exit(1 if gagal else 0)
