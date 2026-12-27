@@ -35,7 +35,7 @@
 | [x] | `aunty.png` | an Indian Malaysian aunty, black hair in a bun, red saree with gold trim, gold bangles |
 | [x] | `rider.png` | an Indian Malaysian delivery rider, open-face orange helmet, plain orange jacket, black trousers, black shoes |
 | [x] | `adik.png` | a Chinese Malaysian girl about 7, black hair in two pigtails, bright yellow dress, white shoes |
-| [ ] | `cikgu.png` | a Malay female teacher, light blue tudung, glasses, navy baju kurung with small white flowers, black shoes |
+| [x] | `cikgu.png` | a Malay female teacher, light blue tudung, glasses, navy baju kurung with small white flowers, black shoes |
 
 ## Checklist for every sheet
 
