@@ -34,7 +34,7 @@
 | [x] | `lebah.png` | honey yellow (A), chocolate brown (B), two short bee antennae with round tips |
 | [x] | `awan.png` | sky blue (A), fluffy white (B), a small white cloud tuft at the back of the head |
 | [x] | `laut.png` | turquoise (A), pale aqua (B), small rounded fins on both sides of the head |
-| [ ] | `koko.png` | milk chocolate brown (A), cream (B), two small round bear ears |
+| [x] | `koko.png` | milk chocolate brown (A), cream (B), two small round bear ears |
 | [ ] | `panda.png` | white (A), charcoal (B), black round panda ears and black eye patches |
 | [ ] | `naga.png` | warm red (A), gold (B), two small golden dragon horns, tiny golden whiskers |
 
