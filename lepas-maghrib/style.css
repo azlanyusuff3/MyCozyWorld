@@ -29,3 +29,10 @@ button{font:inherit;color:inherit;border:0;cursor:pointer;touch-action:manipulat
 
 .ik{display:inline-block;width:1.5em;height:1.5em;background-size:300% 200%;background-repeat:no-repeat;vertical-align:middle;flex:none;font-style:normal}#aksi{white-space:nowrap}#aksi .ik{pointer-events:none}#kn .ik{width:40px;height:40px;pointer-events:none}.up span .ik{width:52px;height:52px;margin:-8px -6px}
 .bwh .ik{width:34px;height:34px;display:block;margin:-3px auto 0}@media(orientation:landscape) and (max-height:560px){.bwh .ik{display:inline-block;width:24px;height:24px;margin:-4px 4px -2px 0}}
+
+.tny.sunyi{color:#bcd4ff}.tny.ramai{color:#ffe07a}.bk{display:flex;gap:9px}.bk .btn small{display:block;font:900 14px/1.2 Nunito,sans-serif;margin-top:3px}.bk .besar{padding:13px 8px}.bk .rht{flex:0 0 32%;background:#cfe0ff;padding:10px 4px}
+.kcg{font-size:1.7em;line-height:.8;vertical-align:-.15em;pointer-events:none}.lbl.rosak{color:#ff8a7a;font-size:20px}
+.kira{display:grid;grid-template-columns:1fr auto;gap:3px 12px;text-align:left;font-size:18px;background:#f6e4bf;border-radius:17px;padding:10px 15px}.kira b{text-align:right}.kira .tl{color:#c23a32}.kira .jm{font:400 29px/1.1 "Lilita One",sans-serif;border-top:3px dashed #d9c08c;padding-top:7px;margin-top:4px;color:#2f8f58}.kira .jm.tl,.kira span.jm:has(+.tl){color:#c23a32}
+@media(orientation:landscape) and (max-height:560px){.bk .besar{padding:7px}.bk .btn small{font-size:12px;margin:0}.kira{font-size:15px;padding:6px 12px}.kira .jm{font-size:22px}}
+
+.tny.sunyi,.tny.ramai{justify-self:center;background:#1c1840d9;border-radius:14px;padding:6px 14px;font-size:16px}#berita{max-width:calc(100vw - 126px)}
