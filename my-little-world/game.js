@@ -286,8 +286,10 @@ scene.onpointerup=scene.onpointercancel=e=>{
  }
 }
 if(!/^data:image\/png;base64,[a-z0-9+/=]+$/i.test(state.art))state.art=null
-go(state.place)
-if(state.place==='town'&&!state.done)say('Tekan tanah untuk berjalan atau 📖 untuk cerita')
+prepareArt().then(()=>{
+ go(state.place)
+ if(state.place==='town'&&!state.done)say('Tekan tanah untuk berjalan atau 📖 untuk cerita')
+}).catch(()=>{go(state.place);say('Gambar belum dimuat. Cuba buka semula.')})
 if('serviceWorker' in navigator)navigator.serviceWorker.register('../sw.js').catch(()=>{})
 
 
