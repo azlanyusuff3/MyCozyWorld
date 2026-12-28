@@ -228,6 +228,7 @@ function go(place){
  drag=null
  $('#closet')?.remove()
  if(state.tidur&&place!=='bed')hariBaru()
+ if(tundaLia)binaLia()
  if(place==='room'&&state.place!=='room')previous=['bed'].includes(state.place)?state.place:'home'
  state.place=place;save();say('')
  scene.classList.remove('night');scene.replaceChildren();scene.style.backgroundImage=place==='town'?'':'url('+(place==='butik'?'mall':place)+'.webp)'
@@ -251,6 +252,7 @@ function go(place){
   if(state.art)pin(63,23,state.exhibit?'Galeri':'Pamerkan',showArt)
   pin(14,29,'Almari',()=>go('room'))
   node('item',92,32,'🐟','button').dataset.food='fish'
+  if(step()===0){const sempit=innerWidth<innerHeight;if(sempit)kamera(-1e5);say(sempit?'Ketik ikan dalam peti sejuk untuk Oyen':'Ketik ikan untuk Oyen')}
   household(place)
  }else if(place==='bath'||place==='bed'){
   household(place)

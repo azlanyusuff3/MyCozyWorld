@@ -41,7 +41,7 @@ function senaraiBarang(){
 function lukisLia(){people[0].el.firstChild.src=svgLia(lookKini())}
 function belumBeli(){return cuba?Object.entries(cuba).filter(([s,id])=>s!=='warna'&&id&&!punyaBaju(id)).map(([,id])=>id):[]}
 function tukar(look,bunyikan=true){
- if(cuba)cuba=look;else{state.pakai=look;save();binaLia()}
+ if(cuba)cuba=look;else{state.pakai=look;save();binaLiaNanti()}
  lukisLia();tandaPakai();if(bunyikan){bunyi(560,.1,'triangle',.07,840);spark(0,'✨')}
 }
 function tandaPakai(){

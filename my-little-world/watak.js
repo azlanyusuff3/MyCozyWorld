@@ -28,13 +28,16 @@ async function siapkanWatak(){
  await Promise.all(kerja)
 }
 // Lia: 8 bingkai langkah depan dan belakang, dibina semula setiap kali baju ditukar
-let giliranLia=0
+let giliranLia=0,tundaLia=0
+// dalam almari: tunggu dia habis memilih dulu, supaya heret kekal lancar
+const binaLiaNanti=()=>{clearTimeout(tundaLia);tundaLia=setTimeout(binaLia,700)}
 async function binaLia(){
- const n=++giliranLia,pk={...state.pakai},buat=async o=>{const i=await muatGambar(svgLia(pk,o));return kepingan(LW*1.2,LH*1.2,q=>q.drawImage(i,0,0,LW*1.2,LH*1.2))},l=[0,1,2,3,4,5,6,7]
+ clearTimeout(tundaLia);tundaLia=0
+ const n=++giliranLia,pk={...state.pakai},k=.85,buat=async o=>{if(n!==giliranLia)return null;const i=await muatGambar(svgLia(pk,o));return kepingan(LW*k,LH*k,q=>q.drawImage(i,0,0,LW*k,LH*k))},l=[0,1,2,3,4,5,6,7]
  const [diri,diriB,depan,belakang]=await Promise.all([buat({}),buat({blk:1}),Promise.all(l.map(i=>buat({fasa:i/8}))),Promise.all(l.map(i=>buat({fasa:i/8,blk:1})))])
  if(n!==giliranLia)return
  RANGKA.lia?.depan.forEach(c=>urlRangka.delete(c))
- RANGKA.lia={t:445*1.2,depan,belakang,diri,diriB}
+ RANGKA.lia={t:445*k,depan,belakang,diri,diriB}
 }
 const urlRangka=new Map()
 const url=c=>{if(!urlRangka.has(c))urlRangka.set(c,c.toDataURL());return urlRangka.get(c)}

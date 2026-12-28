@@ -20,7 +20,7 @@ Every new drawing must look like it was made by the same artist as these files.
 
 # Part A: walking sheets
 
-Lia herself is finished. She is a paper doll drawn in code (`patung.js`) so her clothes can be mixed. **Do not draw Lia or clothes for her.**
+Lia herself is finished. She is a paper doll drawn in code (`patung.js`) so her clothes can be mixed. Her parts and clothes are drawn as loose pieces, see Part D. Never draw a walking sheet of her.
 
 One PNG per sheet, 1536 x 1024 px landscape. A grid of **5 columns x 2 rows, 10 full-body poses**.
 
@@ -94,3 +94,38 @@ Camera: 2:1 isometric view from above. Two walls visible. The FRONT wall with th
 |---|---|---|
 | `mall` | GREEN | The mall in the middle of `art-asal/rujukan_bandar.webp`: two storeys, cream walls, flower balconies, pink striped awning, glass doors, display windows with dresses, a round sign with a picture of a handbag. Clearly bigger than a house |
 | `rumah_1` | GREEN | Lia's house on the left of `art-asal/rujukan_bandar.webp`: kampung house with red tiled roof, pink walls, green shutters, front porch with steps, hibiscus pots |
+
+---
+
+# Part D: Lia's paper-doll pieces
+
+Lia is a paper doll. Children drag loose clothes onto her body, and the game moves her arms and legs. So every piece is drawn ALONE, shaped to fit one fixed body.
+
+## The fixed body
+`art-asal/rujukan/acuan_badan.png` is the body template: pose, proportions and position of head, arms and legs. Keep the pose exactly: facing the viewer, arms straight and slanting outward and down, legs straight and slightly apart with a clear gap between them. For the beauty of the painting, match `art-asal/rujukan/jalan_lia_0.png`, `p0.webp`, `p1.webp` and `p2.webp` in the `rujukan` folder, not the template.
+
+## Rules for every sheet in this part
+- PNG, 1536 x 1024 px landscape, one row, the number of equal columns given below. One piece per column, centred, at least 40 px apart.
+- Flat #00FF00 background, also in every opening (neck hole, face opening, between sleeve and body, between the legs). No green close to #00FF00 on any piece.
+- Clothes are EMPTY: no body, skin, head, hands, legs, hanger, mannequin or paper tabs. Do not show the inside or back of the collar.
+- Front view, no perspective, no folding. Sleeves slant outward and down along the arms of the template, with a clear green gap between each sleeve and the body.
+- All pieces in one sheet share one scale, as if worn by the same body.
+- Saving rules at the top of this file apply.
+
+## Batch D1: test (two images, then stop and wait for approval)
+**`lia_badan`**, 3 columns:
+1. Head only: Lia's face and ears, with NO hair at all, a smooth plain scalp like a paper doll, no neck. Eyes, smile and blush exactly as in `p0.webp`.
+2. Body only: neck, arms, hands, legs and bare feet in the template pose, wearing a plain white short-sleeved T-shirt and plain light-grey knee-length shorts. No head.
+3. Hair only: her brown bob with full fringe as in `p0.webp`, no star clip. The face opening below the fringe is solid background green.
+
+**`baju_gaun`**, 4 columns, dresses for the same body:
+1. `pinafor`: coral pinafore with front pocket and yellow buttons, joined with its white short-sleeved top, as in `p0.webp`
+2. `kurungbunga`: mint floral baju kurung top and long skirt together, as in `p1.webp`
+3. `puteri`: purple princess gown with bow and white pattern, as in `p2.webp`
+4. `polka`: pink short-sleeved dress with white polka dots, white collar, rose belt
+
+## Check before saving
+1. Are the clothes empty, with no skin showing?
+2. Is the head bald and the hair a separate piece?
+3. If the dress is laid on the template, do the neck, shoulders and sleeves line up?
+4. Is every opening filled with flat #00FF00?
