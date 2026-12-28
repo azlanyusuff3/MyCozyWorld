@@ -41,7 +41,7 @@ def jalan(im,n):
             if not kucing and abs(x.height/rujuk-1)>.03: k=T/x.height
             x=kecil(x,k); al=np.asarray(x.getchannel('A'))>60; ks=np.where(al[:round(T*.35)].any(0))[0]
             cx=x.width//2 if kucing else (ks[0]+ks[-1])//2             # kepala sentiasa di tengah: badan tak bergegar
-            px=min(max(W//2-cx,0),W-x.width) if x.width<=W else 0; o.alpha_composite(x.crop((0,max(0,x.height-H),min(W,x.width),x.height)),(c*W+px,max(0,H-x.height)))
+            px=min(max(W//2-cx,0),W-x.width) if x.width<=W else 0; o.alpha_composite(x.crop((0,max(0,x.height-H),min(W,x.width),x.height)),(c*W+px,b*H+max(0,H-x.height)))
     return [(n,o)]
 def muka(im,n):
     a=np.asarray(im.getchannel('A'))>60; L=[im.crop((x0,0,x1,im.height)) for x0,x1 in jalur(a.any(0),3,'muka')]
