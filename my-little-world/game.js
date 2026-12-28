@@ -8,9 +8,10 @@ const card=i=>i===3?'sport.webp':'d'+i+'.webp'
 const missions=['Beri Oyen ikan di rumah','Beli kad Bunga Raya di butik','Pakai Bunga Raya di bilik Lia','Pergi ke pintu sekolah','Hari persembahan selesai!']
 let state={quiz:0,art:null,exhibit:false,place:'town',coins:5,outfit:0,owned:[true,false,false],fed:false,done:false,toy:false}
 try{Object.assign(state,JSON.parse(localStorage.getItem(key)))}catch{}
+initCloset()
 let active=0, people=[], timer, drag, previous='home'
 function step(){
- return state.done?4:!state.fed?0:!state.owned[1]?1:state.outfit!==1?2:3
+ return state.done?4:!state.fed?0:!state.owned[1]?1:(state.styles[0]?look(0)[2]!==5||look(0)[3]!==5:state.outfit!==1)?2:3
 }
 function save(){
  $('#story').textContent='📖 '+(step()===4?(state.exhibit?'✓':'2 · ⭐ '+state.quiz+'/3'):(step()+1)+'/4')
@@ -45,10 +46,10 @@ $('#story').onclick=()=>{
 }
 $('#bag').onclick=()=>popup('🎒 Beg Lia','🪙 '+state.coins+' &nbsp; · &nbsp; '+state.owned.filter(Boolean).length+'/4 kad '+(state.toy?'🧸':'')+'<p></p>',dresses.map((name,i)=>['<img src="'+card(i)+'"><br>'+(state.owned[i]?name:'🔒 '+name),()=>state.owned[i]?wear(i):i===1?shop():$('#story').click()]))
 function shop(){
- if(state.owned[1])return go('room')
+ if(state.owned[1]){active=0;return go('room')}
  popup('Kad Bunga Raya','<img src="d1.webp"><p>🪙 '+state.coins+' dalam beg</p>',[['Beli · 🪙 5',()=>{
   if(state.coins<5)return say('Syiling tak cukup')
-  state.coins-=5;state.owned[1]=true;save()
+  state.coins-=5;active=0;state.owned[1]=true;save()
   popup('Kad baharu!','<img src="d1.webp">',[['Buka almari',()=>go('room')]])
  }]])
 }
@@ -131,9 +132,10 @@ function showArt(){
 }
 
 function wear(i){
- state.outfit=i
+ state.styles[0]=null;state.outfit=i
  stop(people[0]);people[0].el.firstChild.src=portrait(i)
- select(0);save();spark(0,'✨');say(state.done?dresses[i]:dresses[i]+'  •  '+missions[step()])
+ if(state.place==='room'){model=0;slot=0;refreshCloset()}else select(0)
+ save();spark(0,'✨');say(state.done?dresses[i]:dresses[i]+'  •  '+missions[step()])
 }
 function node(cls,x,y,html,tag='div'){
  const el=document.createElement(tag)
@@ -153,8 +155,8 @@ function select(i){
   el.classList.toggle('selected',i===j)
   const b=document.createElement('button')
   b.className=i===j?'active':''
-  b.title=names[j];b.innerHTML=j?el.innerHTML:'<img src="'+portrait(state.outfit)+'">'
-  b.onclick=()=>{select(j);spark(j,'💕')}
+  b.title=names[j];b.innerHTML='<img src="'+avatar(j)+'">'
+  b.onclick=()=>{if(state.place==='room'){model=j;refreshCloset()}else select(j);spark(j,'💕')}
   $('#family').append(b)
  })
 }
@@ -168,25 +170,22 @@ function feed(){
  spark(3,'💕')
 }
 function go(place){
- if(place==='room')previous=state.place==='mall'?'mall':'home'
+ drag=null
+ if(place==='room'&&state.place!=='room')previous=state.place==='mall'?'mall':'home'
  state.place=place;save();say('')
  scene.replaceChildren();scene.style.backgroundImage='url('+place+'.webp)'
  const town=place==='town',room=place==='room'
- const layout=room?[[33,88,67]]:town?[[45,75,21],[33,68,25],[63,65,26],[55,82,11]]:[[43,87,37],[29,80,43],[64,82,44],[55,91,19]]
+ const layout=room?[[25,84,66],[25,84,68],[25,84,68]]:town?[[45,75,21],[33,68,25],[63,65,26],[55,82,11]]:[[43,87,37],[29,80,43],[64,82,44],[55,91,19]]
  people=layout.map(([x,y,h],i)=>{
-  const el=node('unit',x,y,'<img draggable="false" src="'+(i?'p'+(i+2)+'.webp':portrait(state.outfit))+'">')
+  const el=node('unit',x,y,'<img draggable="false" src="'+avatar(i)+'">')
   el.style.height=h+'%';el.style.zIndex=Math.round(y);el.dataset.person=i
   return {el,x,y,h}
  })
- select(room?0:active)
+ if(!room)select(active)
  if(town){
   pin(15,38,'Rumah',()=>go('home'));pin(50,36,'Mall',()=>go('mall'));pin(85,35,'Sekolah',school)
  }else if(room){
-  dresses.forEach((name,i)=>{
-   const b=node('dress',73+i*5.55,29,state.owned[i]?'<img src="'+card(i)+'">':'🔒','button')
-   b.style.width='5.5%';b.title=name;b.dataset.dress=i
-  })
-  say('Tarik baju ke Lia atau tekan baju')
+  openCloset()
  }else if(place==='home'){
   if(state.exhibit)node('frame',0,0,'<img class="gallery" src="'+state.art+'">')
   if(state.art)pin(49,37,state.exhibit?'Galeri':'Pamerkan',showArt)
@@ -217,11 +216,11 @@ function move(p,x,y){
  p.y=Math.max(state.place==='town'?53:74,Math.min(state.place==='town'?87:96,y))
  pos(p.el,p.x,p.y);p.el.style.zIndex=Math.round(p.y)
 }
-function stop(p){cancelAnimationFrame(p.frame);p.el.classList.remove('walk');if(p===people[0]){p.el.firstChild.src=portrait(state.outfit);p.el.firstChild.style.scale=''}}
+function stop(p){cancelAnimationFrame(p.frame);p.el.classList.remove('walk');if(p===people[0]||state.styles[people.indexOf(p)]){p.el.firstChild.src=avatar(people.indexOf(p));p.el.firstChild.style.scale=''}}
 function walk(x,y){
  const p=people[active],a=p.x,b=p.y,t=performance.now()
  stop(p);p.el.classList.add('walk')
- const lia=p===people[0]
+ const id=people.indexOf(p),lia=id===0||!!state.styles[id]
  if(lia){p.el.classList.add('lia');p.el.firstChild.style.scale=x<a?'-1 1':'1'}
  let frame=-1
  const duration=Math.max(120,Math.hypot(x-a,(y-b)/2)*21)
@@ -230,7 +229,7 @@ function walk(x,y){
   const f=Math.min(1,(now-t)/duration)
   if(lia){
    const phase=Math.floor((now-t)/160)%2
-   if(phase!==frame){frame=phase;p.el.firstChild.src=(phase?'rest':'walk')+state.outfit+'.webp'}
+   if(phase!==frame){frame=phase;p.el.firstChild.src=avatar(id,phase)}
   }
   move(p,a+(x-a)*f,b+(y-b)*f)
   if(f<1)p.frame=requestAnimationFrame(tick)
@@ -242,6 +241,7 @@ scene.onpointerdown=e=>{
  if(drag||!e.isPrimary||e.target.closest('.pin'))return
  const el=e.target.closest('.unit,.dress,.item')
  const [x,y]=point(e)
+ if(state.place==='room'&&!el?.classList.contains('piece'))return
  if(!el){if(state.place!=='room')walk(x,y);return}
  const i=Number(el.dataset.person),p=people[i]
  if(p){select(i);stop(p)}
@@ -255,7 +255,10 @@ scene.onpointermove=e=>{
  if(!d.moved&&Math.hypot(x-d.x,y-d.y)<1.4)return
  d.moved=true;d.el.classList.add('drag')
  if(d.p){if(state.place!=='room')move(d.p,x,y+d.p.h/2)}
- else pos(d.el,x,y)
+ else if(d.el.classList.contains('piece')){
+  const r=$('#closet').getBoundingClientRect()
+  d.el.style.left=(e.clientX-r.left)+'px';d.el.style.top=(e.clientY-r.top)+'px'
+ }else pos(d.el,x,y)
 }
 scene.onpointerup=scene.onpointercancel=e=>{
  const d=drag
@@ -265,14 +268,14 @@ scene.onpointerup=scene.onpointercancel=e=>{
  if(e.type==='pointercancel')return
  if(d.p){if(!d.moved)spark(active,'💕');return}
  const target=people.findIndex(({el})=>{
+  if(el.hidden)return false
   const r=el.getBoundingClientRect()
   return e.clientX>=r.left-10&&e.clientX<=r.right+10&&e.clientY>=r.top-10&&e.clientY<=r.bottom+10
  })
  const i=Number(d.el.dataset.dress)
  if(Number.isInteger(i)){
-  if(!state.owned[i])return i===1?shop():$('#story').click()
-  if(!d.moved||target===0)wear(i)
-  else say('Letak baju pada Lia')
+  if(!d.moved||target===model)fit(i)
+  else say('Letak pada '+names[model])
  }else if(d.el.dataset.food==='fish'){
   if(!d.moved||target===3)feed()
   else say('Tarik ikan ke Oyen')
@@ -286,4 +289,5 @@ if(!/^data:image\/png;base64,[a-z0-9+/=]+$/i.test(state.art))state.art=null
 go(state.place)
 if(state.place==='town'&&!state.done)say('Tekan tanah untuk berjalan atau 📖 untuk cerita')
 if('serviceWorker' in navigator)navigator.serviceWorker.register('../sw.js').catch(()=>{})
+
 

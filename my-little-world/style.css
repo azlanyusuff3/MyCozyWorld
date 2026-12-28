@@ -39,3 +39,20 @@ article .artwork{width:95%;height:auto;background:white}
 .gallery{width:14%;background:white;border:1cqh ridge #b56b3a;rotate:-3deg;position:absolute;left:42%;top:15%}
 .walk.lia img{animation:stride .17s infinite alternate}
 @keyframes stride{to{transform:translateY(-4%)}}
+#closet{position:absolute;inset:16% 2% 3% 49%!important;border:.45cqh solid #854235;border-radius:4cqh;background:#fff4ddf5;padding:2cqh;box-shadow:0 1cqh 2cqh #6c23344d}
+#closet header{display:flex;align-items:center;justify-content:space-between;font-size:4.4cqh;padding:0 1cqh 1.4cqh}
+#tabs,#pieces{display:grid;grid-template-columns:repeat(3,1fr);gap:1cqh}
+#closet button{position:static;transform:none;padding:0;font-size:3cqh;min-width:0;height:8cqh;border-radius:2cqh}
+#closet #original{padding:0 2cqh}
+#pieces{margin-top:2cqh;grid-template-columns:repeat(4,1fr)}
+#closet .piece{height:17cqh;width:100%;background:white;border:.35cqh solid #d5a378;box-shadow:0 .5cqh #d5a378;font-size:2.65cqh;grid-template-rows:11cqh 5cqh;overflow:hidden}
+#closet .piece img{width:90%;height:10cqh;object-fit:contain}
+#closet .chosen{background:#ffcc7a;border-color:#9b4b22}
+#closet .piece.chosen{background:#fff3ad;border-color:#e78930}
+#closet .piece *{pointer-events:none}
+#closet .piece.drag{position:absolute;width:11cqw;transform:translate(-50%,-50%);opacity:.88}
+#closet strong{font-size:7cqh}
+#scene:has(#closet) .unit{cursor:default}
+#scene:has(#closet) .selected:before{display:none}
+#scene:has(#closet)~#family button{width:12cqh}
+#scene:has(#closet)~#family{left:6%}
