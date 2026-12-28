@@ -39,10 +39,3 @@ const ORANG={
  abu:{nama:'Pak Abu',panggil:'Pak cik',suka:'ikan',jadual:[[0,5,10.8],[660,12.6,10.8],[960,16.9,11.6],[1170,4.2,10.8]]},
  aina:{nama:'Cikgu Aina',panggil:'Cikgu',suka:'kek',jadual:[[0,10.2,16],[840,8.4,8.6],[1080,9.6,16]]}
 }
-// Set baju penuh. art = nama helaian jalan_<art>. Set baru muncul sendiri bila art dia dah ada; harga = beli guna syiling
-const SET=[
- [{art:'lia_0',nama:'Pinafor'},{art:'lia_1',nama:'Bunga Raya'},{art:'lia_2',nama:'Puteri Ungu'},{art:'lia_3',nama:'Baju sukan'},
-  {art:'lia_4',nama:'Tudung kuning',harga:8},{art:'lia_5',nama:'Baju hujan',harga:10},{art:'lia_6',nama:'Pijama bintang',harga:6},{art:'lia_7',nama:'Jeans santai',harga:10}],
- [{art:'ibu_0',nama:'Kurung bunga'},{art:'ibu_1',nama:'Santai',harga:10},{art:'ibu_2',nama:'Kurung biru',harga:12}],
- [{art:'ayah_0',nama:'Harian'},{art:'ayah_1',nama:'Baju Melayu',harga:12},{art:'ayah_2',nama:'Kemeja petak',harga:10}]
-]

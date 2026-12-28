@@ -1,7 +1,7 @@
 'use strict'
 /* Semua watak bergerak melalui satu tempat ni.
    Helaian art (art/jalan_*.webp, 5 x 2: 4 langkah + berdiri; baris 0 depan, baris 1 belakang) dipakai bila ada dalam art/senarai.js.
-   Selagi belum ada, guna gambar lama: Lia dua langkah, Ibu dan Ayah angkat kaki kiri/kanan. */
+   Lia = patung.js (baju boleh dicampur). Selagi art lain belum ada, Ibu dan Ayah angkat kaki kiri/kanan. */
 const RANGKA={} // nama -> {t: tinggi badan (px), depan:[4], belakang:[4]|null, diri, diriB}
 const muatGambar=u=>new Promise((ok,x)=>{const i=new Image();i.onload=()=>ok(i);i.onerror=x;i.src=u})
 function kepingan(w,h,f){const c=document.createElement('canvas');c.width=w;c.height=h;const q=c.getContext('2d');q.imageSmoothingQuality='high';f(q);return c}
@@ -20,23 +20,29 @@ function angkatKaki(i,y0,x0,naik){
 async function siapkanWatak(){
  const ada=n=>ART.includes(n),kerja=[]
  const daftar=(nama,lama)=>kerja.push((ada('jalan_'+nama)?muatGambar('art/jalan_'+nama+'.webp').then(i=>dariHelaian(i)):lama()).then(r=>RANGKA[nama]=r))
- for(let n=0;n<4;n++)daftar('lia_'+n,async()=>{
-  const [d,a,b]=await Promise.all([portrait(n),'walk'+n+'.webp','rest'+n+'.webp'].map(muatGambar)),c=i=>kepingan(i.width,i.height,q=>q.drawImage(i,0,0)),A=c(a),B=c(b)
-  return {t:d.height,depan:[A,B,A,B],belakang:null,diri:c(d),diriB:null}
- })
+ kerja.push(binaLia())
  daftar('ibu_0',async()=>angkatKaki(await muatGambar('p3.webp'),455,117,13))
  daftar('ayah_0',async()=>angkatKaki(await muatGambar('p4.webp'),330,113,20))
- for(const id of [0,1,2])for(const s of SET[id])if(!RANGKA[s.art]&&ada('jalan_'+s.art)&&!/_0$|^lia_[0-3]$/.test(s.art))daftar(s.art)
  for(const n of ['abu','senah','aina'])daftar(n,async()=>dariHelaian(await muatGambar('bandar/jalan_'+n+'.webp')))
  if(ada('jalan_oyen'))daftar('oyen')
  await Promise.all(kerja)
 }
+// Lia: 8 bingkai langkah depan dan belakang, dibina semula setiap kali baju ditukar
+let giliranLia=0
+async function binaLia(){
+ const n=++giliranLia,pk={...state.pakai},buat=async o=>{const i=await muatGambar(svgLia(pk,o));return kepingan(LW*1.2,LH*1.2,q=>q.drawImage(i,0,0,LW*1.2,LH*1.2))},l=[0,1,2,3,4,5,6,7]
+ const [diri,diriB,depan,belakang]=await Promise.all([buat({}),buat({blk:1}),Promise.all(l.map(i=>buat({fasa:i/8}))),Promise.all(l.map(i=>buat({fasa:i/8,blk:1})))])
+ if(n!==giliranLia)return
+ RANGKA.lia?.depan.forEach(c=>urlRangka.delete(c))
+ RANGKA.lia={t:445*1.2,depan,belakang,diri,diriB}
+}
 const urlRangka=new Map()
 const url=c=>{if(!urlRangka.has(c))urlRangka.set(c,c.toDataURL());return urlRangka.get(c)}
-function setPakai(id){const s=SET[id][id?state.baju[id]:state.outfit];return s&&RANGKA[s.art]?s:SET[id][0]}
+const setPakai=id=>({art:['lia','ibu_0','ayah_0'][id]})
 function avatar(id,fasa=-1){
- if(id===3)return RANGKA.oyen?url(fasa<0?RANGKA.oyen.diri:RANGKA.oyen.depan[fasa]):'p5.webp'
+ if(id===3)return RANGKA.oyen?url(fasa<0?RANGKA.oyen.diri:RANGKA.oyen.depan[fasa%4]):'p5.webp'
  const r=RANGKA[setPakai(id).art]
- if(!r)return ['p0.webp','p3.webp','p4.webp'][id]
- return url(fasa<0?r.diri:r.depan[fasa])
+ if(id===0&&fasa<0)return svgLia(state.pakai)
+ if(!r)return id?['','p3.webp','p4.webp'][id]:svgLia(state.pakai)
+ return url(fasa<0?r.diri:r.depan[fasa%r.depan.length])
 }

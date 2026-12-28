@@ -11,8 +11,7 @@ function evening(){
  const i=state.evening
  if(i===4)return popup('Selamat malam, Lia!','⭐ Bintang keluarga diperoleh. Semua cerita selesai.<p>Sekarang kumpul hati semua orang di bandar. Tegur, dan bagi hadiah yang mereka suka!</p>',[['🌳 Bandar',()=>go('town')],['🏡 Rumah',()=>go('home')]])
  popup('Sebelum tidur','🌙 '+(i+1)+'/4<p>'+routine[i]+'</p>',[['Jom!',()=>{
-  active=0;go(['home','bath','bath','bed'][i])
-  if(!i&&state.meal<0)cook()
+  tujuKe(['home','bath','bath','bed'][i],()=>{active=0;select(0);if(!i&&state.meal<0)cook()})
  }]])
 }
 function advance(n,id){
@@ -68,7 +67,7 @@ function release(p){
  const bangun=p.pose==='resting'&&p===people[0]&&state.tidur
  p.pose=null
  p.el.classList.remove('resting','soaking','sitting')
- p.el.style.height=p.h+'%'
+ p.el.style.height=p.h+'%';p.el.firstChild.src=avatar(people.indexOf(p))
  move(p,p.homeX,p.homeY)
  if(bangun)hariBaru()
 }
@@ -87,6 +86,7 @@ function rest(kind){
   sitting:[49,60,36,'💕'],soaking:[51,71,44,'🫧'],resting:[49,65,42,'💤']
  }[kind]
  p.x=x;p.y=y;p.el.style.height=h+'%';pos(p.el,x,y)
+ if(active===0&&kind==='resting')p.el.firstChild.src=svgLia({...state.pakai,kepala:state.pakai.kepala&&BAJU[state.pakai.kepala].tudung?state.pakai.kepala:null},{tidur:1})
  spark(active,icon);kamera()
  if(kind==='soaking'){
   say(names[active]+' dah mandi!')

@@ -67,7 +67,8 @@ const Bandar=(()=>{
  let rupa=new Map()
  const TINGGI={lia:62,ibu:84,ayah:86,abu:84,senah:78,aina:83,oyen:36}
  function pose(w,nama,t){ // satu bingkai, dikecilkan sekali dan disimpan
-  const r=RANGKA[nama],b=w.blk&&r.belakang,c=w.gerak?(b?r.belakang:r.depan)[Math.floor(w.fasa*4)%4]:r.diri
+  const r=RANGKA[nama],b=w.blk&&r.belakang,c=w.gerak?(b?r.belakang:r.depan)[Math.floor(w.fasa*r.depan.length)%r.depan.length]:r.diri
+  if(rupa.size>140)rupa.clear()
   if(!rupa.has(c)){const k=t/r.t;rupa.set(c,kanvas(c.width*k,c.height*k,z*D,q=>q.drawImage(c,0,0,c.width*k,c.height*k)))}
   return rupa.get(c)
  }
@@ -262,6 +263,7 @@ const Bandar=(()=>{
   else{apung.push({x:oyen.x,y:oyen.y,t:0,s:'💕'});say('Miauu! 🐾')}
   bunyi(720,.22,'sine',.07,480)
  }
+ function keTempat(b,f){pergi(...BANGUNAN.find(q=>q.id===b).pintu,()=>{catat();f()});bangun()}
  function masuk(b){
   catat()
   if(b.ke==='school')return school()
@@ -273,7 +275,7 @@ const Bandar=(()=>{
  /* ---- buka / tutup ---- */
  function buka(dari){
   document.body.classList.add('bandar')
-  const pintu={home:'rumah',room:'rumah',bath:'rumah',bed:'rumah',mall:'mall',school:'sekolah'}[dari]
+  const pintu={home:'rumah',room:'rumah',bath:'rumah',bed:'rumah',mall:'mall',butik:'mall',school:'sekolah'}[dari]
   const b=BANGUNAN.find(b=>b.id===pintu);[lia.x,lia.y]=terdekat(...(b?b.pintu:[state.lx,state.ly]))
   lia.jalan=[];nanti=null;pancing=null;apung=[];[oyen.x,oyen.y]=terdekat(lia.x-.7,lia.y+.5)
   if(!state.kutip.length&&state.tabur!==state.hari)tabur()
@@ -285,5 +287,5 @@ const Bandar=(()=>{
  document.addEventListener('visibilitychange',()=>{if(state.place!=='town')return;if(document.hidden){if(hidup){catat();henti()}}else jalan()})
  addEventListener('pagehide',()=>{if(state.place==='town'&&hidup)catat()})
  let st=0;addEventListener('resize',()=>{clearTimeout(st);st=setTimeout(()=>{if(state.place==='town'&&tanah){saiz();lukis()}},150)})
- return {buka,tutup:tutupB,lia,oyen,orang,iso,cam,skrin:(x,y)=>{const p=iso(x,y);return [(p[0]-cam.x)*z+W/2,(p[1]-cam.y)*z+H/2]},kotak,lukis,kena,laluan,henti,jalan,step,pancing:()=>pancing}
+ return {buka,keTempat,tutup:tutupB,lia,oyen,orang,iso,cam,skrin:(x,y)=>{const p=iso(x,y);return [(p[0]-cam.x)*z+W/2,(p[1]-cam.y)*z+H/2]},kotak,lukis,kena,laluan,henti,jalan,step,pancing:()=>pancing}
 })()

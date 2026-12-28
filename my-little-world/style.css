@@ -41,13 +41,7 @@ article .artwork{width:95%;height:auto;background:white}
 #closet header{display:flex;align-items:center;justify-content:space-between;font-size:calc(var(--u)*4.4);padding:0 calc(var(--u)*1) calc(var(--u)*1.4)}
 #closet button{position:static;transform:none;padding:0;font-size:calc(var(--u)*3);min-width:0;height:calc(var(--u)*8);border-radius:calc(var(--u)*2)}
 #closet #original{padding:0 calc(var(--u)*2)}
-#pieces{display:grid;grid-template-columns:repeat(4,1fr);gap:calc(var(--u)*1.4);overflow:auto;max-height:calc(100% - var(--u)*8);padding-bottom:6px}
-#closet .piece{height:calc(var(--u)*31);width:100%;background:white;border:calc(var(--u)*.35) solid #d5a378;box-shadow:0 calc(var(--u)*.5) #d5a378;font-size:max(11px,calc(var(--u)*2.8));grid-template-rows:1fr auto;padding:4px 2px;overflow:hidden;white-space:normal;line-height:1.15}
-#closet .piece img{width:94%;height:calc(var(--u)*22);object-fit:contain}
 #closet .chosen{background:#ffcc7a;border-color:#9b4b22}
-#closet .piece.chosen{background:#fff3ad;border-color:#e78930}
-#closet .piece *{pointer-events:none}
-#closet .piece.drag{position:absolute;width:calc(var(--u)*20);transform:translate(-50%,-50%);opacity:.88}
 #closet strong{font-size:calc(var(--u)*7)}
 .almari #scene .unit{cursor:default}
 .almari #scene .selected:before{display:none}
@@ -114,3 +108,34 @@ article .jawab button{flex:1 1 auto;margin:0;min-height:46px;padding:8px 14px;fo
  .almari aside{bottom:50dvh;left:62%;max-width:60vw}
 }
 .bandar main>#jam{pointer-events:none}
+/* almari patung kertas */
+#closet{display:flex;flex-direction:column;gap:calc(var(--u)*1.4)}
+#closet header{padding:0 calc(var(--u)*1);min-height:calc(var(--u)*9)}
+#closet header button{padding:0 calc(var(--u)*3);height:calc(var(--u)*9);font-size:calc(var(--u)*4)}
+#closet #beli{background:#ffcc4d}#closet #beli.kurang{opacity:.55}
+#closet #tabs{display:grid;grid-template-columns:repeat(8,1fr);gap:calc(var(--u)*.9)}
+#closet #tabs button{height:calc(var(--u)*10);font-size:calc(var(--u)*5.2)}
+#warna{display:flex;gap:calc(var(--u)*1.6);justify-content:center}
+#closet #warna button{width:calc(var(--u)*9);height:calc(var(--u)*8);color:#fff;border-radius:50%}
+#pieces{flex:1;min-height:0;display:grid;grid-template-columns:repeat(4,1fr);grid-auto-rows:calc(var(--u)*27);gap:calc(var(--u)*1.2);overflow:auto;padding:2px 2px 8px;touch-action:pan-y;scrollbar-width:none;border-radius:calc(var(--u)*2);align-content:start}
+#pieces *{touch-action:pan-y}
+#pieces p{grid-column:1/-1;text-align:center;font-size:max(13px,calc(var(--u)*3.4))}
+#closet .piece{height:auto;width:100%;background:#fbe3bd;border:calc(var(--u)*.35) solid #e2b98a;box-shadow:none;display:flex;flex-direction:column;align-items:center;justify-content:space-between;padding:calc(var(--u)*1) 2px;overflow:hidden;cursor:grab}
+#closet .piece canvas{flex:1;min-height:0;max-width:92%;object-fit:contain;pointer-events:none}
+#closet .piece span{font-size:max(10.5px,calc(var(--u)*2.6));line-height:1.1;white-space:normal;pointer-events:none}
+#closet .piece.chosen{background:#fff3ad;border-color:#e78930}
+#hantu{position:fixed;z-index:300;pointer-events:none;filter:drop-shadow(0 6px 5px #4a1f3055)}
+#hantu.kena{transition:left .09s,top .09s;filter:drop-shadow(0 0 5px #fff)}
+.almari #family{display:none}
+.almari #scene .unit{cursor:grab}
+@media(orientation:portrait){
+ #pieces{display:flex;overflow:auto hidden;touch-action:pan-x;align-items:stretch}
+ #pieces *{touch-action:pan-x}
+ #closet .piece{flex:0 0 26vw;width:26vw}
+ #closet{height:auto!important;max-height:46dvh}
+ #pieces{flex:none;height:22dvh}
+ .almari #scene{height:58dvh;width:max(100vw,107dvh)}
+ .almari aside{bottom:44dvh;left:50%;max-width:90vw}
+ #closet{inset:auto 2vw max(1.5dvh,env(safe-area-inset-bottom)) 2vw!important}
+}
+main{overflow:clip}
