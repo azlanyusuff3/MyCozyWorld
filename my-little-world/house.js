@@ -9,18 +9,18 @@ const recipes=[
 const routine=['Dapur • Masak dan suap Lia','Bilik mandi • Mandikan Lia','Sinki • Gosok gigi Lia','Bilik tidur • Tidurkan Lia']
 function evening(){
  const i=state.evening
- if(i===4)return popup('Selamat malam, Lia!','⭐ Bintang keluarga diperoleh. Semua cerita selesai.<p>Sekarang kumpul hati semua orang di bandar. Tegur, dan bagi hadiah yang mereka suka!</p>',[['🌳 Bandar',()=>go('town')],['🏡 Rumah',()=>go('home')]])
+ if(i===4)return popup('Tamat!','⭐ Hari yang seronok. Semua cerita Lia dah selesai.',[henti,['Ulang cerita',mulaCerita]])
  popup('Sebelum tidur','🌙 '+(i+1)+'/4<p>'+routine[i]+'</p>',[['Jom!',()=>{
   tujuKe(['home','bath','bath','bed'][i],()=>{active=0;select(0);if(!i&&state.meal<0)cook()})
- }]])
+ }],henti])
 }
 function advance(n,id){
- if(!state.exhibit||id!==0||state.evening>=4)return
+ if(!state.cerita||!state.exhibit||id!==0||state.evening>=4)return
  // Boleh buat ikut mana-mana susunan; tidur sahaja yang mesti terakhir
  if(n<3)state.siap[n]=true
  const dulu=state.evening
  while(state.evening<3&&state.siap[state.evening])state.evening++
- if(n===3&&state.evening===3){state.evening=4;state.coins+=8;say('⭐ Selamat malam, Lia! +8 🪙')}
+ if(n===3&&state.evening===3){state.evening=4;say('⭐ Selamat malam, Lia! Tamat cerita hari ni')}
  else if(n===3)say('Belum siap lagi: '+routine[state.evening])
  else if(state.evening>dulu)say(routine[state.evening])
  else say('Bagus! Sekarang: '+routine[state.evening])

@@ -1,5 +1,5 @@
 'use strict'
-/* Satu tegur = satu topik, habis kat situ. Dua topik sehari untuk setiap orang.
+/* Satu tegur = satu topik, habis kat situ. Tegur lagi, topik lain.
    Topik: [id, ayat, [[jawapan Lia, balasan, ingat?]...], bila?]
    Ayat bermula ^ = gembira, ~ = risau. ingat 'kunci=nilai' disimpan dan boleh dipakai mulai esok. */
 const ingat=(k,v)=>state.ingat[k]&&state.ingat[k][1]<state.hari&&(!v||state.ingat[k][0]===v)
@@ -53,7 +53,7 @@ function hatiOrang(k){return Math.min(5,Math.floor(state.kawan[k].p/4))}
 function tambahHati(n){
  const o=state.kawan[borak.k],a=hatiOrang(borak.k)
  o.p+=n
- if(hatiOrang(borak.k)>a){state.coins+=3;borak.log.push(['nota','Hati bertambah! +3 🪙']);bunyi(660,.3,'sine',.08,1320)}
+ if(hatiOrang(borak.k)>a){borak.log.push(['nota','Hati bertambah! 💕']);bunyi(660,.3,'sine',.08,1320)}
 }
 function kata(t,siapa='dia'){
  if(siapa==='dia'){borak.riak=t[0]==='^'?1:t[0]==='~'?2:0;if(borak.riak)t=t.slice(1)}
@@ -62,9 +62,9 @@ function kata(t,siapa='dia'){
 function tegur(k){
  const o=state.kawan[k]
  borak={k,log:[],pilih:null}
- if(o.hari!==state.hari){o.hari=state.hari;o.topik=0;o.hadiah=0}
+ o.hadiah=0 // sembang dan hadiah tak dihadkan; satu tegur tetap satu topik
  const boleh=TOPIK[k].filter(t=>!o.dah.includes(t[0])&&(!t[3]||t[3]()))
- if(o.topik<2){
+ {
   // dah habis semua topik: mula semula, kecuali yang simpan ingatan
   if(!boleh.length){o.dah=o.dah.filter(id=>{const t=TOPIK[k].find(t=>t[0]===id);return t&&(t[3]||t[2].some(p=>p[2]))});boleh.push(...TOPIK[k].filter(t=>!o.dah.includes(t[0])&&!t[3]))}
   const khas=boleh.filter(t=>t[3]),senarai=khas.length?khas:boleh

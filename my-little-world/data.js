@@ -3,9 +3,9 @@
 const BARANG={
  bunga:{ikon:'🌺',nama:'Bunga raya'},
  ikan:{ikon:'🐟',nama:'Ikan'},
- karipap:{ikon:'🥟',nama:'Karipap',harga:3},
- aiskrim:{ikon:'🍦',nama:'Aiskrim',harga:2},
- kek:{ikon:'🧁',nama:'Kek cawan',harga:4}
+ karipap:{ikon:'🥟',nama:'Karipap',warung:1},
+ aiskrim:{ikon:'🍦',nama:'Aiskrim',warung:1},
+ kek:{ikon:'🧁',nama:'Kek cawan',warung:1}
 }
 const PETA=20, UBIN=[88,44] // saiz peta (petak) dan saiz satu petak isometrik
 // x,y = petak atas; w ke kanan bawah, h ke kiri bawah. l = lebar lukisan. ke = apa jadi bila diketik

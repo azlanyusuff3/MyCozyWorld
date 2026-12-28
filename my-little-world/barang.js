@@ -1,11 +1,12 @@
 'use strict'
 /* Barang bilik gaya rumah permainan: angkat, letak merata, bagi kat sesiapa.
    Kedudukan dalam peratus bilik (y = tapak barang). Barang jatuh ke permukaan terdekat di bawahnya: meja, rak, katil atau lantai.
-   Makanan percuma di dapur dan habis dimakan; mainan ada satu setiap jenis dan ikut ke mana dibawa. */
-const BENDA={ // t = tinggi (% bilik), m = makanan, h = harga mainan
+   Semua percuma dan boleh diambil seberapa banyak; makanan habis dimakan, mainan boleh dipegang ke bilik lain. */
+const BENDA={ // t = tinggi (% bilik), m = makanan
  epal:{n:'Epal',t:7,m:1},tembikai:{n:'Tembikai',t:9,m:1},nanas:{n:'Nanas',t:11,m:1},jagung:{n:'Jagung',t:8,m:1},susu:{n:'Susu',t:10,m:1},telur:{n:'Telur',t:7,m:1},ikanmentah:{n:'Ikan',t:7,m:1},bahulu:{n:'Bahulu',t:8,m:1},dadar:{n:'Telur dadar',t:7,m:1},jagungbakar:{n:'Jagung bakar',t:7,m:1},sup:{n:'Sup cendawan',t:8,m:1},rojak:{n:'Rojak buah',t:7,m:1},udang:{n:'Udang lemak',t:8,m:1},aiskrim:{n:'Aiskrim',t:11,m:1},
- bola:{n:'Bola',t:10},buku:{n:'Buku',t:9},blok:{n:'Blok',t:12},itik:{n:'Itik',t:8},teddy:{n:'Teddy',t:15,h:0},belon:{n:'Belon',t:25,h:3},kereta:{n:'Kereta',t:9,h:5}
+ bola:{n:'Bola',t:10},buku:{n:'Buku',t:9},blok:{n:'Blok',t:12},itik:{n:'Itik',t:8},teddy:{n:'Teddy',t:15},belon:{n:'Belon',t:25},kereta:{n:'Kereta',t:9}
 }
+const MAINAN=Object.keys(BENDA).filter(j=>!BENDA[j].m)
 const MAKANAN=['epal','tembikai','nanas','jagung','susu','telur','ikanmentah','bahulu','dadar','jagungbakar','sup','rojak','udang']
 const SUKA=[['aiskrim','bahulu','tembikai'],['rojak','sup','epal'],['udang','jagungbakar','dadar'],['ikanmentah','telur','susu','udang']]
 const PERMUKAAN={ // [x kiri, x kanan, y]
@@ -15,11 +16,10 @@ const PERMUKAAN={ // [x kiri, x kanan, y]
  school:[[2,29,50],[68,87,51],[41,62,57]],
  mall:[]
 }
-const MULA={home:[['bahulu',79,54],['bola',90,88]],bath:[['itik',62,47.5]],bed:[['blok',88,92]],school:[['buku',12,50]],mall:[]}
+const MULA={home:[['bahulu',79,54],['bola',90,88]],bath:[['itik',62,47.5]],bed:[['blok',88,92],['teddy',30,47.5]],school:[['buku',12,50]],mall:[['belon',58,90],['kereta',70,92]]}
 function sediaBarang(){ // dipanggil oleh game.js selepas simpanan dibaca
  state.pegang=objek(state.pegang)
- state.benda=objek(state.benda);state.mainan=Array.isArray(state.mainan)?state.mainan.filter(j=>BENDA[j]):['bola','buku','blok','itik']
- if(state.toy&&!state.mainan.includes('teddy'))state.mainan.push('teddy')
+ state.benda=objek(state.benda);
  for(const b in MULA)state.benda[b]=Array.isArray(state.benda[b])?state.benda[b].filter(o=>BENDA[o?.j]):MULA[b].map(([j,x,y])=>({j,x,y}))
  for(const i in state.pegang)if(!BENDA[state.pegang[i]])delete state.pegang[i]
 }
@@ -59,15 +59,10 @@ function letakBenda(j,x,y){
  let ny=Math.max(76,Math.min(97,y))
  if(y<74)for(const [a,b,s] of PERMUKAAN[state.place]||[])if(x>a&&x<b&&s>=y-5&&s<ny)ny=s
  const o={j,x,y:ny},l=bilikIni();l.push(o)
- while(l.filter(q=>BENDA[q.j].m).length>12){const k=l.find(q=>BENDA[q.j].m);l.splice(l.indexOf(k),1);[...document.querySelectorAll('.benda')].find(e=>e.o===k)?.remove()}
+ while(l.length>24){const k=l.shift();[...document.querySelectorAll('.benda')].find(e=>e.o===k)?.remove()}
  save();const el=lukisBenda(o,y);bunyi(200,.08,'triangle',.05,120);return el
 }
 function buangDari(o){for(const b in state.benda){const i=state.benda[b].indexOf(o);if(i>=0)state.benda[b].splice(i,1)}}
-function tarikMainan(j){ // satu mainan, satu tempat
- for(const b in state.benda)state.benda[b]=state.benda[b].filter(o=>o.j!==j)
- for(const i in state.pegang)if(state.pegang[i]===j){delete state.pegang[i];if(people[i])lukisPegang(+i)}
- for(const e of document.querySelectorAll('.benda'))if(e.dataset.j===j)e.remove()
-}
 function beri(i,j){
  const n=names[i]
  if(BENDA[j].m){
@@ -96,8 +91,7 @@ function mulaBawa(e,j,dari){
   if(!d.mula){
    if(Math.hypot(kx-d.x,ky-d.y)<8)return
    d.mula=true;laci?.classList.add('turun') // laci turun masa mengheret supaya tak tutup watak
-   if(!BENDA[j].m)tarikMainan(j)
-   else if(dari.o){buangDari(dari.o);dari.el.remove()}
+   if(dari.o){buangDari(dari.o);dari.el.remove()}
    else if(dari.tangan!==undefined){delete state.pegang[dari.tangan];lukisPegang(dari.tangan)}
    hantu=document.createElement('img');hantu.className='bawaan';hantu.src=gambarBenda(j);hantu.style.height=tinggi()*1.12+'px';document.body.append(hantu)
    const gelung=()=>{ // bilik lebih lebar dari skrin: bawa ke tepi untuk pusing kamera
@@ -125,7 +119,7 @@ function mulaBawa(e,j,dari){
 /* ---- ketik: setiap mainan ada gaya sendiri ---- */
 function ketikBenda(j,dari){
  if(dari.laci){ // ketik dalam laci: letak depan watak
-  const p=people[active];if(!BENDA[j].m)tarikMainan(j)
+  const p=people[active]
   letakBenda(j,Math.min(94,p.x+9),Math.min(96,p.y+2));bukaLaci(laci.dataset.jenis);return
  }
  if(dari.tangan!==undefined)return spark(dari.tangan,j==='buku'?'📖':'🎵')
@@ -150,27 +144,17 @@ function segarLaci(){if(!laci)return;const x=laci.lastChild.scrollLeft;bukaLaci(
 function bukaLaci(jenis){
  tutupLaci()
  laci=document.createElement('div');laci.id='laci';laci.dataset.jenis=jenis
- const ada=state.place==='home',senarai=jenis==='makanan'?MAKANAN:state.mainan
+ const ada=state.place==='home',senarai=jenis==='makanan'?MAKANAN:MAINAN
  laci.innerHTML='<header>'+(ada?'<button data-t="makanan">🍎 Makanan</button>':'')+'<button data-t="mainan">🧸 Mainan</button><button data-t="kemas">🧹 Kemas</button><button data-t="tutup" aria-label="Tutup">×</button></header><section></section>'
  for(const b of laci.querySelectorAll('header button')){
   const t=b.dataset.t;b.classList.toggle('chosen',t===jenis)
   b.onclick=()=>t==='tutup'?tutupLaci():t==='kemas'?kemas():bukaLaci(t)
  }
  for(const j of senarai){
-  const luar=!BENDA[j].m&&(Object.values(state.benda).some(l=>l.some(o=>o.j===j))||Object.values(state.pegang).includes(j))
-  const b=document.createElement('button');b.className=luar?'luar':'';b.dataset.j=j;b.innerHTML='<img draggable="false" src="'+gambarBenda(j)+'" alt=""><span>'+BENDA[j].n+'</span>'
+  const b=document.createElement('button');b.dataset.j=j;b.innerHTML='<img draggable="false" src="'+gambarBenda(j)+'" alt=""><span>'+BENDA[j].n+'</span>'
   b.onpointerdown=e=>mulaBawa(e,j,{laci:true});laci.lastChild.append(b)
  }
  $('main').append(laci)
 }
 function kemas(){state.benda[state.place]=[];document.querySelectorAll('.benda').forEach(e=>e.remove());save();bunyi(700,.2,'triangle',.06,350);say('Dah kemas!');bukaLaci(laci?.dataset.jenis||'mainan')}
-function kedaiMainan(){
- const l=Object.keys(BENDA).filter(j=>BENDA[j].h!==undefined&&!state.mainan.includes(j))
- popup('Kedai mainan','🪙 '+state.coins+(l.length?'':'<p>Semua mainan dah ada kat rumah!</p>'),l.map(j=>['<img src="'+gambarBenda(j)+'" alt=""><br>'+BENDA[j].n+(BENDA[j].h?' · 🪙 '+BENDA[j].h:' · Hadiah'),()=>{
-  if(state.coins<BENDA[j].h){say('Syiling tak cukup. Pancing ikan untuk Oyen dapat 🪙!');return kedaiMainan()}
-  state.coins-=BENDA[j].h;state.mainan.push(j);if(j==='teddy')state.toy=true
-  state.pegang[active]&&letakBenda(state.pegang[active],people[active].x+7,people[active].y)
-  state.pegang[active]=j;lukisPegang(active);spark(active,'🎁');bunyi(660,.3,'triangle',.09,1320);save()
- }]))
-}
 addEventListener('dragstart',e=>e.preventDefault()) // jangan biar browser seret gambar sendiri

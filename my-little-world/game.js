@@ -3,8 +3,8 @@
 const $=s=>document.querySelector(s), scene=$('#scene'), dialog=$('dialog')
 const key='my-little-world.v1', names=['Lia','Ibu','Ayah','Oyen']
 const places={town:'Bandar',home:'Rumah',room:'Bilik Lia',mall:'Mall',butik:'Butik',school:'Sekolah',bath:'Bilik mandi',bed:'Bilik tidur'}
-const missions=['Beri Oyen ikan di rumah','Beli baju Bunga Raya di butik dalam mall','Pakai Bunga Raya di bilik Lia','Pergi ke pintu sekolah','Hari persembahan selesai!']
-let state={meal:-1,cooked:[],evening:0,dark:false,quiz:0,art:null,exhibit:false,place:'town',coins:5,fed:false,done:false,toy:false}
+const missions=['Beri Oyen ikan di rumah','Pakai baju Bunga Raya di bilik Lia','Pergi ke sekolah']
+let state={meal:-1,cooked:[],evening:0,dark:false,quiz:0,art:null,exhibit:false,place:'town',cerita:false,fed:false,done:false,toy:false}
 try{Object.assign(state,JSON.parse(localStorage.getItem(key)))}catch{}
 // Medan baru (enjin bandar). Save lama kekal, yang tak ada diisi di sini
 const objek=o=>o&&typeof o==='object'&&!Array.isArray(o)?o:{}
@@ -15,28 +15,21 @@ state.kutip=Array.isArray(state.kutip)?state.kutip:[];if(state.bunyi===undefined
 for(const j in BARANG)state.beg[j]=state.beg[j]||0
 for(const k in ORANG)state.kawan[k]=Object.assign({p:0,hari:0,topik:0,hadiah:0,dah:[]},state.kawan[k])
 if(!places[state.place])state.place='town'
-// Baju patung kertas. Save lama: hadiah yang dah dapat ditukar kepada baju baru
-if(!Array.isArray(state.milik)){
- const o=state.owned||[]
- state.milik=[...ASAL,...(o[1]?['kurungbunga']:[]),...(o[2]?['puteri','mahkota']:[]),...(o[3]?['bajusukan','seluarsukan']:[])]
- state.pakai=asalPakai()
- if(state.outfit===1&&o[1])state.pakai.gaun='kurungbunga'
- if(state.outfit===2&&o[2])Object.assign(state.pakai,{gaun:'puteri',kepala:'mahkota'})
- if(state.outfit===3&&o[3])Object.assign(state.pakai,{gaun:null,baju:'bajusukan',bawah:'seluarsukan',kasut:'putih'})
-}
-for(const k of ['styles','owned','outfit','baju','beli'])delete state[k]
-state.milik=[...new Set([...ASAL,...state.milik])].filter(id=>BAJU[id])
+// Main bebas: tiada duit, semua baju dan mainan terbuka dari mula. Save lama: baju yang dipakai kekal
+if(!state.pakai){state.pakai=asalPakai();if(state.outfit===1)state.pakai.gaun='kurungbunga';if(state.outfit===2)Object.assign(state.pakai,{gaun:'puteri',kepala:'mahkota'})}
+for(const k of ['styles','owned','outfit','baju','beli','coins','milik','mainan'])delete state[k]
 state.pakai=Object.assign(asalPakai(),objek(state.pakai))
 if(BAJU[state.pakai.kepala]?.s==='hiasan'){state.pakai.hiasan=state.pakai.kepala;state.pakai.kepala=null}
-for(const s in SLOT)if(state.pakai[s]&&(BAJU[state.pakai[s]]?.s!==s||!state.milik.includes(state.pakai[s])))state.pakai[s]=null
+for(const s in SLOT)if(state.pakai[s]&&BAJU[state.pakai[s]]?.s!==s)state.pakai[s]=null
 if(!state.pakai.rambut)state.pakai.rambut='bob'
+state.gaya=(Array.isArray(state.gaya)?state.gaya:[]).filter(g=>g&&BAJU[g.rambut])
 sediaBarang()
 let active=0, people=[], timer, drag, previous='home'
 function step(){
- return state.done?4:!state.fed?0:!state.milik.includes('kurungbunga')?1:state.pakai.gaun!=='kurungbunga'?2:3
+ return state.done?4:!state.fed?0:state.pakai.gaun!=='kurungbunga'?1:2
 }
 function save(){
- $('#story').textContent='📖 '+(step()===4?(state.exhibit?(state.evening===4?'✓':'🌙 '+(state.evening+1)+'/4'):'2 · ⭐ '+state.quiz+'/3'):(step()+1)+'/4')
+ $('#story').textContent=!state.cerita?'📖':'📖 '+(step()===4?(state.exhibit?(state.evening===4?'✓':'🌙 '+(state.evening+1)+'/4'):'⭐ '+state.quiz+'/3'):(step()+1)+'/3')
  try{localStorage.setItem(key,JSON.stringify(state))}catch{}
 }
 function say(msg){
@@ -58,19 +51,18 @@ function popup(title,body,actions=[]){
 }
 // Bangunan yang perlu dituju untuk cerita sekarang (anak panah dalam bandar)
 function tujuan(){
- if(!state.done)return ['rumah','mall','rumah','sekolah'][step()]
+ if(!state.cerita)return null
+ if(!state.done)return ['rumah','rumah','sekolah'][step()]
  if(!state.exhibit)return state.quiz<3||!state.art?'sekolah':'rumah'
  return state.evening<4?'rumah':null
 }
 function jam(){
- const m=Math.floor(state.m/10)*10,j=Math.floor(m/60),t=(state.m>=1140?'🌙 ':'☀️ ')+(j%12||12)+'.'+String(m%60).padStart(2,'0')+' · 🪙 '+state.coins
+ const m=Math.floor(state.m/10)*10,j=Math.floor(m/60),t=(state.m>=1140?'🌙 ':'☀️ ')+(j%12||12)+'.'+String(m%60).padStart(2,'0')
  if($('#jam').textContent!==t)$('#jam').textContent=t
 }
 function warung(){
- popup('Warung Mak Cik Senah','🪙 '+state.coins+'<p>Beli untuk hadiah. Setiap orang ada kesukaan sendiri.</p>',Object.keys(BARANG).filter(j=>BARANG[j].harga).map(j=>[BARANG[j].ikon+' '+BARANG[j].nama+' · 🪙'+BARANG[j].harga+(state.beg[j]?' <small>(ada '+state.beg[j]+')</small>':''),()=>{
-  if(state.coins<BARANG[j].harga)say('Syiling tak cukup. Cuba pancing ikan untuk Oyen')
-  else{state.coins-=BARANG[j].harga;state.beg[j]++;save();bunyi(620,.08,'triangle',.07,820)}
-  warung()
+ popup('Warung Mak Cik Senah','<p>Ambil je, mak cik belanja! Boleh bagi kat sesiapa.</p>',Object.keys(BARANG).filter(j=>BARANG[j].warung).map(j=>[BARANG[j].ikon+' '+BARANG[j].nama+(state.beg[j]?' <small>(ada '+state.beg[j]+')</small>':''),()=>{
+  state.beg[j]=Math.min(9,state.beg[j]+1);save();bunyi(620,.08,'triangle',.07,820);warung()
  }]))
 }
 let ac=null
@@ -95,31 +87,38 @@ $('#map').onclick=()=>{
  $('#suara').onclick=()=>{state.bunyi=!state.bunyi;save();$('#suara').textContent=state.bunyi?'🔊 Bunyi':'🔇 Senyap'}
 }
 $('#back').onclick=()=>state.place==='town'?$('#map').click():go(state.place==='butik'?'mall':state.place==='room'?previous:['bath','bed'].includes(state.place)?'home':'town')
+// Cerita ialah pilihan. Bila mati, tiada misi, anak panah atau pesanan: main bebas
+function mulaCerita(){Object.assign(state,{cerita:true,fed:false,done:false,quiz:0,exhibit:false,evening:0,siap:{}});save();$('#story').click()}
+const henti=['Main bebas',()=>{state.cerita=false;save();say('Main bebas! Tekan 📖 bila-bila nak sambung cerita')}]
 $('#story').onclick=()=>{
+ if(!state.cerita){
+  const separuh=state.fed&&state.evening<4
+  return popup('Cerita Lia','<p>Nak ikut cerita? Lia ada persembahan sekolah, pameran lukisan, lepas tu rutin sebelum tidur.</p>',[...(separuh?[['▶ Sambung',()=>{state.cerita=true;save();$('#story').click()}]]:[]),[separuh?'Dari mula':'▶ Mula cerita',mulaCerita],['Main bebas je',()=>{}]])
+ }
  if(state.exhibit)return evening()
  if(state.done)return episode()
  const i=step()
- popup('Hari persembahan',i===4?'Lia dah naik pentas! Gaun Puteri Ungu ada dalam almari.':'“Lia, hari ni kita pakai baju bunga untuk persembahan sekolah!” — Ibu<p><b>'+missions[i]+'</b></p>',[[['🏠 Rumah','🛍️ Mall','👗 Bilik Lia','🏫 Sekolah','👑 Cuba gaun'][i],()=>tujuKe(['home','mall','room','school','room'][i])]])
+ popup('Hari persembahan','“Lia, hari ni kita pakai baju bunga untuk persembahan sekolah!” — Ibu<p><b>'+missions[i]+'</b></p>',[[['🏠 Rumah','👗 Bilik Lia','🏫 Sekolah'][i],()=>{if(i===1)slotKini='gaun';tujuKe(['home','room','school'][i])}],henti])
 }
-$('#bag').onclick=()=>popup('🎒 Beg Lia','🪙 '+state.coins+' &nbsp; · &nbsp; 👗 '+state.milik.length+'/'+Object.keys(BAJU).length+' baju dan gaya '+(state.toy?'🧸':'')+'<p style="font-size:1.5em">'+(Object.keys(BARANG).filter(j=>state.beg[j]).map(j=>BARANG[j].ikon+' × '+state.beg[j]).join(' &nbsp; ')||'<small>Belum ada barang</small>')+'</p>',[['👗 Tukar baju',()=>tujuKe('room')],['🛍️ Butik',()=>tujuKe('mall')]])
+$('#bag').onclick=()=>popup('🎒 Beg Lia','<p style="font-size:1.5em">'+(Object.keys(BARANG).filter(j=>state.beg[j]).map(j=>BARANG[j].ikon+' × '+state.beg[j]).join(' &nbsp; ')||'<small>Kosong lagi. Petik bunga, pancing ikan atau singgah warung!</small>')+'</p>',[['👗 Tukar baju',()=>tujuKe('room')],['🛍️ Mall',()=>tujuKe('mall')]])
 function school(){
- if(step()===3){
-  state.done=true;state.milik.push('puteri','mahkota');state.coins+=10;save()
-  popup('Syabas, Lia!','<img class="lia" alt=""> 🌟 <img class="lia" alt=""><p>Persembahan berjaya! +10 syiling, gaun Puteri Ungu dan mahkota.</p>',[['Cuba gaun',()=>{slotKini='gaun';tujuKe('room')}]])
+ if(state.cerita&&step()===2){
+  state.done=true;save();bunyi(523,.4,'triangle',.09,1046)
+  popup('Syabas, Lia!','<img class="lia" alt=""> 🌟 <img class="lia" alt=""><p>Persembahan berjaya! Semua orang tepuk tangan. Lepas ni ada pameran lukisan.</p>',[['▶ Sambung',()=>$('#story').click()],['Jadi puteri',()=>{state.pakai={...state.pakai,gaun:'puteri',baju:null,bawah:null,kepala:'mahkota'};save();binaLia();tujuKe('room')}]])
   const [a,b]=document.querySelectorAll('article .lia');gambarLook(state.pakai).then(u=>a.src=u);gambarLook({...asalPakai(),gaun:'puteri',kepala:'mahkota'}).then(u=>b.src=u)
  }else go('school')
 }
 function episode(){
- const hints=['Jawab tiga soalan di papan hijau.','Lukis sesuatu di meja seni dan simpan.','Pamerkan lukisan di ruang tamu.','Baju sukan dah masuk almari!']
- const i=state.exhibit?3:state.quiz<3?0:!state.art?1:2
- popup('Pameran kecil Lia',hints[i],[[['Kelas','Meja seni','Rumah','Almari'][i],()=>tujuKe(['school','school','home','room'][i])]])
+ const hints=['Jawab tiga soalan di papan hijau.','Lukis sesuatu di meja seni dan simpan.','Tengok lukisan Lia di ruang tamu.']
+ const i=state.quiz<3?0:!state.art?1:2
+ popup('Pameran kecil Lia',hints[i],[[['Kelas','Meja seni','Rumah'][i],()=>tujuKe(['school','school','home'][i])],henti])
 }
 function quiz(a=1+Math.floor(Math.random()*7),b=1+Math.floor(Math.random()*6),retry=false){
  const sum=a+b, offset=Math.floor(Math.random()*3)
  popup('Jom kira!','⭐ '+state.quiz+'/3<p style="font-size:calc(var(--u)*6);margin:var(--u)">'+a+' + '+b+' = ?</p>'+(retry?'Cuba lagi!':''),
  [0,1,2].map(i=>[String(sum+i-offset),()=>{
   if(i!==offset)return quiz(a,b,true)
-  state.quiz=Math.min(3,state.quiz+1)
+  state.quiz=state.quiz%3+1
   save();bunyi(660,.15,'triangle',.08,990)
   if($('#kira'))$('#kira').textContent='⭐ Kira '+state.quiz+'/3'
   if(state.quiz<3)return quiz()
@@ -133,7 +132,7 @@ function draw(){
   ['Simpan',()=>{
    if(!strokes.length){dialog.showModal();return}
    state.art=canvas.toDataURL()
-   save();go('school');say(state.exhibit?'Galeri dikemas kini!':state.quiz<3?'Lukisan disimpan! Cuba kuiz pula.':'Bawa lukisan ke rumah!')
+   save();go('school');say('Cantik! Lukisan dah tergantung di ruang tamu')
   }]
  ])
  const canvas=$('article canvas'),ctx=canvas.getContext('2d'),strokes=[]
@@ -175,13 +174,12 @@ function draw(){
  canvas.onlostpointercapture=()=>pointer=null
 }
 function showArt(){
- if(!state.done||state.quiz<3||!state.art)return $('#story').click()
- if(!state.exhibit){
-  state.exhibit=true;state.coins+=5;state.milik.push('bajusukan','seluarsukan');save();go('home')
-  popup('Tahniah, Lia!','Lukisan dipamerkan! +5 🪙 dan baju sukan baharu.',[['Cuba baju',()=>{slotKini='baju';go('room')}]])
- }else popup('Galeri Lia','<img class="artwork" src="'+state.art+'">',[['Lukis lagi',()=>{go('school');draw()}]])
+ if(state.cerita&&state.done&&state.quiz>=3&&!state.exhibit){
+  state.exhibit=true;save()
+  return popup('Tahniah, Lia!','<img class="artwork" src="'+state.art+'"><p>Pameran Lia berjaya!</p>',[['▶ Sambung',()=>$('#story').click()]])
+ }
+ popup('Galeri Lia','<img class="artwork" src="'+state.art+'">',[['Lukis lagi',()=>tujuKe('school',draw)]])
 }
-
 function node(cls,x,y,html,tag='div'){
  const el=document.createElement(tag)
  el.className=cls;el.innerHTML=html
@@ -211,7 +209,7 @@ function pin(x,y,label,fn){
  b.onclick=fn;return b
 }
 function feed(){
- if(!state.fed){state.fed=true;state.coins+=3;save();say('Oyen dah kenyang! +3 🪙')}
+ if(!state.fed){state.fed=true;save();say('Oyen dah kenyang!');if(state.cerita)setTimeout(()=>say('Sekarang: '+missions[1]),1600)}
  else say('Miauu! 🐾')
  spark(3,'💕')
 }
@@ -252,11 +250,11 @@ function go(place){
  if(room){
   openCloset()
  }else if(place==='home'){
-  if(state.exhibit)node('frame',0,0,'<img class="gallery" src="'+state.art+'">')
-  if(state.art)pin(63,23,state.exhibit?'Galeri':'Pamerkan',showArt)
+  if(state.art)node('frame',0,0,'<img class="gallery" src="'+state.art+'">')
+  if(state.art)pin(63,23,'Galeri',showArt)
   pin(14,29,'Almari',()=>go('room'))
   node('item',92,32,'🐟','button').dataset.food='fish'
-  if(step()===0){const sempit=innerWidth<innerHeight;if(sempit)kamera(-1e5);say(sempit?'Ketik ikan dalam peti sejuk untuk Oyen':'Ketik ikan untuk Oyen')}
+  if(state.cerita&&step()===0){const sempit=innerWidth<innerHeight;if(sempit)kamera(-1e5);say(sempit?'Ketik ikan dalam peti sejuk untuk Oyen':'Ketik ikan untuk Oyen')}
   household(place)
  }else if(place==='bath'||place==='bed'){
   household(place)
@@ -268,7 +266,7 @@ function go(place){
    return
   }
   pin(20,39,'👗 Butik',()=>go('butik'))
-  pin(50,39,'🧸 Mainan',kedaiMainan)
+  pin(50,39,'🧸 Mainan',()=>bukaLaci('mainan'))
   pin(81,40,'🍦 Aiskrim',()=>{if(bilikIni().filter(o=>o.j==='aiskrim').length<4)letakBenda('aiskrim',76+Math.random()*10,82);say('Heret aiskrim ke sesiapa')})
  }
 }
@@ -354,9 +352,12 @@ scene.onpointerup=scene.onpointercancel=e=>{
 if(!/^data:image\/png;base64,[a-z0-9+/=]+$/i.test(state.art))state.art=null
 siapkanWatak().then(()=>{
  go(state.place)
- if(state.place==='town'&&!state.done)say('Ketik atau heret untuk berjalan. Ikut anak panah!')
+ if(state.place==='town')say('Ketik atau heret untuk berjalan')
 }).catch(()=>{go(state.place);say('Gambar belum dimuat. Cuba buka semula.')})
 if('serviceWorker' in navigator)navigator.serviceWorker.register('../sw.js').catch(()=>{})
 
 
 
+
+// ketik jam untuk tukar siang dan malam
+$('#jam').onclick=()=>{state.m=state.m>=1110?450:1230;save();jam();bunyi(state.m>1000?500:700,.3,'sine',.06,state.m>1000?300:1050)}

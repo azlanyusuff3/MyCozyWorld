@@ -138,7 +138,7 @@ const Bandar=(()=>{
   for(const k of state.kutip)l.push([k.x+k.y,()=>{const [x,y]=iso(k.x,k.y);bayang(g,x-2,y,9,3.4);g.fillStyle='#000';g.font='26px system-ui';g.textAlign='center';g.fillText('🌺',x,y-1)}])
   for(const k in orang){const o=orang[k];l.push([dalamnya(o.x,o.y),()=>{
    const n=k==='ibu'?setPakai(1).art:k==='ayah'?setPakai(2).art:k,[x,y]=watak(o,pose(o,n,TINGGI[k]),0)
-   const d=state.kawan[k],baru=d.hari!==state.hari||d.topik<2
+   const d=state.kawan[k],baru=true
    if(jrk(o,lia)<4)atas.push([(baru?'💬 ':'')+ORANG[k].nama,x,y-3,12])
   }])}
   l.push([dalamnya(oyen.x,oyen.y),()=>RANGKA.oyen?watak(oyen,pose(oyen,'oyen',TINGGI.oyen),0):watak(oyen,kecil.oyen,1)])
@@ -189,8 +189,8 @@ const Bandar=(()=>{
  function dalamSkrin(w){const [x,y]=iso(w.x,w.y);return Math.abs(x-cam.x)<W/z/2+40&&Math.abs(y-cam.y)<H/z/2+90}
  function step(dt){
   masa+=dt;let sibuk=false
-  const lama=state.m;state.m=Math.min(1290,state.m+dt*2) // malam berhenti pukul 9.30, tunggu Lia tidur
-  if(lama<1140&&state.m>=1140)say('Dah malam. Jom balik tidur 🌙')
+  state.m+=dt*(state.m>1140?3:2) // hari berganti sendiri; malam lalu lebih cepat
+  if(state.m>=1410){state.hari++;state.m=400;tabur();for(const k in orang)orang[k].t=null;say('☀️ Selamat pagi!')}
   lia.gerak=0
   if(pancing){pancing.t+=dt;sibuk=true;if(pancing.t>pancing.makan+1.1){pancing=null;say('Alamak, terlepas!')}}
   else if(joy&&joy.on){const k=Math.min(1,Math.hypot(joy.dx,joy.dy));lia.gerak=langkah(lia,joy.dx+joy.dy*2,joy.dy*2-joy.dx,3.2*Math.max(.45,k),dt)?1:0;sibuk=true}
@@ -259,7 +259,7 @@ const Bandar=(()=>{
   pergi(kadar(.8,N,gx),kadar(.8,N-.8,gy))
  }
  function belaiOyen(){
-  if(state.beg.ikan>0){state.beg.ikan--;state.coins+=2;apung.push({x:oyen.x,y:oyen.y,t:0,s:'💕 +2 🪙'});say('Nyam! Oyen suka ikan');save()}
+  if(state.beg.ikan>0){state.beg.ikan--;apung.push({x:oyen.x,y:oyen.y,t:0,s:'💕'});say('Nyam! Oyen suka ikan');save()}
   else{apung.push({x:oyen.x,y:oyen.y,t:0,s:'💕'});say('Miauu! 🐾')}
   bunyi(720,.22,'sine',.07,480)
  }

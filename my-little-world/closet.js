@@ -1,10 +1,9 @@
 'use strict'
 /* Almari dan butik: patung kertas. Heret baju ke Lia untuk pakai, heret keluar untuk tanggal; ketik pun boleh.
-   Bilik Lia = baju sendiri. Butik (dalam mall) = cuba dulu, beli kalau suka. */
-let slotKini='gaun',cuba=null
+   Semua barang percuma. Bilik Lia dan butik dalam mall guna almari yang sama. 💖 = padanan kegemaran yang disimpan. */
+let slotKini='gaun'
 const wajib=['rambut','warna']
-const punyaBaju=id=>state.milik.includes(id)
-const lookKini=()=>cuba||state.pakai
+const lookKini=()=>state.pakai
 function pasang(look,id){ // pulang salinan baru; gaun dan baju/bawah tak boleh serentak
  const n={...look},s=BAJU[id].s
  n[s]=id
@@ -38,7 +37,7 @@ async function pelekat(cv,id){ // ikon macam kad patung kertas: tepi putih dan d
 /* ---- panel ---- */
 const diButik=()=>state.place==='butik'
 function senaraiBarang(){
- return Object.keys(BAJU).filter(id=>BAJU[id].s===slotKini&&(diButik()?BAJU[id].h>0&&!punyaBaju(id):punyaBaju(id)))
+ return Object.keys(BAJU).filter(id=>BAJU[id].s===slotKini)
 }
 let nomborLukis=0
 async function lukisLia(){ // patung besar dalam almari ialah kanvas, supaya tukar baju serta-merta
@@ -46,43 +45,47 @@ async function lukisLia(){ // patung besar dalam almari ialah kanvas, supaya tuk
  const p=people[0];if(n!==nomborLukis||!p||!$('#closet'))return
  const c=kanvasLia(l,{},Math.min(1,p.el.offsetHeight*Math.min(devicePixelRatio||1,3)/LH));p.el.firstChild.replaceWith(c)
 }
-function belumBeli(){return cuba?Object.entries(cuba).filter(([s,id])=>s!=='warna'&&id&&!punyaBaju(id)).map(([,id])=>id):[]}
 function tukar(look,bunyikan=true){
- if(cuba)cuba=look;else{state.pakai=look;save();binaLiaNanti()}
+ state.pakai=look;save();binaLiaNanti()
  lukisLia();tandaPakai();if(bunyikan){bunyi(560,.1,'triangle',.07,840);spark(0,'✨')}
 }
+const samaGaya=(a,b)=>['warna',...Object.keys(SLOT)].every(s=>(a[s]||null)===(b[s]||null))
 function tandaPakai(){
  const l=lookKini()
- for(const b of document.querySelectorAll('#pieces .piece'))b.classList.toggle('chosen',l[BAJU[b.dataset.id].s]===b.dataset.id)
- const beli=$('#beli');if(!beli)return
- const b=belumBeli(),j=b.reduce((n,id)=>n+BAJU[id].h,0)
- beli.hidden=!b.length;beli.textContent='Beli '+b.length+' · 🪙 '+j;beli.classList.toggle('kurang',j>state.coins)
+ for(const b of document.querySelectorAll('#pieces .piece'))b.classList.toggle('chosen',b.dataset.gaya?samaGaya(state.gaya[b.dataset.gaya],l):l[BAJU[b.dataset.id].s]===b.dataset.id)
+ if($('#suka'))$('#suka').textContent=state.gaya.some(g=>samaGaya(g,l))?'💖':'🤍'
 }
 function refreshCloset(){
  const panel=$('#closet');if(!panel)return
- const l=senaraiBarang()
- panel.innerHTML='<header>'+(diButik()?'Butik · 🪙 '+state.coins:'Almari Lia')+(diButik()?'<button id="beli" hidden></button>':'<button id="rawak" aria-label="Padan rawak">🎲</button>')+'</header><section id="tabs">'+Object.entries(SLOT).map(([s,[i,n]])=>'<button data-s="'+s+'" class="'+(s===slotKini?'chosen':'')+'" aria-label="'+n+'">'+i+'</button>').join('')+'</section>'+(slotKini==='rambut'&&!diButik()?'<section id="warna">'+Object.entries(WARNA_RAMBUT).map(([n,c])=>'<button data-w="'+n+'" aria-label="Rambut '+n+'" style="background:'+c+'">'+(state.pakai.warna===n?'✓':'')+'</button>').join('')+'</section>':'')+'<section id="pieces"></section>'
- for(const id of l){
+ const tab=(s,i,n)=>'<button data-s="'+s+'" class="'+(s===slotKini?'chosen':'')+'" aria-label="'+n+'">'+i+'</button>'
+ panel.innerHTML='<header>'+(diButik()?'Butik':'Almari Lia')+'<span><button id="suka" aria-label="Simpan gaya ni">🤍</button><button id="rawak" aria-label="Padan rawak">🎲</button></span></header><section id="tabs">'+tab('gaya','💖','Gaya aku')+Object.entries(SLOT).map(([s,[i,n]])=>tab(s,i,n)).join('')+'</section>'+(slotKini==='rambut'?'<section id="warna">'+Object.entries(WARNA_RAMBUT).map(([n,c])=>'<button data-w="'+n+'" aria-label="Rambut '+n+'" style="background:'+c+'">'+(state.pakai.warna===n?'✓':'')+'</button>').join('')+'</section>':'')+'<section id="pieces"></section>'
+ const P=$('#pieces')
+ if(slotKini==='gaya'){
+  state.gaya.forEach((g,n)=>{
+   const b=document.createElement('button');b.className='piece gaya';b.dataset.gaya=n;b.innerHTML='<i role="button" aria-label="Buang">×</i>'
+   muatLook(g).then(()=>b.prepend(kanvasLia(g,{},.3)))
+   b.onclick=e=>{if(e.target.tagName==='I'){state.gaya.splice(n,1);save();return refreshCloset()}tukar({...g})}
+   P.append(b)
+  })
+  if(!state.gaya.length)P.innerHTML='<p>Tekan 🤍 untuk simpan gaya yang Lia pakai sekarang</p>'
+ }else for(const id of senaraiBarang()){
   const b=document.createElement('button');b.className='piece';b.dataset.id=id
-  b.innerHTML='<canvas></canvas><span>'+(diButik()?'🪙'+BAJU[id].h+' ':'')+BAJU[id].n+'</span>'
+  b.innerHTML='<canvas></canvas><span>'+BAJU[id].n+'</span>'
   pelekat(b.firstChild,id);b.onpointerdown=e=>mulaHeret(e,id)
   b.onclick=e=>{if(e.detail===0)ketikBarang(id)}
-  $('#pieces').append(b)
+  P.append(b)
  }
- if(!l.length)$('#pieces').innerHTML='<p>'+(diButik()?'Semua dah dibeli!':'Belum ada. Cari kat butik dalam mall!')+'</p>'
  for(const b of panel.querySelectorAll('#tabs button'))b.onclick=()=>{slotKini=b.dataset.s;refreshCloset()}
  for(const b of panel.querySelectorAll('#warna button'))b.onclick=()=>{imejBarang.clear();tukar({...state.pakai,warna:b.dataset.w});refreshCloset()}
- if($('#rawak'))$('#rawak').onclick=()=>{
-  const ada=s=>Object.keys(BAJU).filter(id=>BAJU[id].s===s&&punyaBaju(id)),satu=a=>a[Math.floor(Math.random()*a.length)]||null,m=(s,p)=>Math.random()<p?satu(ada(s)):null
-  const g=Math.random()<.45
-  tukar({...state.pakai,rambut:satu(ada('rambut')),kepala:m('kepala',.45),hiasan:m('hiasan',.6),gaun:g?satu(ada('gaun')):null,baju:g?null:satu(ada('baju')),bawah:g?null:satu(ada('bawah')),luar:m('luar',.4),kasut:satu(ada('kasut')),beg:m('beg',.5)})
+ $('#suka').onclick=()=>{
+  const n=state.gaya.findIndex(g=>samaGaya(g,state.pakai))
+  if(n>=0)state.gaya.splice(n,1);else{state.gaya.unshift({...state.pakai});state.gaya.length=Math.min(state.gaya.length,16);spark(0,'💖');bunyi(700,.2,'sine',.07,1050);say('Gaya disimpan dalam 💖')}
+  save();if(slotKini==='gaya')refreshCloset();else tandaPakai()
  }
- if($('#beli'))$('#beli').onclick=()=>{
-  const b=belumBeli(),j=b.reduce((n,id)=>n+BAJU[id].h,0)
-  if(j>state.coins){say('Syiling tak cukup. Pancing ikan untuk Oyen dapat 🪙!');return}
-  state.coins-=j;state.milik.push(...b);state.pakai={...cuba};save();binaLia()
-  bunyi(660,.3,'triangle',.09,1320);refreshCloset();spark(0,'🛍️')
-  say(!state.done&&b.includes('kurungbunga')?'Cantik! Sekarang pergi ke sekolah':'Dah jadi baju Lia!')
+ $('#rawak').onclick=()=>{
+  const satu=s=>{const a=Object.keys(BAJU).filter(id=>BAJU[id].s===s);return a[Math.floor(Math.random()*a.length)]},m=(s,p)=>Math.random()<p?satu(s):null
+  const g=Math.random()<.45
+  tukar({...state.pakai,rambut:satu('rambut'),kepala:m('kepala',.45),hiasan:m('hiasan',.6),gaun:g?satu('gaun'):null,baju:g?null:satu('baju'),bawah:g?null:satu('bawah'),luar:m('luar',.4),kasut:satu('kasut'),beg:m('beg',.5)})
  }
  tandaPakai()
 }
@@ -128,10 +131,9 @@ async function pegangBadan(e){ // cari baju paling atas di bawah jari
  if(s)mulaHeret(e,l[s],true)
 }
 function openCloset(){
- active=0;cuba=diButik()?{...state.pakai}:null
+ active=0
  people.forEach((p,i)=>p.el.hidden=i>0)
  const panel=document.createElement('div');panel.id='closet';$('main').append(panel)
- if(diButik()&&!state.done&&!punyaBaju('kurungbunga'))slotKini='gaun'
  lukisLia();refreshCloset();kamera()
  if(!state.tahuHeret){state.tahuHeret=true;save();say('Heret baju ke Lia. Heret keluar untuk tanggal')}
 }

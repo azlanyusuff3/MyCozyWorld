@@ -112,8 +112,7 @@ article .jawab button{flex:1 1 auto;margin:0;min-height:46px;padding:8px 14px;fo
 #closet{display:flex;flex-direction:column;gap:calc(var(--u)*1.4)}
 #closet header{padding:0 calc(var(--u)*1);min-height:calc(var(--u)*9)}
 #closet header button{padding:0 calc(var(--u)*3);height:calc(var(--u)*9);font-size:calc(var(--u)*4)}
-#closet #beli{background:#ffcc4d}#closet #beli.kurang{opacity:.55}
-#closet #tabs{display:grid;grid-template-columns:repeat(9,1fr);gap:calc(var(--u)*.9)}
+#closet #tabs{display:grid;grid-template-columns:repeat(10,1fr);gap:calc(var(--u)*.9)}
 #closet #tabs button{height:calc(var(--u)*10);font-size:calc(var(--u)*5.2)}
 #warna{display:flex;gap:calc(var(--u)*1.6);justify-content:center}
 #closet #warna button{width:calc(var(--u)*9);height:calc(var(--u)*8);color:#fff;border-radius:50%}
@@ -170,3 +169,10 @@ article .wajah.baru img{height:clamp(84px,24dvh,150px)!important;align-self:flex
 #bakul:has(~#laci:not(.turun)){visibility:hidden}
 #laci section button{overflow:hidden}#laci section span{white-space:normal;line-height:1.05;text-align:center}
 #laci header button{white-space:nowrap;display:inline-flex;align-items:center;justify-content:center;gap:4px}
+.bandar #jam{cursor:pointer;pointer-events:auto!important;color:inherit}
+#closet header span{display:flex;gap:calc(var(--u)*1.2)}
+#closet .gaya{position:relative}
+#closet .gaya i{position:absolute;top:2px;right:2px;width:24px;height:24px;border-radius:50%;background:#fff7df;font:900 16px/24px system-ui;color:#a0432f}
+#closet #tabs button{font-size:calc(var(--u)*4.7)}
+article h2{padding:0 34px}
+.wajah h2{padding:0}
