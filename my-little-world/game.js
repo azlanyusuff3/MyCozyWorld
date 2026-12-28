@@ -1,17 +1,19 @@
 'use strict'
 const $=s=>document.querySelector(s), scene=$('#scene'), dialog=$('dialog')
 const key='my-little-world.v1', names=['Lia','Ibu','Ayah','Oyen']
-const places={town:'Bandar',home:'Rumah',room:'Bilik Lia',mall:'Mall'}
-const dresses=['Pinafor','Bunga Raya','Puteri Ungu']
+const places={town:'Bandar',home:'Rumah',room:'Bilik Lia',mall:'Mall',school:'Sekolah'}
+const dresses=['Pinafor','Bunga Raya','Puteri Ungu','Baju sukan']
+const portrait=i=>i===3?'sport.webp':'p'+i+'.webp'
+const card=i=>i===3?'sport.webp':'d'+i+'.webp'
 const missions=['Beri Oyen ikan di rumah','Beli kad Bunga Raya di butik','Pakai Bunga Raya di bilik Lia','Pergi ke pintu sekolah','Hari persembahan selesai!']
-let state={place:'town',coins:5,outfit:0,owned:[true,false,false],fed:false,done:false,toy:false}
+let state={quiz:0,art:null,exhibit:false,place:'town',coins:5,outfit:0,owned:[true,false,false],fed:false,done:false,toy:false}
 try{Object.assign(state,JSON.parse(localStorage.getItem(key)))}catch{}
 let active=0, people=[], timer, drag, previous='home'
 function step(){
  return state.done?4:!state.fed?0:!state.owned[1]?1:state.outfit!==1?2:3
 }
 function save(){
- $('#story').textContent='📖 '+(step()===4?'✓':(step()+1)+'/4')
+ $('#story').textContent='📖 '+(step()===4?(state.exhibit?'✓':'2 · ⭐ '+state.quiz+'/3'):(step()+1)+'/4')
  try{localStorage.setItem(key,JSON.stringify(state))}catch{}
 }
 function say(msg){
@@ -32,15 +34,16 @@ function popup(title,body,actions=[]){
 }
 $('#close').onclick=()=>dialog.close()
 $('#map').onclick=()=>{
- popup('My Little World','',Object.entries(places).map(([id,title],i)=>[['🌳','🏡','👗','🛍️'][i]+' '+title,()=>go(id)]))
+ popup('My Little World','',Object.entries(places).map(([id,title],i)=>[['🌳','🏡','👗','🛍️','🏫'][i]+' '+title,()=>id==='school'?school():go(id)]))
  $('article').insertAdjacentHTML('beforeend','<p><a href="../">‹ Game Hub</a></p>')
 }
 $('#back').onclick=()=>state.place==='town'?$('#map').click():go(state.place==='room'?previous:'town')
 $('#story').onclick=()=>{
+ if(state.done)return episode()
  const i=step()
  popup('Hari persembahan',i===4?'Lia dah naik pentas! Gaun Puteri Ungu ada dalam almari.':'“Lia, hari ni kita pakai baju bunga untuk persembahan sekolah!” — Ibu<p><b>'+missions[i]+'</b></p>',[[['🏠 Rumah','🛍️ Mall','👗 Bilik Lia','🌳 Bandar','👑 Cuba gaun'][i],()=>go(['home','mall','room','town','room'][i])]])
 }
-$('#bag').onclick=()=>popup('🎒 Beg Lia','🪙 '+state.coins+' &nbsp; · &nbsp; '+state.owned.filter(Boolean).length+'/3 kad '+(state.toy?'🧸':'')+'<p></p>',dresses.map((name,i)=>['<img src="d'+i+'.webp"><br>'+(state.owned[i]?name:'🔒 '+name),()=>state.owned[i]?wear(i):i===1?shop():$('#story').click()]))
+$('#bag').onclick=()=>popup('🎒 Beg Lia','🪙 '+state.coins+' &nbsp; · &nbsp; '+state.owned.filter(Boolean).length+'/4 kad '+(state.toy?'🧸':'')+'<p></p>',dresses.map((name,i)=>['<img src="'+card(i)+'"><br>'+(state.owned[i]?name:'🔒 '+name),()=>state.owned[i]?wear(i):i===1?shop():$('#story').click()]))
 function shop(){
  if(state.owned[1])return go('room')
  popup('Kad Bunga Raya','<img src="d1.webp"><p>🪙 '+state.coins+' dalam beg</p>',[['Beli · 🪙 5',()=>{
@@ -53,12 +56,84 @@ function school(){
  if(step()===3){
   state.done=true;state.owned[2]=true;state.coins+=10;save()
   popup('Syabas, Lia!','<img src="p1.webp"> 🌟 <img src="d2.webp"><p>Persembahan berjaya! +10 syiling dan gaun Puteri Ungu.</p>',[['Cuba gaun',()=>{go('room');wear(2)}]])
- }else $('#story').click()
+ }else go('school')
 }
+function episode(){
+ const hints=['Jawab tiga soalan di papan hijau.','Lukis sesuatu di meja seni dan simpan.','Pamerkan lukisan di ruang tamu.','Baju sukan dah masuk almari!']
+ const i=state.exhibit?3:state.quiz<3?0:!state.art?1:2
+ popup('Pameran kecil Lia',hints[i],[[['Kelas','Meja seni','Rumah','Almari'][i],()=>go(['school','school','home','room'][i])]])
+}
+function quiz(a=1+Math.floor(Math.random()*7),b=1+Math.floor(Math.random()*6),retry=false){
+ const sum=a+b, offset=Math.floor(Math.random()*3)
+ popup('Jom kira!','⭐ '+state.quiz+'/3<p style="font-size:6cqh;margin:1cqh">'+a+' + '+b+' = ?</p>'+(retry?'Cuba lagi!':''),
+ [0,1,2].map(i=>[String(sum+i-offset),()=>{
+  if(i!==offset)return quiz(a,b,true)
+  state.quiz=Math.min(3,state.quiz+1)
+  save()
+  if(state.quiz<3)return quiz()
+  spark(0,'⭐')
+  popup('Pandainya!','Tiga bintang dikumpul.',[['🎨 Lukis',draw],['Kembali',()=>go('school')]])
+ }]))
+}
+function draw(){
+ popup('Studio Lia','<canvas width="620" height="300"></canvas><section id="inks"></section>',[
+  ['↶',()=>{strokes.pop();paint();dialog.showModal()}],
+  ['Simpan',()=>{
+   if(!strokes.length){dialog.showModal();return}
+   state.art=canvas.toDataURL()
+   save();go('school');say(state.exhibit?'Galeri dikemas kini!':state.quiz<3?'Lukisan disimpan! Cuba kuiz pula.':'Bawa lukisan ke rumah!')
+  }]
+ ])
+ const canvas=$('canvas'),ctx=canvas.getContext('2d'),strokes=[]
+ let ink='#d93960',pointer=null
+ function line(points,color){
+  ctx.lineCap=ctx.lineJoin='round';ctx.lineWidth=10;ctx.strokeStyle=color
+  ctx.beginPath()
+  for(const [x,y] of points)ctx.lineTo(x,y)
+  ctx.stroke()
+ }
+ function paint(){
+  ctx.clearRect(0,0,620,300)
+  for(const stroke of strokes)line(stroke.points,stroke.color)
+ }
+ for(const color of [ink,'#ffb51c','#249a77','#3276cc','#884ab1','#542a25']){
+  const b=document.createElement('button')
+  b.style.background=color;b.textContent=color===ink?'✓':''
+  b.onclick=()=>{
+   ink=color
+   for(const btn of $('#inks').children)btn.textContent=btn===b?'✓':''
+  }
+  $('#inks').append(b)
+ }
+ function pointOnPaper(e){
+  const r=canvas.getBoundingClientRect()
+  return [(e.clientX-r.left)*620/r.width,(e.clientY-r.top)*300/r.height]
+ }
+ canvas.onpointerdown=e=>{
+  if(!e.isPrimary)return
+  pointer=e.pointerId;canvas.setPointerCapture(pointer)
+  const p=pointOnPaper(e)
+  strokes.push({color:ink,points:[p,p]});line([p,p],ink)
+ }
+ canvas.onpointermove=e=>{
+  if(pointer!==e.pointerId)return
+  const stroke=strokes.at(-1)
+  stroke.points.push(pointOnPaper(e));line(stroke.points.slice(-2),stroke.color)
+ }
+ canvas.onlostpointercapture=()=>pointer=null
+}
+function showArt(){
+ if(!state.done||state.quiz<3||!state.art)return $('#story').click()
+ if(!state.exhibit){
+  state.exhibit=true;state.coins+=5;state.owned[3]=true;save();go('home')
+  popup('Tahniah, Lia!','Lukisan dipamerkan! +5 🪙 dan baju sukan baharu.',[['Cuba baju',()=>{go('room');wear(3)}]])
+ }else popup('Galeri Lia','<img class="artwork" src="'+state.art+'">',[['Lukis lagi',()=>{go('school');draw()}]])
+}
+
 function wear(i){
  state.outfit=i
- people[0].el.firstChild.src='p'+i+'.webp'
- select(0);save();spark(0,'✨');say(dresses[i]+'  •  '+missions[step()])
+ stop(people[0]);people[0].el.firstChild.src=portrait(i)
+ select(0);save();spark(0,'✨');say(state.done?dresses[i]:dresses[i]+'  •  '+missions[step()])
 }
 function node(cls,x,y,html,tag='div'){
  const el=document.createElement(tag)
@@ -78,7 +153,7 @@ function select(i){
   el.classList.toggle('selected',i===j)
   const b=document.createElement('button')
   b.className=i===j?'active':''
-  b.title=names[j];b.innerHTML=el.innerHTML
+  b.title=names[j];b.innerHTML=j?el.innerHTML:'<img src="'+portrait(state.outfit)+'">'
   b.onclick=()=>{select(j);spark(j,'💕')}
   $('#family').append(b)
  })
@@ -99,7 +174,7 @@ function go(place){
  const town=place==='town',room=place==='room'
  const layout=room?[[33,88,67]]:town?[[45,75,21],[33,68,25],[63,65,26],[55,82,11]]:[[43,87,37],[29,80,43],[64,82,44],[55,91,19]]
  people=layout.map(([x,y,h],i)=>{
-  const el=node('unit',x,y,'<img draggable="false" src="p'+(i?i+2:state.outfit)+'.webp">')
+  const el=node('unit',x,y,'<img draggable="false" src="'+(i?'p'+(i+2)+'.webp':portrait(state.outfit))+'">')
   el.style.height=h+'%';el.style.zIndex=Math.round(y);el.dataset.person=i
   return {el,x,y,h}
  })
@@ -108,15 +183,23 @@ function go(place){
   pin(15,38,'Rumah',()=>go('home'));pin(50,36,'Mall',()=>go('mall'));pin(85,35,'Sekolah',school)
  }else if(room){
   dresses.forEach((name,i)=>{
-   const b=node('dress',74+i*7.3,29,state.owned[i]?'<img src="d'+i+'.webp">':'🔒','button')
-   b.title=name;b.dataset.dress=i
+   const b=node('dress',73+i*5.55,29,state.owned[i]?'<img src="'+card(i)+'">':'🔒','button')
+   b.style.width='5.5%';b.title=name;b.dataset.dress=i
   })
   say('Tarik baju ke Lia atau tekan baju')
  }else if(place==='home'){
+  if(state.exhibit)node('frame',0,0,'<img class="gallery" src="'+state.art+'">')
+  if(state.art)pin(49,37,state.exhibit?'Galeri':'Pamerkan',showArt)
   pin(14,29,'Almari',()=>go('room'))
   node('item',92,32,'🐟','button').dataset.food='fish'
   pin(77,31,'🍳 Masak',()=>{spark(active,'🍛');say(names[active]+' dapat nasi goreng!')})
  }else{
+  if(place==='school'){
+   pin(16,39,'📚 Cerita',()=>$('#story').click())
+   pin(50,31,'⭐ Kira '+state.quiz+'/3',()=>quiz())
+   pin(81,38,'🎨 Lukis',draw)
+   return
+  }
   pin(20,39,'Butik',shop)
   pin(50,39,'Mainan',()=>{
    if(!state.toy){state.toy=true;save();say('Hadiah! Teddy masuk dalam beg')}
@@ -134,14 +217,21 @@ function move(p,x,y){
  p.y=Math.max(state.place==='town'?53:74,Math.min(state.place==='town'?87:96,y))
  pos(p.el,p.x,p.y);p.el.style.zIndex=Math.round(p.y)
 }
-function stop(p){cancelAnimationFrame(p.frame);p.el.classList.remove('walk')}
+function stop(p){cancelAnimationFrame(p.frame);p.el.classList.remove('walk');if(p===people[0]){p.el.firstChild.src=portrait(state.outfit);p.el.firstChild.style.scale=''}}
 function walk(x,y){
  const p=people[active],a=p.x,b=p.y,t=performance.now()
  stop(p);p.el.classList.add('walk')
+ const lia=p===people[0]
+ if(lia){p.el.classList.add('lia');p.el.firstChild.style.scale=x<a?'-1 1':'1'}
+ let frame=-1
  const duration=Math.max(120,Math.hypot(x-a,(y-b)/2)*21)
  function tick(now){
   if(!p.el.isConnected)return
   const f=Math.min(1,(now-t)/duration)
+  if(lia){
+   const phase=Math.floor((now-t)/160)%2
+   if(phase!==frame){frame=phase;p.el.firstChild.src=(phase?'rest':'walk')+state.outfit+'.webp'}
+  }
   move(p,a+(x-a)*f,b+(y-b)*f)
   if(f<1)p.frame=requestAnimationFrame(tick)
   else stop(p)
@@ -192,6 +282,8 @@ scene.onpointerup=scene.onpointercancel=e=>{
   spark(who,'😋');say(names[who]+' suka aiskrim!')
  }
 }
+if(!/^data:image\/png;base64,[a-z0-9+/=]+$/i.test(state.art))state.art=null
 go(state.place)
 if(state.place==='town'&&!state.done)say('Tekan tanah untuk berjalan atau 📖 untuk cerita')
 if('serviceWorker' in navigator)navigator.serviceWorker.register('../sw.js').catch(()=>{})
+

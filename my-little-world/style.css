@@ -33,3 +33,9 @@ h2{margin:0 0 2cqh}
 #close{position:absolute;right:1cqh;top:1cqh;height:8cqh;min-width:8cqh}
 footer{display:none}
 @media(orientation:portrait){footer{position:absolute;bottom:13%;display:block;color:white;font-size:14px}}
+article canvas{display:block;width:min(100%,80cqh);margin:auto;background:white;border-radius:2cqh;touch-action:none;cursor:crosshair}
+#inks button{width:8cqh;height:8cqh;padding:0;color:white;vertical-align:middle}
+article .artwork{width:95%;height:auto;background:white}
+.gallery{width:14%;background:white;border:1cqh ridge #b56b3a;rotate:-3deg;position:absolute;left:42%;top:15%}
+.walk.lia img{animation:stride .17s infinite alternate}
+@keyframes stride{to{transform:translateY(-4%)}}
