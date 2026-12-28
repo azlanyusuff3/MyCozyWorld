@@ -27,6 +27,7 @@ if(!Array.isArray(state.milik)){
 for(const k of ['styles','owned','outfit','baju','beli'])delete state[k]
 state.milik=[...new Set([...ASAL,...state.milik])].filter(id=>BAJU[id])
 state.pakai=Object.assign(asalPakai(),objek(state.pakai))
+if(BAJU[state.pakai.kepala]?.s==='hiasan'){state.pakai.hiasan=state.pakai.kepala;state.pakai.kepala=null}
 for(const s in SLOT)if(state.pakai[s]&&(BAJU[state.pakai[s]]?.s!==s||!state.milik.includes(state.pakai[s])))state.pakai[s]=null
 if(!state.pakai.rambut)state.pakai.rambut='bob'
 let active=0, people=[], timer, drag, previous='home'
@@ -103,7 +104,8 @@ $('#bag').onclick=()=>popup('🎒 Beg Lia','🪙 '+state.coins+' &nbsp; · &nbsp
 function school(){
  if(step()===3){
   state.done=true;state.milik.push('puteri','mahkota');state.coins+=10;save()
-  popup('Syabas, Lia!','<img src="'+svgLia(state.pakai)+'"> 🌟 <img src="'+svgLia({...asalPakai(),gaun:'puteri',kepala:'mahkota'})+'"><p>Persembahan berjaya! +10 syiling, gaun Puteri Ungu dan mahkota.</p>',[['Cuba gaun',()=>{slotKini='gaun';tujuKe('room')}]])
+  popup('Syabas, Lia!','<img class="lia" alt=""> 🌟 <img class="lia" alt=""><p>Persembahan berjaya! +10 syiling, gaun Puteri Ungu dan mahkota.</p>',[['Cuba gaun',()=>{slotKini='gaun';tujuKe('room')}]])
+  const [a,b]=document.querySelectorAll('article .lia');gambarLook(state.pakai).then(u=>a.src=u);gambarLook({...asalPakai(),gaun:'puteri',kepala:'mahkota'}).then(u=>b.src=u)
  }else go('school')
 }
 function episode(){
@@ -198,7 +200,7 @@ function select(i){
   el.classList.toggle('selected',i===j)
   const b=document.createElement('button')
   b.className=i===j?'active':''
-  b.title=names[j];b.innerHTML='<img src="'+avatar(j)+'">'
+  b.title=names[j];b.innerHTML='<img src="'+mukaKecil(j)+'">'
   b.onclick=()=>{select(j);spark(j,'💕')}
   $('#family').append(b)
  })
@@ -239,7 +241,7 @@ function go(place){
  const layout=room?[[25,84,66],[25,84,68],[25,84,68]]:['bath','bed'].includes(place)?[[30,91,37],[14,81,42],[80,88,43],[64,85,19]]:[[43,87,37],[29,80,43],[64,82,44],[55,91,19]]
  people=layout.map(([x,y,h],i)=>{
   const el=node('unit',x,y,'<img draggable="false" src="'+avatar(i)+'">')
-  if(!i)h*=1.07 // ruang lebih atas kepala untuk topi dan mahkota
+  if(!i)h*=1.14 // ruang lebih atas kepala untuk topi dan mahkota
   el.style.height=h+'%';el.style.zIndex=Math.round(y);el.dataset.person=i
   return {el,x,y,h}
  })

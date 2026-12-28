@@ -65,7 +65,7 @@ const Bandar=(()=>{
   return sedia||(sedia=Promise.all(['tanah','air',...Object.keys(TINGGI_POKOK),...BANGUNAN.map(b=>b.art)].map(n=>[(ART.includes(n)?'art/':'bandar/')+n+'.webp',n]).concat([['p5.webp','oyen']]).map(([u,n])=>new Promise((ok,x)=>{const i=new Image();i.onload=()=>{art[n]=i;ok()};i.onerror=x;i.src=u}))).catch(e=>{sedia=null;throw e}))
  }
  let rupa=new Map()
- const TINGGI={lia:62,ibu:84,ayah:86,abu:84,senah:78,aina:83,oyen:36}
+ const TINGGI={lia:68,ibu:84,ayah:86,abu:84,senah:78,aina:83,oyen:36}
  function pose(w,nama,t){ // satu bingkai, dikecilkan sekali dan disimpan
   const r=RANGKA[nama],b=w.blk&&r.belakang,c=w.gerak?(b?r.belakang:r.depan)[Math.floor(w.fasa*r.depan.length)%r.depan.length]:r.diri
   if(rupa.size>140)rupa.clear()

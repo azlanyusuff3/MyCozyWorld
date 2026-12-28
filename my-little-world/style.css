@@ -113,7 +113,7 @@ article .jawab button{flex:1 1 auto;margin:0;min-height:46px;padding:8px 14px;fo
 #closet header{padding:0 calc(var(--u)*1);min-height:calc(var(--u)*9)}
 #closet header button{padding:0 calc(var(--u)*3);height:calc(var(--u)*9);font-size:calc(var(--u)*4)}
 #closet #beli{background:#ffcc4d}#closet #beli.kurang{opacity:.55}
-#closet #tabs{display:grid;grid-template-columns:repeat(8,1fr);gap:calc(var(--u)*.9)}
+#closet #tabs{display:grid;grid-template-columns:repeat(9,1fr);gap:calc(var(--u)*.9)}
 #closet #tabs button{height:calc(var(--u)*10);font-size:calc(var(--u)*5.2)}
 #warna{display:flex;gap:calc(var(--u)*1.6);justify-content:center}
 #closet #warna button{width:calc(var(--u)*9);height:calc(var(--u)*8);color:#fff;border-radius:50%}
@@ -139,3 +139,9 @@ article .jawab button{flex:1 1 auto;margin:0;min-height:46px;padding:8px 14px;fo
  #closet{inset:auto 2vw max(1.5dvh,env(safe-area-inset-bottom)) 2vw!important}
 }
 main{overflow:clip}
+.unit canvas{height:100%;display:block;pointer-events:none}
+.unit canvas,.unit img{max-width:none}
+#family img{width:100%;height:100%;object-fit:cover;margin:0}
+#family button{padding:0}
+article .wajah.baru img{height:clamp(84px,24dvh,150px)!important;align-self:flex-end}
+#family button{width:calc(var(--u)*11);height:calc(var(--u)*11);min-width:0;flex:none}

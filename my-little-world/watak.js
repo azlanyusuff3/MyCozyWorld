@@ -33,11 +33,14 @@ let giliranLia=0,tundaLia=0
 const binaLiaNanti=()=>{clearTimeout(tundaLia);tundaLia=setTimeout(binaLia,700)}
 async function binaLia(){
  clearTimeout(tundaLia);tundaLia=0
- const n=++giliranLia,pk={...state.pakai},k=.85,buat=async o=>{if(n!==giliranLia)return null;const i=await muatGambar(svgLia(pk,o));return kepingan(LW*k,LH*k,q=>q.drawImage(i,0,0,LW*k,LH*k))},l=[0,1,2,3,4,5,6,7]
- const [diri,diriB,depan,belakang]=await Promise.all([buat({}),buat({blk:1}),Promise.all(l.map(i=>buat({fasa:i/8}))),Promise.all(l.map(i=>buat({fasa:i/8,blk:1})))])
- if(n!==giliranLia)return
- RANGKA.lia?.depan.forEach(c=>urlRangka.delete(c))
- RANGKA.lia={t:445*k,depan,belakang,diri,diriB}
+ const n=++giliranLia,pk={...state.pakai},k=.5,depan=[],belakang=[]
+ await muatLook(pk)
+ const diri=kanvasLia(pk,{},.75),kecil=o=>{const c=kanvasLia(pk,o,k);return c}
+ const diriK=kecil({}),diriB=kecil({blk:1})
+ for(let i=0;i<8;i++){depan.push(kecil({fasa:i/8}));belakang.push(kecil({fasa:i/8,blk:1}));await new Promise(r=>setTimeout(r))
+  if(n!==giliranLia)return}
+ if(RANGKA.lia)for(const c of [...RANGKA.lia.depan,RANGKA.lia.besar])urlRangka.delete(c)
+ RANGKA.lia={t:973*k,depan,belakang,diri:diriK,diriB,besar:diri}
 }
 const urlRangka=new Map()
 const url=c=>{if(!urlRangka.has(c))urlRangka.set(c,c.toDataURL());return urlRangka.get(c)}
@@ -45,7 +48,18 @@ const setPakai=id=>({art:['lia','ibu_0','ayah_0'][id]})
 function avatar(id,fasa=-1){
  if(id===3)return RANGKA.oyen?url(fasa<0?RANGKA.oyen.diri:RANGKA.oyen.depan[fasa%4]):'p5.webp'
  const r=RANGKA[setPakai(id).art]
- if(id===0&&fasa<0)return svgLia(state.pakai)
- if(!r)return id?['','p3.webp','p4.webp'][id]:svgLia(state.pakai)
- return url(fasa<0?r.diri:r.depan[fasa%r.depan.length])
+ if(!r)return ['p5.webp','p3.webp','p4.webp'][id]
+ return url(fasa<0?r.besar||r.diri:r.depan[fasa%r.depan.length])
+}
+// muka bulat untuk butang keluarga dan sembang: [tengah x, atas y, lebar] ikut pecahan lebar bingkai
+const mukaCache=new Map()
+function mukaKecil(id){
+ const r=id===3?RANGKA.oyen:RANGKA[setPakai(id).art];if(!r)return avatar(id)
+ const c=r.besar||r.diri
+ if(!mukaCache.has(c)){
+  if(mukaCache.size>8)mukaCache.clear()
+  const [x,y,l]=[[.5,.1,.5],[.5,0,.56],[.5,0,.56],[.5,0,.84]][id],s=c.width*l
+  mukaCache.set(c,kepingan(s,s,q=>q.drawImage(c,c.width*x-s/2,c.width*y,s,s,0,0,s,s)).toDataURL())
+ }
+ return mukaCache.get(c)
 }

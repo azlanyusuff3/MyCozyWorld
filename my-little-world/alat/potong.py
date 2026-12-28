@@ -52,6 +52,7 @@ if __name__=='__main__':
     siap=[];gagal=0
     for f in sorted(glob.glob(ASAL+'*.png')):
         n=os.path.basename(f)[:-4]
+        if n=='lia_badan' or n.rstrip('0123456789') in ('gaun','atas','luar','bawah','kasut','rambut','aksesori','beg'):continue  # patung kertas: lihat patung.py
         try:
             im=Image.open(f);im.load()
             if n.startswith('bilik_'): im.convert('RGB').resize((1672,round(1672*im.height/im.width)),Image.LANCZOS).save(f'{R}/{dict(bilik_mandi="bath",bilik_tidur="bed")[n]}.webp',quality=86,method=6);print('OK',n);continue

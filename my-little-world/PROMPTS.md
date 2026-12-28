@@ -41,7 +41,7 @@ Columns 1 to 4: the same four steps, three-quarter back view, walking toward the
 
 Columns 1 and 3 must clearly have a DIFFERENT leg in front. For long skirts, show the step through the shoes and the swing of the cloth. Never draw left-facing versions.
 
-## Batch 1: family (`jalan_ibu_0` is DONE and approved. Match its style, size and grid)
+## Batch 1: family (all three are DONE and in the game)
 Same painter as `lia_badan.png`. Adults are about 5 heads tall with a slightly large head, so faces stay readable when small. They must read as Lia's parents, about 35 years old. These files replace the old chibi versions with the same name. Use `art-asal/rujukan/jalan_lia_0.png` only for the grid, poses and spacing.
 | File | Background | Character |
 |---|---|---|
@@ -120,7 +120,7 @@ Facing the viewer straight on, standing. Head upright. Both arms straight, slant
 2. `kurungbunga`: mint baju kurung with pink and yellow hibiscus, long sleeves to the wrist, joined with its matching long skirt to the ankles
 3. `puteri`: original lavender party gown, short sleeves, layered skirt to the ankles, big bow, tiny white flowers
 
-## Batches D3 to D8 (approved to draw)
+## Batches D3 to D7: DONE and in the game. Only D8 (the boy) is left
 Draw the files in the order of the table, one image at a time. Upload each one before starting the next.
 
 Wigs, tudung and headwear are sized for the head in `lia_badan.png`. Wigs never include clips or ribbons.

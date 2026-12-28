@@ -86,7 +86,7 @@ function rest(kind){
   sitting:[49,60,36,'💕'],soaking:[51,71,44,'🫧'],resting:[49,65,42,'💤']
  }[kind]
  p.x=x;p.y=y;p.el.style.height=h+'%';pos(p.el,x,y)
- if(active===0&&kind==='resting')p.el.firstChild.src=svgLia({...state.pakai,kepala:state.pakai.kepala&&BAJU[state.pakai.kepala].tudung?state.pakai.kepala:null},{tidur:1})
+ if(active===0&&kind==='resting')gambarLook({...state.pakai,hiasan:null,kepala:state.pakai.kepala&&BAJU[state.pakai.kepala].tudung?state.pakai.kepala:null},{tidur:1},.75).then(u=>{if(p.pose==='resting')p.el.firstChild.src=u})
  spark(active,icon);kamera()
  if(kind==='soaking'){
   say(names[active]+' dah mandi!')
