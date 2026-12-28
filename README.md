@@ -15,6 +15,10 @@ Mobile-first Progressive Web App collection.
 Deploy with GitHub Pages: main branch, repository root. The shared service worker caches both games for offline play after installation.
 
 ## My Little World (`/my-little-world/`)
+**Disorok dari hub** (Dis 2026). Semua kod dan art masih ada, alamat `/my-little-world/` masih boleh dibuka terus.
+Untuk papar semula: buang komen `SOROK` dalam `index.html`, dan masukkan semula senarai fail `my-little-world/` dalam `sw.js` (ambil dari versi 1.73.0).
+Untuk guna dalam game lain: patung tukar baju (`patung.js`, `art/lia/`), heret dan letak (`closet.js`, `barang.js`), bandar (`bandar.js`, `bandar/`), art asal ChatGPT (`art-asal/`, termasuk `budak_badan`, `budak1`, `mall`, `rumah_1` yang belum dipotong).
+
 Struktur ikut DesaKu: isi berasingan dari enjin.
 - `data.js` barang, jiran (jadual, kesukaan), bangunan dan susun atur peta bandar
 - `sembang.js` topik sembang, hati dan hadiah (jawapan Lia disimpan dalam `state.ingat`)
