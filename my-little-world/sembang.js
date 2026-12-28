@@ -76,9 +76,9 @@ function tegur(k){
 }
 function lukisBorak(){
  const {k,log,pilih,riak}=borak,O=ORANG[k],o=state.kawan[k],h=hatiOrang(k)
- const muka=k==='ibu'?'p3.webp':k==='ayah'?'p4.webp':'bandar/muka_'+k+'_'+riak+'.webp'
+ const muka=ART.includes('muka_'+k+'_0')?'art/muka_'+k+'_'+riak+'.webp':k==='ibu'?'p3.webp':k==='ayah'?'p4.webp':'bandar/muka_'+k+'_'+riak+'.webp'
  const box=$('article')
- box.innerHTML='<div class="wajah '+k+'"><img src="'+muka+'" alt=""><div><h2>'+O.nama+'</h2><span class="hati">'+'♥'.repeat(h)+'♡'.repeat(5-h)+'</span></div></div><div class="borak">'+log.map(([s,t])=>'<p class="'+s+'">'+t+'</p>').join('')+'</div><div class="jawab"></div>'
+ box.innerHTML='<div class="wajah '+k+(ART.includes('muka_'+k+'_0')?' baru':'')+'"><img src="'+muka+'" alt=""><div><h2>'+O.nama+'</h2><span class="hati">'+'♥'.repeat(h)+'♡'.repeat(5-h)+'</span></div></div><div class="borak">'+log.map(([s,t])=>'<p class="'+s+'">'+t+'</p>').join('')+'</div><div class="jawab"></div>'
  const butang=(label,f)=>{const b=document.createElement('button');b.innerHTML=label;b.onclick=f;$('.jawab').append(b)}
  if(pilih)for(const [aku,balas,simpan] of pilih)butang(aku,()=>{
   borak.pilih=null;kata(aku,'aku');kata(balas)

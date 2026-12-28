@@ -15,7 +15,7 @@ nav button,#close{height:calc(var(--u)*10);min-width:calc(var(--u)*10);font-size
 .unit:after{content:'';position:absolute;width:90%;height:8%;bottom:-2%;left:5%;border-radius:100%;background:#65281f40;z-index:-1}
 .unit img{height:100%;display:block;pointer-events:none;transform-origin:50% 100%}
 .selected:before{content:'▼';position:absolute;bottom:98%;color:#ffcf26;left:50%;transform:translateX(-50%);font-size:calc(var(--u)*4);-webkit-text-stroke:calc(var(--u)*.28) #79342a;filter:drop-shadow(0 0 2px white)}
-.walk img{animation:step .22s infinite alternate}
+.walk:not(.lia) img{animation:step .22s infinite alternate}
 @keyframes step{from{transform:rotate(-5deg)}to{transform:translateY(-6%) rotate(5deg)}}
 .pin,.item,.dress{transform:translate(-50%,-50%);font-size:calc(var(--u)*3.7);padding:calc(var(--u)*1.4) calc(var(--u)*2.4);min-height:34px;z-index:102;white-space:nowrap}
 .item{font-size:calc(var(--u)*6);padding:calc(var(--u)*1)}
@@ -39,12 +39,11 @@ article .artwork{width:95%;height:auto;background:white}
 @keyframes stride{to{transform:translateY(-4%)}}
 #closet{position:absolute;inset:16% 2% 3% 49%!important;border:calc(var(--u)*.45) solid #854235;border-radius:calc(var(--u)*4);background:#fff4ddf5;padding:calc(var(--u)*2);box-shadow:0 calc(var(--u)*1) calc(var(--u)*2) #6c23344d}
 #closet header{display:flex;align-items:center;justify-content:space-between;font-size:calc(var(--u)*4.4);padding:0 calc(var(--u)*1) calc(var(--u)*1.4)}
-#tabs,#pieces{display:grid;grid-template-columns:repeat(3,1fr);gap:calc(var(--u)*1)}
 #closet button{position:static;transform:none;padding:0;font-size:calc(var(--u)*3);min-width:0;height:calc(var(--u)*8);border-radius:calc(var(--u)*2)}
 #closet #original{padding:0 calc(var(--u)*2)}
-#pieces{margin-top:calc(var(--u)*2);grid-template-columns:repeat(4,1fr)}
-#closet .piece{height:calc(var(--u)*17);width:100%;background:white;border:calc(var(--u)*.35) solid #d5a378;box-shadow:0 calc(var(--u)*.5) #d5a378;font-size:calc(var(--u)*2.65);grid-template-rows:calc(var(--u)*11) calc(var(--u)*5);overflow:hidden}
-#closet .piece img{width:90%;height:calc(var(--u)*10);object-fit:contain}
+#pieces{display:grid;grid-template-columns:repeat(4,1fr);gap:calc(var(--u)*1.4);overflow:auto;max-height:calc(100% - var(--u)*8);padding-bottom:6px}
+#closet .piece{height:calc(var(--u)*31);width:100%;background:white;border:calc(var(--u)*.35) solid #d5a378;box-shadow:0 calc(var(--u)*.5) #d5a378;font-size:max(11px,calc(var(--u)*2.8));grid-template-rows:1fr auto;padding:4px 2px;overflow:hidden;white-space:normal;line-height:1.15}
+#closet .piece img{width:94%;height:calc(var(--u)*22);object-fit:contain}
 #closet .chosen{background:#ffcc7a;border-color:#9b4b22}
 #closet .piece.chosen{background:#fff3ad;border-color:#e78930}
 #closet .piece *{pointer-events:none}
@@ -87,6 +86,7 @@ dialog.sembang{padding:0;width:min(94%,560px);text-align:left;margin-bottom:max(
 .wajah.ibu{background:#cdeadb}.wajah.ayah{background:#cfe0f3}.wajah.abu{background:#cfdca6}.wajah.aina{background:#bfe0d6}
 article .wajah img{height:clamp(92px,28dvh,170px);align-self:flex-start}
 article .wajah.ibu img,article .wajah.ayah img{height:clamp(170px,50dvh,310px)}
+article .wajah.baru img{height:clamp(92px,28dvh,170px)!important}
 .wajah div{padding-bottom:10px}.wajah h2{margin:0;font-size:20px}
 .hati{color:#d8475a;letter-spacing:1px;font-size:18px}
 .borak{display:flex;flex-direction:column;gap:7px;padding:12px 14px 4px;max-height:34dvh;overflow:auto}

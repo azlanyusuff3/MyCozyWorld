@@ -1,7 +1,9 @@
 // Versi app (semver): naikkan nombor HUJUNG setiap update kecil (1.1.0 -> 1.1.1), tengah untuk update besar (1.1.x -> 1.2.0).
-const VERSION = 'mycozyworld-1.67.0';
+const VERSION = 'mycozyworld-1.68.0';
 const ASSETS = [
   'my-little-world/data.js',
+  'my-little-world/watak.js',
+  'my-little-world/art/senarai.js',
   'my-little-world/sembang.js',
   'my-little-world/bandar.js',
   'my-little-world/bandar/air.webp',

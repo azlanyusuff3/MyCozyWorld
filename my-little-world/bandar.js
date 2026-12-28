@@ -49,7 +49,7 @@ const Bandar=(()=>{
   if(!kena(nx,ny)||kena(w.x,w.y)){w.x=nx;w.y=ny}else if(!kena(nx,w.y))w.x=nx;else if(!kena(w.x,ny))w.y=ny;else ok=false
   const sx=vx-vy;if(Math.abs(sx)>.1*l)w.arah=sx>0?1:-1
   w.blk=vx+vy<-.24*l?1:0
-  w.fasa=(w.fasa+dt*laju*.55)%1
+  w.fasa=(w.fasa+dt*laju*.5)%1
   return ok
  }
  function ikut(w,laju,dt){
@@ -62,25 +62,20 @@ const Bandar=(()=>{
 
  /* ---- gambar ---- */
  function muat(){
-  return sedia||(sedia=Promise.all(['tanah','air','jalan_abu','jalan_senah','jalan_aina',...Object.keys(TINGGI_POKOK),...BANGUNAN.map(b=>b.art)].map(n=>['bandar/'+n+'.webp',n]).concat([['p3.webp','ibu'],['p4.webp','ayah'],['p5.webp','oyen']]).map(([u,n])=>new Promise((ok,x)=>{const i=new Image();i.onload=()=>{art[n]=i;ok()};i.onerror=x;i.src=u}))).catch(e=>{sedia=null;throw e}))
+  return sedia||(sedia=Promise.all(['tanah','air',...Object.keys(TINGGI_POKOK),...BANGUNAN.map(b=>b.art)].map(n=>[(ART.includes(n)?'art/':'bandar/')+n+'.webp',n]).concat([['p5.webp','oyen']]).map(([u,n])=>new Promise((ok,x)=>{const i=new Image();i.onload=()=>{art[n]=i;ok()};i.onerror=x;i.src=u}))).catch(e=>{sedia=null;throw e}))
  }
  let rupa=new Map()
- function rupaLia(fasa){ // guna baju dari almari, termasuk padanan sendiri
-  const u=avatar(0,fasa)
-  if(!rupa.has(u)){
-   const e={c:null};rupa.set(u,e)
-   const i=new Image()
-   i.onload=()=>{const k=62/445,w=i.naturalWidth*k,h=i.naturalHeight*k,f=()=>{e.c=kanvas(w,h,z*D,q=>q.drawImage(i,0,0,w,h));if(!hidup)return;lukis()};f();if(u.startsWith('data:'))setTimeout(f,160)}
-   i.src=u
-  }
-  return rupa.get(u).c
+ const TINGGI={lia:62,ibu:84,ayah:86,abu:84,senah:78,aina:83,oyen:36}
+ function pose(w,nama,t){ // satu bingkai, dikecilkan sekali dan disimpan
+  const r=RANGKA[nama],b=w.blk&&r.belakang,c=w.gerak?(b?r.belakang:r.depan)[Math.floor(w.fasa*4)%4]:r.diri
+  if(!rupa.has(c)){const k=t/r.t;rupa.set(c,kanvas(c.width*k,c.height*k,z*D,q=>q.drawImage(c,0,0,c.width*k,c.height*k)))}
+  return rupa.get(c)
  }
  const kecil={}
  function bina(){
   rupa=new Map()
   const s=z*D
-  for(const [n,t] of [['ibu',84],['ayah',86],['oyen',34]]){const i=art[n],w=t*i.width/i.height;kecil[n]=kanvas(w,t,s,q=>q.drawImage(i,0,0,w,t))}
-  for(const [n,t] of [['abu',84],['senah',78],['aina',83]]){const i=art['jalan_'+n],w=i.width/5,h=i.height/2;for(let b=0;b<2;b++)for(let f=0;f<5;f++)kecil[n+b+f]=kanvas(t*w/h,t,s,q=>q.drawImage(i,f*w,b*h,w,h,0,0,t*w/h,t))}
+  {const i=art.oyen,t=34,w=t*i.width/i.height;kecil.oyen=kanvas(w,t,s,q=>q.drawImage(i,0,0,w,t))}
   kecil.cahaya=kanvas(200,200,1,q=>{const c=q.createRadialGradient(100,100,5,100,100,100);c.addColorStop(0,'rgba(255,190,95,.62)');c.addColorStop(1,'rgba(255,190,95,0)');q.fillStyle=c;q.fillRect(0,0,200,200)})
   let n=11;const r=()=>(n=n*16807%2147483647)/2147483647
   tanah=kanvas(PW,PH,Math.min(s,Math.sqrt(8e6/(PW*PH))),q=>{
@@ -124,8 +119,8 @@ const Bandar=(()=>{
  }
  function watak(w,s,condong){ // s = kanvas kecil, kaki di tengah bawah
   const [x,y]=iso(w.x,w.y),a=w.fasa*Math.PI*2
-  g.beginPath();g.ellipse(x,y+1,s.w*.36,4.6,0,0,7);g.fillStyle='#3a2a1438';g.fill()
-  g.save();g.translate(x,y+3-(w.gerak?Math.abs(Math.sin(a))*2.6:0));g.scale(condong===2?1:w.arah,1)
+  g.beginPath();g.ellipse(x,y+1,Math.min(16,s.w*.36),4.6,0,0,7);g.fillStyle='#3a2a1438';g.fill()
+  g.save();g.translate(x,y+3-(w.gerak?Math.abs(Math.sin(a*2))*1.6:0));g.scale(condong===2?1:w.arah,1)
   if(w.gerak&&condong)g.rotate(Math.sin(a)*.06)
   else if(!w.gerak)g.scale(1,1+Math.sin(masa*2.4+w.x)*.006)
   g.drawImage(s,-s.w/2,-s.h,s.w,s.h);g.restore()
@@ -141,12 +136,12 @@ const Bandar=(()=>{
   for(const [t,x,y] of POKOK)l.push([x+y,()=>{const p=iso(x,y);if(dlm(...p,120))pokok(g,t,...p)}])
   for(const k of state.kutip)l.push([k.x+k.y,()=>{const [x,y]=iso(k.x,k.y);bayang(g,x-2,y,9,3.4);g.fillStyle='#000';g.font='26px system-ui';g.textAlign='center';g.fillText('🌺',x,y-1)}])
   for(const k in orang){const o=orang[k];l.push([dalamnya(o.x,o.y),()=>{
-   const s=kecil[k]||kecil[k+(o.gerak?o.blk||0:0)+(o.gerak?Math.floor(o.fasa*4)%4:4)],[x,y]=watak(o,s,kecil[k]?1:0)
+   const n=k==='ibu'?setPakai(1).art:k==='ayah'?setPakai(2).art:k,[x,y]=watak(o,pose(o,n,TINGGI[k]),0)
    const d=state.kawan[k],baru=d.hari!==state.hari||d.topik<2
    if(jrk(o,lia)<4)atas.push([(baru?'💬 ':'')+ORANG[k].nama,x,y-3,12])
   }])}
-  l.push([dalamnya(oyen.x,oyen.y),()=>watak(oyen,kecil.oyen,1)])
-  l.push([dalamnya(lia.x,lia.y),()=>{const s=rupaLia(lia.gerak?Math.floor(lia.fasa*4)%2:-1)||rupaLia(-1);if(s){const p=watak(lia,s,0);if(pancing)lukisPancing(p)}}])
+  l.push([dalamnya(oyen.x,oyen.y),()=>RANGKA.oyen?watak(oyen,pose(oyen,'oyen',TINGGI.oyen),0):watak(oyen,kecil.oyen,1)])
+  l.push([dalamnya(lia.x,lia.y),()=>{const p=watak(lia,pose(lia,setPakai(0).art,TINGGI.lia),0);if(pancing)lukisPancing(p)}])
   l.sort((a,b)=>a[0]-b[0]);for(const e of l)e[1]()
   // petang, malam, lampu
   const petang=m>1020?kadar(0,.16,(m-1020)/120*.16)*(m>1140?Math.max(0,1-(m-1140)/80):1):0,malam=kadar(0,.44,(m-1110)/150*.44)
@@ -290,5 +285,5 @@ const Bandar=(()=>{
  document.addEventListener('visibilitychange',()=>{if(state.place!=='town')return;if(document.hidden){if(hidup){catat();henti()}}else jalan()})
  addEventListener('pagehide',()=>{if(state.place==='town'&&hidup)catat()})
  let st=0;addEventListener('resize',()=>{clearTimeout(st);st=setTimeout(()=>{if(state.place==='town'&&tanah){saiz();lukis()}},150)})
- return {buka,tutup:tutupB,lia,oyen,orang,iso,cam,skrin:(x,y)=>{const p=iso(x,y);return [(p[0]-cam.x)*z+W/2,(p[1]-cam.y)*z+H/2]},kotak,kena,laluan,henti,jalan,step,pancing:()=>pancing}
+ return {buka,tutup:tutupB,lia,oyen,orang,iso,cam,skrin:(x,y)=>{const p=iso(x,y);return [(p[0]-cam.x)*z+W/2,(p[1]-cam.y)*z+H/2]},kotak,lukis,kena,laluan,henti,jalan,step,pancing:()=>pancing}
 })()

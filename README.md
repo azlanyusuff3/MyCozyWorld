@@ -19,6 +19,7 @@ Struktur ikut DesaKu: isi berasingan dari enjin.
 - `data.js` barang, jiran (jadual, kesukaan), bangunan dan susun atur peta bandar
 - `sembang.js` topik sembang, hati dan hadiah (jawapan Lia disimpan dalam `state.ingat`)
 - `bandar.js` enjin bandar isometrik; `bandar/` art dari DesaKu
-- `game.js` teras: simpanan, bilik, cerita sekolah; `house.js` masak, mandi, tidur; `closet.js` almari
+- `game.js` teras: simpanan, bilik, cerita sekolah; `house.js` masak, mandi, tidur; `closet.js` almari (set baju penuh, senarai `SET` dalam `data.js`)
+- `watak.js` langkah semua watak. Art baru: ikut `PROMPTS.md`, letak PNG dalam `art-asal/`, jalankan `python3 my-little-world/alat/potong.py`, tambah fail `art/` dalam `sw.js`
 - Save: `my-little-world.v1` (save lama masih boleh dipakai)
 - `bath.webp` dan `bed.webp` boleh diganti terus dengan art lain, nisbah 2:1

@@ -11,7 +11,7 @@ const PETA=20, UBIN=[88,44] // saiz peta (petak) dan saiz satu petak isometrik
 // x,y = petak atas; w ke kanan bawah, h ke kiri bawah. l = lebar lukisan. ke = apa jadi bila diketik
 const BANGUNAN=[
  {id:'rumah',art:'rumah_1',x:3,y:3,w:2,h:2,l:160,nama:'Rumah Lia',ke:'home'},
- {id:'mall',art:'kedai',x:9.5,y:2,w:2.2,h:2,l:176,nama:'Mall',ke:'mall'},
+ {id:'mall',art:ART.includes('mall')?'mall':'kedai',x:9.5,y:2,w:2.2,h:2,l:176,nama:'Mall',ke:'mall'},
  {id:'warung',art:'warung',x:13.4,y:7,w:2.2,h:2.4,l:172,nama:'Warung Senah',ke:'warung'},
  {id:'sekolah',art:'sekolah',x:8.8,y:13.6,w:5.2,h:1.7,l:330,nama:'Sekolah',ke:'school'},
  {id:'surau',art:'surau',x:2.6,y:13,w:2.6,h:2.5,l:192,nama:'Surau'},
@@ -39,3 +39,10 @@ const ORANG={
  abu:{nama:'Pak Abu',panggil:'Pak cik',suka:'ikan',jadual:[[0,5,10.8],[660,12.6,10.8],[960,16.9,11.6],[1170,4.2,10.8]]},
  aina:{nama:'Cikgu Aina',panggil:'Cikgu',suka:'kek',jadual:[[0,10.2,16],[840,8.4,8.6],[1080,9.6,16]]}
 }
+// Set baju penuh. art = nama helaian jalan_<art>. Set baru muncul sendiri bila art dia dah ada; harga = beli guna syiling
+const SET=[
+ [{art:'lia_0',nama:'Pinafor'},{art:'lia_1',nama:'Bunga Raya'},{art:'lia_2',nama:'Puteri Ungu'},{art:'lia_3',nama:'Baju sukan'},
+  {art:'lia_4',nama:'Tudung kuning',harga:8},{art:'lia_5',nama:'Baju hujan',harga:10},{art:'lia_6',nama:'Pijama bintang',harga:6},{art:'lia_7',nama:'Jeans santai',harga:10}],
+ [{art:'ibu_0',nama:'Kurung bunga'},{art:'ibu_1',nama:'Santai',harga:10},{art:'ibu_2',nama:'Kurung biru',harga:12}],
+ [{art:'ayah_0',nama:'Harian'},{art:'ayah_1',nama:'Baju Melayu',harga:12},{art:'ayah_2',nama:'Kemeja petak',harga:10}]
+]
