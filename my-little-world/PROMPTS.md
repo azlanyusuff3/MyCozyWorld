@@ -2,14 +2,12 @@
 
 Read this whole file before drawing. Draw only the batch you were asked for, then stop.
 
-## Look at these files first (same folder)
-- `art-asal/rujukan/jalan_lia_0.png`: the APPROVED walking sheet of Lia. Match its style, size, grid and quality. `art-asal/rujukan/walk0.webp` shows her turned three-quarter.
-- `p3.webp` is Ibu (mother), `p4.webp` is Ayah (father), `p5.webp` is Oyen the cat.
-- `home.webp`, `room.webp`, `mall.webp`: the painting style of the rooms.
+## Look at these files first (in this folder)
+- `art-asal/lia_badan.png`: the APPROVED Lia. Her painting style is the style of every person and animal in this game.
+- `p3.webp` (Ibu, mother), `p4.webp` (Ayah, father), `p5.webp` (Oyen the cat): the old chibi versions. Use them only for clothes, colours and identity, not for style.
+- `home.webp`, `room.webp`, `mall.webp`: the rooms.
 
-Every new drawing must look like it was made by the same artist as these files.
-
-> Cute chibi storybook game character, big round head and small body (about 2.5 heads tall for Lia, about 3 heads tall for adults), simple dark-brown oval eyes, small open smile, soft blush, clean smooth shading, thick even dark-brown outline (#351811). Not pixel art, not anime, not 3D render, not photorealistic.
+> Soft hand-painted digital watercolour, delicate fabric folds, gentle highlights, thin warm dark-brown outline, big shiny brown eyes, small nose, friendly smile, light blush. Not chibi, not anime, not 3D render, not photorealistic.
 
 ## Saving rules (every batch)
 - Save as PNG in `my-little-world/art-asal/<file name>.png` on branch `main`. Do not edit, rename or delete any other file. Never touch code or existing `.webp` files.
@@ -31,12 +29,12 @@ One PNG per sheet, 1536 x 1024 px landscape. A grid of **5 columns x 2 rows, 10 
 - Clothes, hair, colours and face stay identical in all 10 poses.
 
 ### Row 1: FRONT, face visible
-Columns 1 to 4 are three-quarter front view, walking toward the BOTTOM-RIGHT, turned the same way as in `jalan_lia_0.png`.
+Columns 1 to 4 are three-quarter front view, walking toward the BOTTOM-RIGHT, turned the same way as in `art-asal/rujukan/jalan_lia_0.png`.
 1. STEP A: LEFT leg reaches forward with the heel down, RIGHT leg stretches back on its toes. Arms swing opposite to the legs.
 2. PASS A: standing on the straight LEFT leg, RIGHT knee bent and passing beside it with the foot lifted. Arms close to the body.
 3. STEP B: the opposite of column 1. RIGHT leg reaches forward, LEFT leg stretches back.
 4. PASS B: the opposite of column 2. Standing on the RIGHT leg, LEFT knee bent and foot lifted.
-5. STANDING: facing the viewer straight on, both feet flat, arms relaxed slightly out, exactly like the last pose in row 1 of `jalan_lia_0.png`.
+5. STANDING: facing the viewer straight on, both feet flat, arms relaxed slightly out, like the last pose in row 1 of `art-asal/rujukan/jalan_lia_0.png`.
 
 ### Row 2: BACK, no face visible
 Columns 1 to 4: the same four steps, three-quarter back view, walking toward the TOP-RIGHT. Column 5: standing still, seen from behind.
@@ -44,18 +42,12 @@ Columns 1 to 4: the same four steps, three-quarter back view, walking toward the
 Columns 1 and 3 must clearly have a DIFFERENT leg in front. For long skirts, show the step through the shoes and the swing of the cloth. Never draw left-facing versions.
 
 ## Batch 1: family (stop after `jalan_ibu_0` and wait for approval)
+Same painter as `lia_badan.png`. Adults are about 5 heads tall with a slightly large head, so faces stay readable when small. They must read as Lia's parents, about 35 years old. These files replace the old chibi versions with the same name. Use `art-asal/rujukan/jalan_lia_0.png` only for the grid, poses and spacing.
 | File | Background | Character |
 |---|---|---|
-| `jalan_ibu_0` | MAGENTA | Ibu exactly as in `p3.webp`: mint tudung, mint floral baju kurung and matching long skirt, cream shoes. Small gentle steps |
-| `jalan_ayah_0` | MAGENTA | Ayah exactly as in `p4.webp`: short dark hair, round glasses, moustache and small beard, cream shirt with one pocket, blue jeans, brown shoes. Relaxed steps |
-| `jalan_oyen` | GREEN | Oyen the orange cat as in `p5.webp`, with a red bow and gold bell. Same 5 x 2 grid, but he walks on FOUR legs, about 260 px wide in every pose. Row 1, columns 1 to 4: a four-step walk cycle toward the BOTTOM-RIGHT, tail up. Row 1, column 5: sitting and facing the viewer, exactly like `p5.webp`. Row 2, columns 1 to 4: the same walk from behind toward the TOP-RIGHT. Row 2, column 5: sitting, seen from behind |
-
-## Batch 2: neighbours, redrawn in the same chibi style as Ibu and Ayah
-| File | Background | Character |
-|---|---|---|
-| `jalan_senah` | GREEN | Mak Cik Senah, about 58, short and plump, motherly. Mustard-yellow tudung, coral baju kurung with tiny flowers, matching long skirt, cream apron, brown sandals. Colours as in `bandar/muka_senah_0.webp` |
-| `jalan_abu` | MAGENTA | Pak Abu, about 68, thin, slightly stooped. Dark songkok, grey moustache, cream baju Melayu top, green checked kain pelikat to the ankles, sandals. Colours as in `bandar/muka_abu_0.webp` |
-| `jalan_aina` | MAGENTA | Cikgu Aina, about 26, teacher. Pale peach tudung, mint-green baju kurung with matching long skirt, brown flat shoes. Colours as in `bandar/muka_aina_0.webp` |
+| `jalan_ibu_0` | MAGENTA | Ibu: mint tudung covering all hair and neck, mint baju kurung with coral and yellow flowers, matching long skirt, cream flat shoes. Warm, gentle face. Small steps |
+| `jalan_ayah_0` | MAGENTA | Ayah: short dark hair, round glasses, moustache and short beard, cream shirt with one pocket, blue jeans, brown shoes. Kind, playful face. Relaxed steps |
+| `jalan_oyen` | GREEN | Oyen, a plump orange tabby with cream belly, red bow and gold bell. Same 5 x 2 grid, but he walks on FOUR legs, about 250 px wide in every pose. Row 1, columns 1 to 4: a four-step walk cycle toward the BOTTOM-RIGHT, tail up. Row 1, column 5: sitting and facing the viewer, happy. Row 2, columns 1 to 4: the same walk from behind toward the TOP-RIGHT. Row 2, column 5: sitting, seen from behind |
 
 ## Check before saving each walking sheet
 1. Exactly 10 separate poses, 5 columns x 2 rows, all the same size, none touching?
@@ -75,11 +67,8 @@ One PNG per character, 1536 x 1024 px, exactly THREE bust portraits of the same 
 ## Batch 3
 | File | Background | Character |
 |---|---|---|
-| `muka_ibu` | MAGENTA | Ibu, clothes as in `p3.webp` |
-| `muka_ayah` | MAGENTA | Ayah, clothes as in `p4.webp` |
-| `muka_senah` | GREEN | Mak Cik Senah, matching `jalan_senah` |
-| `muka_abu` | MAGENTA | Pak Abu, matching `jalan_abu` |
-| `muka_aina` | MAGENTA | Cikgu Aina, matching `jalan_aina` |
+| `muka_ibu` | MAGENTA | Ibu, same face and clothes as the new `jalan_ibu_0.png` |
+| `muka_ayah` | MAGENTA | Ayah, same face and clothes as the new `jalan_ayah_0.png` |
 
 ---
 
@@ -109,6 +98,8 @@ This part replaces every earlier version of Part D. Children drag loose clothes,
 - Dolls always wear a plain white short-sleeved T-shirt and plain light-grey knee-length shorts. This is the base layer under the clothes. Never draw a doll in underwear or swimwear.
 - Clothes are modest and suitable for young children.
 
+`art-asal/lia_badan.png` is approved. Her body, pose and size are the template for every piece below.
+
 ## The fixed pose (identical for every doll and every piece)
 Facing the viewer straight on, standing. Head upright. Both arms straight, slanting outward and down at about 25 degrees from the body, open gap between arm and body, hands open. Legs straight, slightly apart, with a clear gap from the thighs to the feet. Feet pointing forward. No tilt, no turned hip.
 
@@ -116,40 +107,41 @@ Facing the viewer straight on, standing. Head upright. Both arms straight, slant
 - PNG, 1536 x 1024 px landscape unless stated. Flat #00FF00 background, also inside every opening (neck hole, between arm and body, between the legs, under the fringe). No shadow, grid line or text. No green close to #00FF00 on any piece.
 - Pieces are at least 40 px apart and never touch.
 - Clothes are EMPTY: no skin, body, head, hands, legs, hanger, mannequin or paper tabs. Front view, upright, never rotated or folded.
-- Clothes are painted to fit `lia_badan.png` exactly: same shoulder width, sleeves slanting like her arms, trouser legs apart like her legs. All pieces in one sheet share one scale.
+- Clothes are painted to fit `lia_badan.png` exactly: same shoulder width, sleeves slanting like her arms, trouser legs apart like her legs. 
+- **Same scale as `lia_badan.png`:** shoulders, sleeves and trouser legs have the same size in pixels as on the doll. The easiest way: paint the piece on the doll, then remove the doll completely.
+- 3 equal columns of 512 px. One piece per cell, on the centre line of its column like the doll. In sheets with 2 rows, each row is 512 px high.
 - Saving rules at the top of this file apply.
 
-## Batch D1: the doll (one image, then stop and wait for approval)
-**`lia_badan`**, 3 columns, all at the same scale:
-1. The complete doll in the fixed pose, bare feet, base layer, with NO hair: a smooth plain scalp like a paper doll waiting for a wig. No star clip.
-2. Her brown bob wig alone, full fringe, sized to fit that head. The face opening is background green.
-3. The same doll wearing the wig, to show that it fits.
+## Batch D1: DONE (`lia_badan`)
 
 ## Batch D2: fit test (one image, then stop and wait for approval)
-**`baju_gaun1`**, 4 columns:
-1. `pinafor`: coral corduroy pinafore with front pocket and yellow buttons, joined with a white puff-sleeved blouse
-2. `kurungbunga`: mint baju kurung with pink and yellow hibiscus, matching long skirt, joined as one piece
-3. `puteri`: original lavender party gown, layered skirt to the ankles, big bow, tiny white flowers
-4. `polka`: pink polka-dot dress with white collar and rose belt
+**`gaun1`**, 3 columns x 1 row. Each dress sits at the same height in the image as it would on the doll in `lia_badan.png`:
+1. `pinafor`: coral corduroy pinafore with front pocket and yellow buttons, joined with a white puff-sleeved blouse, hem just above the knee
+2. `kurungbunga`: mint baju kurung with pink and yellow hibiscus, long sleeves to the wrist, joined with its matching long skirt to the ankles
+3. `puteri`: original lavender party gown, short sleeves, layered skirt to the ankles, big bow, tiny white flowers
 
 ## Later batches (only after D2 is approved)
-| Batch | File | Grid | Pieces |
+Wigs, tudung and headwear are sized for the head in `lia_badan.png`. Wigs never include clips or ribbons.
+| Batch | File | Grid | Pieces, in order |
 |---|---|---|---|
-| D3 | `rambut1` | 4 columns | wigs: short, long straight, two pigtails, ponytail |
-| D3 | `rambut2` | 4 columns | wigs: two buns, long wavy, curly, side braid |
-| D3 | `tudung` | 4 columns | tudung in mint, rose, soft yellow, navy with small flowers |
-| D4 | `baju_atas1`, `baju_atas2` | 4 x 2 | tops: star T-shirt, sports shirt, striped long sleeve, sailor blouse, heart T-shirt, cat T-shirt, blue floral kurung top, green kebaya; puff blouse, knitted sweater, hoodie, checked shirt, denim jacket, cardigan, raincoat, lace blouse |
-| D5 | `baju_bawah1`, `baju_bawah2` | 4 x 2 | jeans, track pants, orange shorts, purple trousers, coral skirt, checked skirt, tutu, batik long skirt; cargo trousers, denim shorts, dungarees, tiered skirt, blue floral long skirt, leggings, pleated skirt, wide-leg trousers |
-| D6 | `baju_gaun2` | 4 columns | star pyjamas, watermelon dress, original teal ball gown, school uniform (white blouse, navy pinafore) |
-| D7 | `kasut` | 4 x 2 | shoes in PAIRS, front view, feet as far apart as the doll's: yellow, white sneakers, red sneakers, ballet, bunny slippers, rain boots, brown boots, sandals |
-| D7 | `aksesori` | 4 x 2 | star clip, bow, hibiscus, tiara, straw hat, beret, cat headband, round glasses |
-| D7 | `beg` | 4 columns | pink sling bag, blue backpack, cat bag, woven basket |
-| D8 | `budak_badan` | 3 columns | a boy of about 8, same height, pose and shoulder width as Lia, same layout as D1, short black hair wig |
-| D8 | `budak_baju` | 4 x 2 | polo shirt, dinosaur T-shirt, checked shirt, hoodie, teal baju Melayu top, cargo shorts, jeans, teal baju Melayu trousers |
+| D3 | `rambut1` | 3 x 2 | brown wigs: the same bob WITHOUT the star clip, short, long straight, two pigtails, ponytail, two buns |
+| D3 | `rambut2` | 3 x 2 | brown wigs: long wavy, curly, side braid. Then headwear: tudung mint, tudung rose, tudung soft yellow |
+| D4 | `gaun2` | 3 x 1 | pink polka-dot dress with white collar, watermelon dress, star pyjamas (top and trousers joined) |
+| D4 | `gaun3` | 3 x 1 | original teal ball gown, school uniform (white blouse, navy pinafore), denim dungarees with striped shirt |
+| D5 | `atas1` | 3 x 2 | star T-shirt, yellow sports shirt, striped long-sleeved shirt, sailor blouse, heart T-shirt, cat T-shirt |
+| D5 | `atas2` | 3 x 2 | blue floral kurung top, green kebaya, puff-sleeved blouse, knitted sweater, hoodie, checked shirt |
+| D5 | `luar` | 3 x 2 | open denim jacket, open cardigan, yellow raincoat, open pink bomber jacket, knitted vest, open lace cardigan |
+| D6 | `bawah1` | 3 x 2 | jeans, navy track pants, orange shorts, purple trousers, cargo trousers, denim shorts |
+| D6 | `bawah2` | 3 x 2 | coral skirt, checked skirt, tutu, batik long skirt, blue floral long skirt, tiered skirt |
+| D7 | `kasut1` | 3 x 2 | shoes in PAIRS, front view, exactly as far apart as the doll's feet: yellow, white sneakers, red sneakers, ballet, bunny slippers, rain boots |
+| D7 | `aksesori` | 3 x 2 | star clip, bow, hibiscus, tiara, straw hat, cat headband |
+| D7 | `beg` | 3 x 2 | pink sling bag, blue backpack, cat bag, woven basket, beret, round glasses |
+| D8 | `budak_badan` | 3 x 1 | a boy of about 8, exactly the same height, pose and shoulder width as Lia: complete doll without hair, short black wig, doll wearing the wig |
+| D8 | `budak1` | 3 x 2 | polo shirt, dinosaur T-shirt, checked shirt, teal baju Melayu top, cargo shorts, teal baju Melayu trousers |
 
 ## Check before saving
-1. Is the pose exactly the fixed pose, with green gaps beside the arms and between the legs?
-2. Is the doll in the full base layer (T-shirt and knee-length shorts)?
-3. Are the clothes empty and upright?
-4. If a piece is laid on `lia_badan.png`, do the neck, shoulders, sleeves and legs line up?
+1. Is every piece the same scale as the doll in `lia_badan.png`?
+2. Are there green gaps between sleeves and body, and between trouser legs?
+3. Are the clothes empty, upright and modest?
+4. If a piece is laid on the doll, do the neck, shoulders, sleeves and legs line up, and do dresses fully hide the white T-shirt and grey shorts?
 5. Is the design original, with no known character?
