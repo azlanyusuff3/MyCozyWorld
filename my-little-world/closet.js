@@ -207,7 +207,7 @@ function compose(id,parts,phase,slot,base){
   purse+=path('M141 291H207L213 338Q182 351 137 338Z',['','#db9455','#ffdc90','#ff82a5'][bag],4)+oval(175,310,9,9,'#ffdb75',3)
  }
  const view=['0 0 '+w+' '+h,'0 0 '+w+' 205','0 0 '+w+' 205','0 '+(collar+10)+' '+w+' 113','0 '+waist+' '+w+' 125','27 '+(socksAt-5)+' 173 85','25 '+(shoesAt-8)+' 176 65','125 255 100 100','0 0 '+w+' 181'][slot]
- const svg='<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="'+view+'"><defs>'+defs+'</defs>'+bodyWrap(body+head+purse)+'</svg>'
+ const svg='<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink"'+(slot?'':' width="'+w+'" height="'+h+'"')+' viewBox="'+view+'"><defs>'+defs+'</defs>'+bodyWrap(body+head+purse)+'</svg>'
  function bodyWrap(content){return '<g stroke="'+ink+'" stroke-linejoin="round" stroke-linecap="round">'+content+'</g>'}
  return 'data:image/svg+xml,'+encodeURIComponent(svg)
 }
@@ -232,7 +232,7 @@ function refreshCloset(){
   p.el.hidden=id!==model
   p.el.firstChild.src=avatar(id)
  })
- select(model)
+ select(model);kamera()
  const panel=$('#closet')
  panel.innerHTML='<header>'+names[model]+'<button id="original">↺ Asal</button></header><section id="tabs"></section><section id="pieces"></section>'
  $('#original').onclick=()=>{
@@ -271,7 +271,9 @@ function refreshCloset(){
 }
 function openCloset(){
  model=active<3?active:0;slot=0
- const panel=node('closet',0,0,'')
- panel.id='closet'
+ const panel=document.createElement('div')
+ panel.id='closet';$('main').append(panel)
+ // panel duduk luar scene (supaya kamera telefon menegak tak heret dia), tapi guna kawalan heret yang sama
+ for(const n of ['onpointerdown','onpointermove','onpointerup','onpointercancel'])panel[n]=scene[n]
  refreshCloset()
 }

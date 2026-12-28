@@ -13,3 +13,12 @@ Mobile-first Progressive Web App collection.
 - **Ular Buncit:** Free-moving cute snake game vs AI at `ular-buncit/`. `core.js` is the pure simulation and AI, runs in Node, and holds every balance number in `CFG`, `LV` (difficulty) and `SIFAT` (AI personalities: tamak, samseng, penakut, dendam); `game.js` is rendering, touch input, sound, unlockable snakes (`KULIT`) and menus; `music.js` is the original song. All art is clay, rendered by `python3 ular-buncit/sprites/clay.py` into `sprites/clay/` (set `LILITA` to a Lilita One font file for the logo); `list.json` tells the game what exists. 30 snakes: looks are in `ULAR` in `clay.py` (rebuild one with `python3 clay.py durian`), names, body pattern, face set and unlock rule in `KULIT` in `game.js`, and the id must also be in `KULIT` in `core.js`. The earlier jelly art by ChatGPT stays in `sprites/sheets/` with `sprites/build.py`, unused by the game. A head is drawn as ears + the same ball as the body + face, so head and body always match.
 
 Deploy with GitHub Pages: main branch, repository root. The shared service worker caches both games for offline play after installation.
+
+## My Little World (`/my-little-world/`)
+Struktur ikut DesaKu: isi berasingan dari enjin.
+- `data.js` barang, jiran (jadual, kesukaan), bangunan dan susun atur peta bandar
+- `sembang.js` topik sembang, hati dan hadiah (jawapan Lia disimpan dalam `state.ingat`)
+- `bandar.js` enjin bandar isometrik; `bandar/` art dari DesaKu
+- `game.js` teras: simpanan, bilik, cerita sekolah; `house.js` masak, mandi, tidur; `closet.js` almari
+- Save: `my-little-world.v1` (save lama masih boleh dipakai)
+- `bath.webp` dan `bed.webp` boleh diganti terus dengan art lain, nisbah 2:1

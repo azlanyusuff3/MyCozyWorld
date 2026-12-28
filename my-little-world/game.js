@@ -1,4 +1,5 @@
 'use strict'
+// Teras: simpanan, bilik-bilik, cerita sekolah dan heret. Bandar = bandar.js, sembang = sembang.js, isi = data.js
 const $=s=>document.querySelector(s), scene=$('#scene'), dialog=$('dialog')
 const key='my-little-world.v1', names=['Lia','Ibu','Ayah','Oyen']
 const places={town:'Bandar',home:'Rumah',room:'Bilik Lia',mall:'Mall',school:'Sekolah',bath:'Bilik mandi',bed:'Bilik tidur'}
@@ -8,6 +9,15 @@ const card=i=>i===3?'sport.webp':'d'+i+'.webp'
 const missions=['Beri Oyen ikan di rumah','Beli kad Bunga Raya di butik','Pakai Bunga Raya di bilik Lia','Pergi ke pintu sekolah','Hari persembahan selesai!']
 let state={meal:-1,cooked:[],evening:0,dark:false,quiz:0,art:null,exhibit:false,place:'town',coins:5,outfit:0,owned:[true,false,false],fed:false,done:false,toy:false}
 try{Object.assign(state,JSON.parse(localStorage.getItem(key)))}catch{}
+// Medan baru (enjin bandar). Save lama kekal, yang tak ada diisi di sini
+const objek=o=>o&&typeof o==='object'&&!Array.isArray(o)?o:{}
+state.hari=state.hari>0?state.hari:1;state.m=state.m>=0?state.m:450
+state.lx=Number.isFinite(state.lx)?state.lx:4.4;state.ly=Number.isFinite(state.ly)?state.ly:5.8
+state.ingat=objek(state.ingat);state.siap=objek(state.siap);state.beg=objek(state.beg);state.kawan=objek(state.kawan)
+state.kutip=Array.isArray(state.kutip)?state.kutip:[];if(state.bunyi===undefined)state.bunyi=true
+for(const j in BARANG)state.beg[j]=state.beg[j]||0
+for(const k in ORANG)state.kawan[k]=Object.assign({p:0,hari:0,topik:0,hadiah:0,dah:[]},state.kawan[k])
+if(!places[state.place])state.place='town'
 initCloset()
 let active=0, people=[], timer, drag, previous='home'
 function step(){
@@ -23,6 +33,7 @@ function say(msg){
  timer=setTimeout(()=>$('#toast').textContent='',2450)
 }
 function popup(title,body,actions=[]){
+ dialog.classList.remove('sembang')
  const box=$('article')
  box.innerHTML='<h2>'+title+'</h2>'+body+'<div></div>'
  for(const [label,action] of actions){
@@ -31,12 +42,36 @@ function popup(title,body,actions=[]){
   b.onclick=()=>{dialog.close();action()}
   box.lastChild.append(b)
  }
- dialog.showModal()
+ if(!dialog.open)dialog.showModal()
+}
+// Bangunan yang perlu dituju untuk cerita sekarang (anak panah dalam bandar)
+function tujuan(){
+ if(!state.done)return ['rumah','mall','rumah','sekolah'][step()]
+ if(!state.exhibit)return state.quiz<3||!state.art?'sekolah':'rumah'
+ return state.evening<4?'rumah':null
+}
+function jam(){
+ const m=Math.floor(state.m/10)*10,j=Math.floor(m/60),t=(state.m>=1140?'🌙 ':'☀️ ')+(j%12||12)+'.'+String(m%60).padStart(2,'0')+' · 🪙 '+state.coins
+ if($('#jam').textContent!==t)$('#jam').textContent=t
+}
+function warung(){
+ popup('Warung Mak Cik Senah','🪙 '+state.coins+'<p>Beli untuk hadiah. Setiap orang ada kesukaan sendiri.</p>',Object.keys(BARANG).filter(j=>BARANG[j].harga).map(j=>[BARANG[j].ikon+' '+BARANG[j].nama+' · 🪙'+BARANG[j].harga+(state.beg[j]?' <small>(ada '+state.beg[j]+')</small>':''),()=>{
+  if(state.coins<BARANG[j].harga)say('Syiling tak cukup. Cuba pancing ikan untuk Oyen')
+  else{state.coins-=BARANG[j].harga;state.beg[j]++;save();bunyi(620,.08,'triangle',.07,820)}
+  warung()
+ }]))
+}
+let ac=null
+function hidupBunyi(){try{ac=ac||new (window.AudioContext||webkitAudioContext)();if(ac.state!=='running')ac.resume()}catch{}}
+function bunyi(f,d,jenis,v,ke){
+ if(!ac||!state.bunyi)return
+ try{const t=ac.currentTime,o=ac.createOscillator(),a=ac.createGain();o.type=jenis;o.frequency.setValueAtTime(f,t);o.frequency.exponentialRampToValueAtTime(ke,t+d);a.gain.setValueAtTime(v,t);a.gain.exponentialRampToValueAtTime(.001,t+d);o.connect(a).connect(ac.destination);o.start(t);o.stop(t+d)}catch{}
 }
 $('#close').onclick=()=>dialog.close()
 $('#map').onclick=()=>{
  popup('My Little World','',Object.entries(places).map(([id,title],i)=>[['🌳','🏡','👗','🛍️','🏫','🛁','🛏️'][i]+' '+title,()=>id==='school'?school():go(id)]))
- $('article').insertAdjacentHTML('beforeend','<p><a href="../">‹ Game Hub</a></p>')
+ $('article').insertAdjacentHTML('beforeend','<p><button id="suara">'+(state.bunyi?'🔊 Bunyi':'🔇 Senyap')+'</button><a href="../">‹ Game Hub</a></p>')
+ $('#suara').onclick=()=>{state.bunyi=!state.bunyi;save();$('#suara').textContent=state.bunyi?'🔊 Bunyi':'🔇 Senyap'}
 }
 $('#back').onclick=()=>state.place==='town'?$('#map').click():go(state.place==='room'?previous:['bath','bed'].includes(state.place)?'home':'town')
 $('#story').onclick=()=>{
@@ -45,7 +80,7 @@ $('#story').onclick=()=>{
  const i=step()
  popup('Hari persembahan',i===4?'Lia dah naik pentas! Gaun Puteri Ungu ada dalam almari.':'“Lia, hari ni kita pakai baju bunga untuk persembahan sekolah!” — Ibu<p><b>'+missions[i]+'</b></p>',[[['🏠 Rumah','🛍️ Mall','👗 Bilik Lia','🌳 Bandar','👑 Cuba gaun'][i],()=>go(['home','mall','room','town','room'][i])]])
 }
-$('#bag').onclick=()=>popup('🎒 Beg Lia','🪙 '+state.coins+' &nbsp; · &nbsp; '+state.owned.filter(Boolean).length+'/4 kad '+(state.toy?'🧸':'')+'<p></p>',dresses.map((name,i)=>['<img src="'+card(i)+'"><br>'+(state.owned[i]?name:'🔒 '+name),()=>state.owned[i]?wear(i):i===1?shop():$('#story').click()]))
+$('#bag').onclick=()=>popup('🎒 Beg Lia','🪙 '+state.coins+' &nbsp; · &nbsp; '+state.owned.filter(Boolean).length+'/4 kad '+(state.toy?'🧸':'')+'<p>'+(Object.keys(BARANG).filter(j=>state.beg[j]).map(j=>BARANG[j].ikon+' × '+state.beg[j]).join(' &nbsp; ')||'Belum ada barang')+'</p>',dresses.map((name,i)=>['<img src="'+card(i)+'"><br>'+(state.owned[i]?name:'🔒 '+name),()=>state.owned[i]?wear(i):i===1?shop():$('#story').click()]))
 function shop(){
  if(state.owned[1]){active=0;return go('room')}
  popup('Kad Bunga Raya','<img src="d1.webp"><p>🪙 '+state.coins+' dalam beg</p>',[['Beli · 🪙 5',()=>{
@@ -67,11 +102,12 @@ function episode(){
 }
 function quiz(a=1+Math.floor(Math.random()*7),b=1+Math.floor(Math.random()*6),retry=false){
  const sum=a+b, offset=Math.floor(Math.random()*3)
- popup('Jom kira!','⭐ '+state.quiz+'/3<p style="font-size:6cqh;margin:1cqh">'+a+' + '+b+' = ?</p>'+(retry?'Cuba lagi!':''),
+ popup('Jom kira!','⭐ '+state.quiz+'/3<p style="font-size:calc(var(--u)*6);margin:var(--u)">'+a+' + '+b+' = ?</p>'+(retry?'Cuba lagi!':''),
  [0,1,2].map(i=>[String(sum+i-offset),()=>{
   if(i!==offset)return quiz(a,b,true)
   state.quiz=Math.min(3,state.quiz+1)
-  save()
+  save();bunyi(660,.15,'triangle',.08,990)
+  if($('#kira'))$('#kira').textContent='⭐ Kira '+state.quiz+'/3'
   if(state.quiz<3)return quiz()
   spark(0,'⭐')
   popup('Pandainya!','Tiga bintang dikumpul.',[['🎨 Lukis',draw],['Kembali',()=>go('school')]])
@@ -86,7 +122,7 @@ function draw(){
    save();go('school');say(state.exhibit?'Galeri dikemas kini!':state.quiz<3?'Lukisan disimpan! Cuba kuiz pula.':'Bawa lukisan ke rumah!')
   }]
  ])
- const canvas=$('canvas'),ctx=canvas.getContext('2d'),strokes=[]
+ const canvas=$('article canvas'),ctx=canvas.getContext('2d'),strokes=[]
  let ink='#d93960',pointer=null
  function line(points,color){
   ctx.lineCap=ctx.lineJoin='round';ctx.lineWidth=10;ctx.strokeStyle=color
@@ -134,7 +170,7 @@ function showArt(){
 
 function wear(i){
  state.styles[0]=null;state.outfit=i
- stop(people[0]);people[0].el.firstChild.src=portrait(i)
+ if(people[0]){stop(people[0]);people[0].el.firstChild.src=portrait(i)}
  if(state.place==='room'){model=0;slot=0;refreshCloset()}else select(0)
  save();spark(0,'✨');say(state.done?dresses[i]:dresses[i]+'  •  '+missions[step()])
 }
@@ -145,9 +181,10 @@ function node(cls,x,y,html,tag='div'){
 }
 function pos(el,x,y){el.style.left=x+'%';el.style.top=y+'%'}
 function spark(i,icon){
- const p=people[i],el=node('spark',p.x,p.y-p.h*.8,icon)
- el.style.cssText+=';z-index:151;font-size:7cqh;pointer-events:none'
- el.animate([{translate:'0 0'},{translate:'0 -10cqh',opacity:0}],850).onfinish=()=>el.remove()
+ const p=people[i];if(!p)return
+ const el=node('spark',p.x,p.y-p.h*.8,icon)
+ el.style.cssText+=';z-index:151;font-size:calc(var(--u)*7);pointer-events:none'
+ el.animate([{translate:'0 0'},{translate:'0 calc(var(--u)*-10)',opacity:0}],850).onfinish=()=>el.remove()
 }
 function select(i){
  active=i
@@ -163,33 +200,49 @@ function select(i){
 }
 function pin(x,y,label,fn){
  const b=node('pin',x,y,label,'button')
- b.onclick=fn
+ b.onclick=fn;return b
 }
 function feed(){
  if(!state.fed){state.fed=true;state.coins+=3;save();say('Oyen dah kenyang! +3 🪙')}
  else say('Miauu! 🐾')
  spark(3,'💕')
 }
+// Telefon menegak: bilik lebih lebar dari skrin, kamera ikut watak. Heret latar untuk tengok keliling
+function kamera(x){
+ const lebih=scene.offsetWidth-$('main').offsetWidth
+ if(lebih<4){scene.style.translate='';return}
+ const p=people[state.place==='room'?model:active]
+ if(x===undefined)x=$('main').offsetWidth/2-(p?p.x:50)/100*scene.offsetWidth
+ pan=Math.max(-lebih,Math.min(0,x));scene.style.translate=pan+'px 0'
+}
+let pan=0
+addEventListener('resize',()=>kamera())
 function go(place){
+ const dari=state.place
+ if(place==='town'&&dari==='town'&&document.body.classList.contains('bandar'))return
  drag=null
+ $('#closet')?.remove()
+ if(state.tidur&&place!=='bed')hariBaru()
  if(place==='room'&&state.place!=='room')previous=['mall','bed'].includes(state.place)?state.place:'home'
  state.place=place;save();say('')
- scene.classList.remove('night');scene.replaceChildren();scene.style.backgroundImage='url('+place+'.webp)'
- const town=place==='town',room=place==='room'
- const layout=room?[[25,84,66],[25,84,68],[25,84,68]]:['bath','bed'].includes(place)?[[30,91,37],[14,81,42],[80,88,43],[64,85,19]]:town?[[45,75,21],[33,68,25],[63,65,26],[55,82,11]]:[[43,87,37],[29,80,43],[64,82,44],[55,91,19]]
+ scene.classList.remove('night');scene.replaceChildren();scene.style.backgroundImage=place==='town'?'':'url('+place+'.webp)'
+ $('main').classList.toggle('almari',place==='room')
+ if(place==='town'){active=0;people=[];$('#family').innerHTML='';kamera();Bandar.buka(dari);return}
+ Bandar.tutup()
+ const room=place==='room'
+ const layout=room?[[25,84,66],[25,84,68],[25,84,68]]:['bath','bed'].includes(place)?[[30,91,37],[14,81,42],[80,88,43],[64,85,19]]:[[43,87,37],[29,80,43],[64,82,44],[55,91,19]]
  people=layout.map(([x,y,h],i)=>{
   const el=node('unit',x,y,'<img draggable="false" src="'+avatar(i)+'">')
   el.style.height=h+'%';el.style.zIndex=Math.round(y);el.dataset.person=i
   return {el,x,y,h}
  })
  if(!room)select(active)
- if(town){
-  pin(15,38,'Rumah',()=>go('home'));pin(50,36,'Mall',()=>go('mall'));pin(85,35,'Sekolah',school)
- }else if(room){
+ kamera()
+ if(room){
   openCloset()
  }else if(place==='home'){
   if(state.exhibit)node('frame',0,0,'<img class="gallery" src="'+state.art+'">')
-  if(state.art)pin(49,37,state.exhibit?'Galeri':'Pamerkan',showArt)
+  if(state.art)pin(63,23,state.exhibit?'Galeri':'Pamerkan',showArt)
   pin(14,29,'Almari',()=>go('room'))
   node('item',92,32,'🐟','button').dataset.food='fish'
   household(place)
@@ -198,7 +251,7 @@ function go(place){
  }else{
   if(place==='school'){
    pin(16,39,'📚 Cerita',()=>$('#story').click())
-   pin(50,31,'⭐ Kira '+state.quiz+'/3',()=>quiz())
+   pin(50,31,'⭐ Kira '+state.quiz+'/3',()=>quiz()).id='kira'
    pin(81,38,'🎨 Lukis',draw)
    return
   }
@@ -216,8 +269,9 @@ function point(e){
 }
 function move(p,x,y){
  p.x=Math.max(7,Math.min(93,x))
- p.y=Math.max(state.place==='town'?53:74,Math.min(state.place==='town'?87:96,y))
+ p.y=Math.max(74,Math.min(96,y))
  pos(p.el,p.x,p.y);p.el.style.zIndex=Math.round(p.y)
+ if(p===people[active]&&!drag)kamera()
 }
 function stop(p){cancelAnimationFrame(p.frame);p.el.classList.remove('walk');if(p===people[0]||state.styles[people.indexOf(p)]){p.el.firstChild.src=avatar(people.indexOf(p));p.el.firstChild.style.scale=''}}
 function walk(x,y){
@@ -245,7 +299,8 @@ scene.onpointerdown=e=>{
  const el=e.target.closest('.unit,.dress,.item')
  const [x,y]=point(e)
  if(state.place==='room'&&!el?.classList.contains('piece'))return
- if(!el){if(state.place!=='room')walk(x,y);return}
+ hidupBunyi()
+ if(!el){if(state.place!=='room')drag={id:e.pointerId,latar:true,x,y,px:e.clientX,pan};return}
  const i=Number(el.dataset.person),p=people[i]
  if(p){select(i);stop(p);release(p)}
  drag={id:e.pointerId,el,p,x,y,left:el.style.left,top:el.style.top}
@@ -254,6 +309,7 @@ scene.onpointerdown=e=>{
 scene.onpointermove=e=>{
  const d=drag
  if(!d||e.pointerId!==d.id)return
+ if(d.latar){const j=e.clientX-d.px;if(d.moved||Math.abs(j)>12){d.moved=true;kamera(d.pan+j)}return}
  const [x,y]=point(e)
  if(!d.moved&&Math.hypot(x-d.x,y-d.y)<1.4)return
  d.moved=true;d.el.classList.add('drag')
@@ -266,7 +322,9 @@ scene.onpointermove=e=>{
 scene.onpointerup=scene.onpointercancel=e=>{
  const d=drag
  if(!d||e.pointerId!==d.id)return
- drag=null;d.el.classList.remove('drag')
+ drag=null
+ if(d.latar){if(!d.moved&&e.type==='pointerup')walk(d.x,d.y);return}
+ d.el.classList.remove('drag')
  if(!d.p)Object.assign(d.el.style,{left:d.left,top:d.top})
  if(e.type==='pointercancel')return
  if(d.p){if(!d.moved)spark(active,'💕');else furnitureDrop(...point(e));return}
@@ -293,7 +351,7 @@ scene.onpointerup=scene.onpointercancel=e=>{
 if(!/^data:image\/png;base64,[a-z0-9+/=]+$/i.test(state.art))state.art=null
 prepareArt().then(()=>{
  go(state.place)
- if(state.place==='town'&&!state.done)say('Tekan tanah untuk berjalan atau 📖 untuk cerita')
+ if(state.place==='town'&&!state.done)say('Ketik atau heret untuk berjalan. Ikut anak panah!')
 }).catch(()=>{go(state.place);say('Gambar belum dimuat. Cuba buka semula.')})
 if('serviceWorker' in navigator)navigator.serviceWorker.register('../sw.js').catch(()=>{})
 

@@ -9,17 +9,22 @@ const recipes=[
 const routine=['Dapur • Masak dan suap Lia','Bilik mandi • Mandikan Lia','Sinki • Gosok gigi Lia','Bilik tidur • Tidurkan Lia']
 function evening(){
  const i=state.evening
- if(i===4)return popup('Selamat malam, Lia!','⭐ Bintang keluarga diperoleh. Semua cerita selesai.',[['Main bebas',()=>go('home')]])
+ if(i===4)return popup('Selamat malam, Lia!','⭐ Bintang keluarga diperoleh. Semua cerita selesai.<p>Sekarang kumpul hati semua orang di bandar. Tegur, dan bagi hadiah yang mereka suka!</p>',[['🌳 Bandar',()=>go('town')],['🏡 Rumah',()=>go('home')]])
  popup('Sebelum tidur','🌙 '+(i+1)+'/4<p>'+routine[i]+'</p>',[['Jom!',()=>{
   active=0;go(['home','bath','bath','bed'][i])
   if(!i&&state.meal<0)cook()
  }]])
 }
 function advance(n,id){
- if(!state.exhibit||id!==0||state.evening!==n)return
- state.evening++
- if(n===3){state.coins+=8;say('⭐ Selamat malam, Lia! +8 🪙')}
- else say(routine[n+1])
+ if(!state.exhibit||id!==0||state.evening>=4)return
+ // Boleh buat ikut mana-mana susunan; tidur sahaja yang mesti terakhir
+ if(n<3)state.siap[n]=true
+ const dulu=state.evening
+ while(state.evening<3&&state.siap[state.evening])state.evening++
+ if(n===3&&state.evening===3){state.evening=4;state.coins+=8;say('⭐ Selamat malam, Lia! +8 🪙')}
+ else if(n===3)say('Belum siap lagi: '+routine[state.evening])
+ else if(state.evening>dulu)say(routine[state.evening])
+ else say('Bagus! Sekarang: '+routine[state.evening])
  save()
 }
 function cook(){
@@ -60,10 +65,17 @@ function eat(id,el){
 }
 function release(p){
  if(!p.pose)return
+ const bangun=p.pose==='resting'&&p===people[0]&&state.tidur
  p.pose=null
  p.el.classList.remove('resting','soaking','sitting')
  p.el.style.height=p.h+'%'
  move(p,p.homeX,p.homeY)
+ if(bangun)hariBaru()
+}
+// Lia bangun dari katil = hari baru: bunga tumbuh semula, jiran ada topik baru
+function hariBaru(){
+ state.tidur=false;state.dark=false;state.hari++;state.m=450;night()
+ say('☀️ Selamat pagi! Hari '+state.hari)
 }
 function rest(kind){
  const p=people[active]
@@ -75,18 +87,19 @@ function rest(kind){
   sitting:[49,60,36,'💕'],soaking:[51,71,44,'🫧'],resting:[49,65,42,'💤']
  }[kind]
  p.x=x;p.y=y;p.el.style.height=h+'%';pos(p.el,x,y)
- spark(active,icon)
+ spark(active,icon);kamera()
  if(kind==='soaking'){
   say(names[active]+' dah mandi!')
   advance(1,active)
  }else if(kind==='resting'){
+  if(active===0)state.tidur=true
   state.dark=true;night()
   say('Selamat malam, '+names[active]+'!')
   advance(3,active)
  }
 }
 function night(){
- scene.classList.toggle('night',state.dark);save()
+ scene.classList.toggle('night',state.dark&&state.place==='bed');save()
 }
 function household(place){
  if(place==='home'){
@@ -114,6 +127,7 @@ function household(place){
   pin(70,45,'🧸',()=>spark(active,'💗'))
   pin(81,25,'☀️ Bangun',()=>{people.forEach(release);state.dark=false;night()})
   pin(49,92,'🛁 Mandi',()=>go('bath'))
+  if(state.tidur){active=0;select(0);rest('resting')}
  }
 }
 function furnitureDrop(x,y){
