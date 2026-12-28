@@ -97,35 +97,59 @@ Camera: 2:1 isometric view from above. Two walls visible. The FRONT wall with th
 
 ---
 
-# Part D: Lia's paper-doll pieces
+# Part D: paper dolls (Lia and the boy)
 
-Lia is a paper doll. Children drag loose clothes onto her body, and the game moves her arms and legs. So every piece is drawn ALONE, shaped to fit one fixed body.
+This part replaces every earlier version of Part D. Children drag loose clothes, hair, shoes and bags onto a doll, like a printed paper-doll set. The game then moves the doll's arms and legs to make it walk, so every piece is drawn ALONE.
 
-## The fixed body
-`art-asal/rujukan/acuan_badan.png` is the body template: pose, proportions and position of head, arms and legs. Keep the pose exactly: facing the viewer, arms straight and slanting outward and down, legs straight and slightly apart with a clear gap between them. For the beauty of the painting, match `art-asal/rujukan/jalan_lia_0.png`, `p0.webp`, `p1.webp` and `p2.webp` in the `rujukan` folder, not the template.
+## Style
+> Original paper-doll illustration for children aged 5 to 10. Soft hand-painted digital watercolour, delicate fabric folds, stitching, lace and buttons, gentle highlights, thin warm dark-brown outline. Sweet friendly face with big shiny brown eyes, small nose, soft smile and light blush. Proportions of a young child, about 4 heads tall: slightly large head, slim simple body. Not chibi, not anime, not 3D render, not photorealistic.
 
-## Rules for every sheet in this part
-- PNG, 1536 x 1024 px landscape, one row, the number of equal columns given below. One piece per column, centred, at least 40 px apart.
-- Flat #00FF00 background, also in every opening (neck hole, face opening, between sleeve and body, between the legs). No green close to #00FF00 on any piece.
-- Clothes are EMPTY: no body, skin, head, hands, legs, hanger, mannequin or paper tabs. Do not show the inside or back of the collar.
-- Front view, no perspective, no folding. Sleeves slant outward and down along the arms of the template, with a clear green gap between each sleeve and the body.
-- All pieces in one sheet share one scale, as if worn by the same body.
+- Everything is an original design. No film, cartoon or game characters, no costumes that copy a known princess or hero, no brand logos, no text or letters.
+- Lia is a Malaysian girl of about 8: light tan skin, brown hair, brown eyes. She keeps her identity from `art-asal/rujukan/p0.webp`: brown bob, yellow star clip, cheerful smile. Only the painting style and proportions change.
+- Dolls always wear a plain white short-sleeved T-shirt and plain light-grey knee-length shorts. This is the base layer under the clothes. Never draw a doll in underwear or swimwear.
+- Clothes are modest and suitable for young children.
+
+## The fixed pose (identical for every doll and every piece)
+Facing the viewer straight on, standing. Head upright. Both arms straight, slanting outward and down at about 25 degrees from the body, open gap between arm and body, hands open. Legs straight, slightly apart, with a clear gap from the thighs to the feet. Feet pointing forward. No tilt, no turned hip.
+
+## Rules for every sheet
+- PNG, 1536 x 1024 px landscape unless stated. Flat #00FF00 background, also inside every opening (neck hole, between arm and body, between the legs, under the fringe). No shadow, grid line or text. No green close to #00FF00 on any piece.
+- Pieces are at least 40 px apart and never touch.
+- Clothes are EMPTY: no skin, body, head, hands, legs, hanger, mannequin or paper tabs. Front view, upright, never rotated or folded.
+- Clothes are painted to fit `lia_badan.png` exactly: same shoulder width, sleeves slanting like her arms, trouser legs apart like her legs. All pieces in one sheet share one scale.
 - Saving rules at the top of this file apply.
 
-## Batch D1: test (two images, then stop and wait for approval)
-**`lia_badan`**, 3 columns:
-1. Head only: Lia's face and ears, with NO hair at all, a smooth plain scalp like a paper doll, no neck. Eyes, smile and blush exactly as in `p0.webp`.
-2. Body only: neck, arms, hands, legs and bare feet in the template pose, wearing a plain white short-sleeved T-shirt and plain light-grey knee-length shorts. No head.
-3. Hair only: her brown bob with full fringe as in `p0.webp`, no star clip. The face opening below the fringe is solid background green.
+## Batch D1: the doll (one image, then stop and wait for approval)
+**`lia_badan`**, 3 columns, all at the same scale:
+1. The complete doll in the fixed pose, bare feet, base layer, with NO hair: a smooth plain scalp like a paper doll waiting for a wig. No star clip.
+2. Her brown bob wig alone, full fringe, sized to fit that head. The face opening is background green.
+3. The same doll wearing the wig, to show that it fits.
 
-**`baju_gaun`**, 4 columns, dresses for the same body:
-1. `pinafor`: coral pinafore with front pocket and yellow buttons, joined with its white short-sleeved top, as in `p0.webp`
-2. `kurungbunga`: mint floral baju kurung top and long skirt together, as in `p1.webp`
-3. `puteri`: purple princess gown with bow and white pattern, as in `p2.webp`
-4. `polka`: pink short-sleeved dress with white polka dots, white collar, rose belt
+## Batch D2: fit test (one image, then stop and wait for approval)
+**`baju_gaun1`**, 4 columns:
+1. `pinafor`: coral corduroy pinafore with front pocket and yellow buttons, joined with a white puff-sleeved blouse
+2. `kurungbunga`: mint baju kurung with pink and yellow hibiscus, matching long skirt, joined as one piece
+3. `puteri`: original lavender party gown, layered skirt to the ankles, big bow, tiny white flowers
+4. `polka`: pink polka-dot dress with white collar and rose belt
+
+## Later batches (only after D2 is approved)
+| Batch | File | Grid | Pieces |
+|---|---|---|---|
+| D3 | `rambut1` | 4 columns | wigs: short, long straight, two pigtails, ponytail |
+| D3 | `rambut2` | 4 columns | wigs: two buns, long wavy, curly, side braid |
+| D3 | `tudung` | 4 columns | tudung in mint, rose, soft yellow, navy with small flowers |
+| D4 | `baju_atas1`, `baju_atas2` | 4 x 2 | tops: star T-shirt, sports shirt, striped long sleeve, sailor blouse, heart T-shirt, cat T-shirt, blue floral kurung top, green kebaya; puff blouse, knitted sweater, hoodie, checked shirt, denim jacket, cardigan, raincoat, lace blouse |
+| D5 | `baju_bawah1`, `baju_bawah2` | 4 x 2 | jeans, track pants, orange shorts, purple trousers, coral skirt, checked skirt, tutu, batik long skirt; cargo trousers, denim shorts, dungarees, tiered skirt, blue floral long skirt, leggings, pleated skirt, wide-leg trousers |
+| D6 | `baju_gaun2` | 4 columns | star pyjamas, watermelon dress, original teal ball gown, school uniform (white blouse, navy pinafore) |
+| D7 | `kasut` | 4 x 2 | shoes in PAIRS, front view, feet as far apart as the doll's: yellow, white sneakers, red sneakers, ballet, bunny slippers, rain boots, brown boots, sandals |
+| D7 | `aksesori` | 4 x 2 | star clip, bow, hibiscus, tiara, straw hat, beret, cat headband, round glasses |
+| D7 | `beg` | 4 columns | pink sling bag, blue backpack, cat bag, woven basket |
+| D8 | `budak_badan` | 3 columns | a boy of about 8, same height, pose and shoulder width as Lia, same layout as D1, short black hair wig |
+| D8 | `budak_baju` | 4 x 2 | polo shirt, dinosaur T-shirt, checked shirt, hoodie, teal baju Melayu top, cargo shorts, jeans, teal baju Melayu trousers |
 
 ## Check before saving
-1. Are the clothes empty, with no skin showing?
-2. Is the head bald and the hair a separate piece?
-3. If the dress is laid on the template, do the neck, shoulders and sleeves line up?
-4. Is every opening filled with flat #00FF00?
+1. Is the pose exactly the fixed pose, with green gaps beside the arms and between the legs?
+2. Is the doll in the full base layer (T-shirt and knee-length shorts)?
+3. Are the clothes empty and upright?
+4. If a piece is laid on `lia_badan.png`, do the neck, shoulders, sleeves and legs line up?
+5. Is the design original, with no known character?
