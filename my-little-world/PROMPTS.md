@@ -41,7 +41,7 @@ Columns 1 to 4: the same four steps, three-quarter back view, walking toward the
 
 Columns 1 and 3 must clearly have a DIFFERENT leg in front. For long skirts, show the step through the shoes and the swing of the cloth. Never draw left-facing versions.
 
-## Batch 1: family (stop after `jalan_ibu_0` and wait for approval)
+## Batch 1: family (`jalan_ibu_0` is DONE and approved. Match its style, size and grid)
 Same painter as `lia_badan.png`. Adults are about 5 heads tall with a slightly large head, so faces stay readable when small. They must read as Lia's parents, about 35 years old. These files replace the old chibi versions with the same name. Use `art-asal/rujukan/jalan_lia_0.png` only for the grid, poses and spacing.
 | File | Background | Character |
 |---|---|---|
@@ -114,13 +114,15 @@ Facing the viewer straight on, standing. Head upright. Both arms straight, slant
 
 ## Batch D1: DONE (`lia_badan`)
 
-## Batch D2: fit test (one image, then stop and wait for approval)
+## Batch D2: DONE (`gaun1`, approved: perfect fit. Use it as the reference for scale, position and quality)
 **`gaun1`**, 3 columns x 1 row. Each dress sits at the same height in the image as it would on the doll in `lia_badan.png`:
 1. `pinafor`: coral corduroy pinafore with front pocket and yellow buttons, joined with a white puff-sleeved blouse, hem just above the knee
 2. `kurungbunga`: mint baju kurung with pink and yellow hibiscus, long sleeves to the wrist, joined with its matching long skirt to the ankles
 3. `puteri`: original lavender party gown, short sleeves, layered skirt to the ankles, big bow, tiny white flowers
 
-## Later batches (only after D2 is approved)
+## Batches D3 to D8 (approved to draw)
+Draw the files in the order of the table, one image at a time. Upload each one before starting the next.
+
 Wigs, tudung and headwear are sized for the head in `lia_badan.png`. Wigs never include clips or ribbons.
 | Batch | File | Grid | Pieces, in order |
 |---|---|---|---|
