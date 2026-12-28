@@ -56,3 +56,15 @@ article .artwork{width:95%;height:auto;background:white}
 #scene:has(#closet) .selected:before{display:none}
 #scene:has(#closet)~#family button{width:12cqh}
 #scene:has(#closet)~#family{left:6%}
+#scene.night:after{content:"";position:absolute;inset:0;background:#21184e73;pointer-events:none;z-index:101}
+#pan{font-size:5cqh;background:#ffe0aa;border-radius:3cqh;padding:1cqh}
+#shelf button{font-size:6cqh;padding:1cqh}
+#hint{display:block}
+.unit.resting img,.unit.soaking img,.unit.sitting img{clip-path:inset(0 0 50% 0)}
+.unit.sitting img{clip-path:none;transform:scaleY(.84)}
+.unit.resting:before,.unit.soaking:before,.unit.sitting:before{display:none}
+.unit.resting:after,.unit.soaking:after,.unit.sitting:after{z-index:1;background:none;left:15%;bottom:90%;font-size:5cqh;height:auto;animation:float 1.8s infinite alternate}
+.unit.soaking:after{content:"🫧";bottom:44%;left:70%}
+.unit.resting:after{content:"💤"}
+.unit.sitting:after{content:"";background:#71392942;height:6%;left:5%;bottom:-1%;z-index:-1}
+@keyframes float{to{translate:0 -1cqh}}

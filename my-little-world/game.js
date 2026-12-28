@@ -1,12 +1,12 @@
 'use strict'
 const $=s=>document.querySelector(s), scene=$('#scene'), dialog=$('dialog')
 const key='my-little-world.v1', names=['Lia','Ibu','Ayah','Oyen']
-const places={town:'Bandar',home:'Rumah',room:'Bilik Lia',mall:'Mall',school:'Sekolah'}
+const places={town:'Bandar',home:'Rumah',room:'Bilik Lia',mall:'Mall',school:'Sekolah',bath:'Bilik mandi',bed:'Bilik tidur'}
 const dresses=['Pinafor','Bunga Raya','Puteri Ungu','Baju sukan']
 const portrait=i=>i===3?'sport.webp':'p'+i+'.webp'
 const card=i=>i===3?'sport.webp':'d'+i+'.webp'
 const missions=['Beri Oyen ikan di rumah','Beli kad Bunga Raya di butik','Pakai Bunga Raya di bilik Lia','Pergi ke pintu sekolah','Hari persembahan selesai!']
-let state={quiz:0,art:null,exhibit:false,place:'town',coins:5,outfit:0,owned:[true,false,false],fed:false,done:false,toy:false}
+let state={meal:-1,cooked:[],evening:0,dark:false,quiz:0,art:null,exhibit:false,place:'town',coins:5,outfit:0,owned:[true,false,false],fed:false,done:false,toy:false}
 try{Object.assign(state,JSON.parse(localStorage.getItem(key)))}catch{}
 initCloset()
 let active=0, people=[], timer, drag, previous='home'
@@ -14,7 +14,7 @@ function step(){
  return state.done?4:!state.fed?0:!state.owned[1]?1:(state.styles[0]?look(0)[2]!==5||look(0)[3]!==5:state.outfit!==1)?2:3
 }
 function save(){
- $('#story').textContent='📖 '+(step()===4?(state.exhibit?'✓':'2 · ⭐ '+state.quiz+'/3'):(step()+1)+'/4')
+ $('#story').textContent='📖 '+(step()===4?(state.exhibit?(state.evening===4?'✓':'🌙 '+(state.evening+1)+'/4'):'2 · ⭐ '+state.quiz+'/3'):(step()+1)+'/4')
  try{localStorage.setItem(key,JSON.stringify(state))}catch{}
 }
 function say(msg){
@@ -35,11 +35,12 @@ function popup(title,body,actions=[]){
 }
 $('#close').onclick=()=>dialog.close()
 $('#map').onclick=()=>{
- popup('My Little World','',Object.entries(places).map(([id,title],i)=>[['🌳','🏡','👗','🛍️','🏫'][i]+' '+title,()=>id==='school'?school():go(id)]))
+ popup('My Little World','',Object.entries(places).map(([id,title],i)=>[['🌳','🏡','👗','🛍️','🏫','🛁','🛏️'][i]+' '+title,()=>id==='school'?school():go(id)]))
  $('article').insertAdjacentHTML('beforeend','<p><a href="../">‹ Game Hub</a></p>')
 }
-$('#back').onclick=()=>state.place==='town'?$('#map').click():go(state.place==='room'?previous:'town')
+$('#back').onclick=()=>state.place==='town'?$('#map').click():go(state.place==='room'?previous:['bath','bed'].includes(state.place)?'home':'town')
 $('#story').onclick=()=>{
+ if(state.exhibit)return evening()
  if(state.done)return episode()
  const i=step()
  popup('Hari persembahan',i===4?'Lia dah naik pentas! Gaun Puteri Ungu ada dalam almari.':'“Lia, hari ni kita pakai baju bunga untuk persembahan sekolah!” — Ibu<p><b>'+missions[i]+'</b></p>',[[['🏠 Rumah','🛍️ Mall','👗 Bilik Lia','🌳 Bandar','👑 Cuba gaun'][i],()=>go(['home','mall','room','town','room'][i])]])
@@ -171,11 +172,11 @@ function feed(){
 }
 function go(place){
  drag=null
- if(place==='room'&&state.place!=='room')previous=state.place==='mall'?'mall':'home'
+ if(place==='room'&&state.place!=='room')previous=['mall','bed'].includes(state.place)?state.place:'home'
  state.place=place;save();say('')
- scene.replaceChildren();scene.style.backgroundImage='url('+place+'.webp)'
+ scene.classList.remove('night');scene.replaceChildren();scene.style.backgroundImage='url('+place+'.webp)'
  const town=place==='town',room=place==='room'
- const layout=room?[[25,84,66],[25,84,68],[25,84,68]]:town?[[45,75,21],[33,68,25],[63,65,26],[55,82,11]]:[[43,87,37],[29,80,43],[64,82,44],[55,91,19]]
+ const layout=room?[[25,84,66],[25,84,68],[25,84,68]]:['bath','bed'].includes(place)?[[30,91,37],[14,81,42],[80,88,43],[64,85,19]]:town?[[45,75,21],[33,68,25],[63,65,26],[55,82,11]]:[[43,87,37],[29,80,43],[64,82,44],[55,91,19]]
  people=layout.map(([x,y,h],i)=>{
   const el=node('unit',x,y,'<img draggable="false" src="'+avatar(i)+'">')
   el.style.height=h+'%';el.style.zIndex=Math.round(y);el.dataset.person=i
@@ -191,7 +192,9 @@ function go(place){
   if(state.art)pin(49,37,state.exhibit?'Galeri':'Pamerkan',showArt)
   pin(14,29,'Almari',()=>go('room'))
   node('item',92,32,'🐟','button').dataset.food='fish'
-  pin(77,31,'🍳 Masak',()=>{spark(active,'🍛');say(names[active]+' dapat nasi goreng!')})
+  household(place)
+ }else if(place==='bath'||place==='bed'){
+  household(place)
  }else{
   if(place==='school'){
    pin(16,39,'📚 Cerita',()=>$('#story').click())
@@ -219,7 +222,7 @@ function move(p,x,y){
 function stop(p){cancelAnimationFrame(p.frame);p.el.classList.remove('walk');if(p===people[0]||state.styles[people.indexOf(p)]){p.el.firstChild.src=avatar(people.indexOf(p));p.el.firstChild.style.scale=''}}
 function walk(x,y){
  const p=people[active],a=p.x,b=p.y,t=performance.now()
- stop(p);p.el.classList.add('walk')
+ release(p);stop(p);p.el.classList.add('walk')
  const id=people.indexOf(p),lia=id===0||!!state.styles[id]
  if(lia){p.el.classList.add('lia');p.el.firstChild.style.scale=x<a?'-1 1':'1'}
  let frame=-1
@@ -244,7 +247,7 @@ scene.onpointerdown=e=>{
  if(state.place==='room'&&!el?.classList.contains('piece'))return
  if(!el){if(state.place!=='room')walk(x,y);return}
  const i=Number(el.dataset.person),p=people[i]
- if(p){select(i);stop(p)}
+ if(p){select(i);stop(p);release(p)}
  drag={id:e.pointerId,el,p,x,y,left:el.style.left,top:el.style.top}
  el.setPointerCapture(e.pointerId)
 }
@@ -266,7 +269,7 @@ scene.onpointerup=scene.onpointercancel=e=>{
  drag=null;d.el.classList.remove('drag')
  if(!d.p)Object.assign(d.el.style,{left:d.left,top:d.top})
  if(e.type==='pointercancel')return
- if(d.p){if(!d.moved)spark(active,'💕');return}
+ if(d.p){if(!d.moved)spark(active,'💕');else furnitureDrop(...point(e));return}
  const target=people.findIndex(({el})=>{
   if(el.hidden)return false
   const r=el.getBoundingClientRect()
@@ -276,6 +279,8 @@ scene.onpointerup=scene.onpointercancel=e=>{
  if(Number.isInteger(i)){
   if(!d.moved||target===model)fit(i)
   else say('Letak pada '+names[model])
+ }else if(d.el.dataset.food==='meal'){
+  if(!d.moved||target>=0)eat(d.moved?target:active,d.el)
  }else if(d.el.dataset.food==='fish'){
   if(!d.moved||target===3)feed()
   else say('Tarik ikan ke Oyen')
@@ -291,5 +296,6 @@ prepareArt().then(()=>{
  if(state.place==='town'&&!state.done)say('Tekan tanah untuk berjalan atau 📖 untuk cerita')
 }).catch(()=>{go(state.place);say('Gambar belum dimuat. Cuba buka semula.')})
 if('serviceWorker' in navigator)navigator.serviceWorker.register('../sw.js').catch(()=>{})
+
 
 
