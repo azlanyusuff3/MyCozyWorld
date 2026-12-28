@@ -30,6 +30,7 @@ state.pakai=Object.assign(asalPakai(),objek(state.pakai))
 if(BAJU[state.pakai.kepala]?.s==='hiasan'){state.pakai.hiasan=state.pakai.kepala;state.pakai.kepala=null}
 for(const s in SLOT)if(state.pakai[s]&&(BAJU[state.pakai[s]]?.s!==s||!state.milik.includes(state.pakai[s])))state.pakai[s]=null
 if(!state.pakai.rambut)state.pakai.rambut='bob'
+sediaBarang()
 let active=0, people=[], timer, drag, previous='home'
 function step(){
  return state.done?4:!state.fed?0:!state.milik.includes('kurungbunga')?1:state.pakai.gaun!=='kurungbunga'?2:3
@@ -228,7 +229,7 @@ function go(place){
  const dari=state.place
  if(place==='town'&&dari==='town'&&document.body.classList.contains('bandar'))return
  drag=null
- $('#closet')?.remove()
+ $('#closet')?.remove();$('#bakul')?.remove();tutupLaci()
  if(state.tidur&&place!=='bed')hariBaru()
  if(tundaLia)binaLia()
  if(place==='room'&&state.place!=='room')previous=['bed'].includes(state.place)?state.place:'home'
@@ -247,6 +248,7 @@ function go(place){
  })
  if(!room)select(active);else{active=0;$('#family').innerHTML=''}
  kamera()
+ if(!room)barangBilik()
  if(room){
   openCloset()
  }else if(place==='home'){
@@ -266,11 +268,8 @@ function go(place){
    return
   }
   pin(20,39,'👗 Butik',()=>go('butik'))
-  pin(50,39,'Mainan',()=>{
-   if(!state.toy){state.toy=true;save();say('Hadiah! Teddy masuk dalam beg')}
-   spark(active,'🧸')
-  })
-  node('item',81,40,'🍦','button').dataset.food='ice'
+  pin(50,39,'🧸 Mainan',kedaiMainan)
+  pin(81,40,'🍦 Aiskrim',()=>{if(bilikIni().filter(o=>o.j==='aiskrim').length<4)letakBenda('aiskrim',76+Math.random()*10,82);say('Heret aiskrim ke sesiapa')})
  }
 }
 function point(e){
@@ -335,7 +334,7 @@ scene.onpointerup=scene.onpointercancel=e=>{
  d.el.classList.remove('drag')
  if(!d.p)Object.assign(d.el.style,{left:d.left,top:d.top})
  if(e.type==='pointercancel')return
- if(d.p){if(!d.moved)spark(active,'💕');else furnitureDrop(...point(e));return}
+ if(d.p){if(!d.moved)spark(active,'💕');else{const q=point(e);furnitureDrop(q[0],q[1]+d.p.h*.18)}return}
  const target=people.findIndex(({el})=>{
   if(el.hidden)return false
   const r=el.getBoundingClientRect()
